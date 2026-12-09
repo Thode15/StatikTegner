@@ -66,27 +66,59 @@
 
   <!-- TOP HEADER BAR -->
   <header class="h-12 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 shrink-0 z-30">
-    <!-- Left: Brand + Templates + Builders -->
+    <!-- Left: Brand + File menu + Builders menu -->
     <div class="flex items-center gap-2 min-w-0">
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.0 • Opdateret 09-12-2026 kl. 20:46</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.1 • Opdateret 09-12-2026 kl. 21:29</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
 
-      <!-- Templates dropdown -->
-      <select id="template-select" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-[165px] shrink-0">
-        <option value="">Skabeloner (valfri)...</option>
-        <option value="simple_beam">Simpelt understøttet bjælke</option>
-        <option value="cantilever">Udliggerbjælke (fast indspændt)</option>
-        <option value="continuous_beam">Gennemgående bjælke (2 fag)</option>
-        <option value="gerber_beam">Gerberbjælke med charnier</option>
-        <option value="portal_frame">Portalramme med vandret last</option>
-        <option value="pratt_truss">N-gitter (Pratt gitterdrager)</option>
-        <option value="roof_truss">Tagspær (trekantgitter)</option>
-      </select>
+      <!-- Filer & Skabeloner dropdown -->
+      <div class="relative shrink-0">
+        <button id="btn-file-menu" class="px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5">
+          <span>Filer</span>
+          <span id="saved-count-badge" class="px-1.5 py-0.2 bg-blue-100 text-blue-700 rounded-full text-[10px]">0</span>
+          <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div id="file-dropdown" class="hidden absolute left-0 top-full mt-1.5 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50">
+          <button id="btn-export-statik" class="w-full text-left px-3 py-2 text-xs hover:bg-emerald-50 flex items-center justify-between">
+            <span class="font-semibold text-emerald-800">Gem projektfil (.statik)</span>
+            <span class="text-[10px] font-mono text-emerald-600">.statik</span>
+          </button>
+          <button id="btn-import-statik" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex items-center justify-between">
+            <span class="font-semibold text-slate-800">Åbn projektfil (.statik / .json)</span>
+          </button>
+          <div class="border-t border-slate-100 my-1"></div>
+          <button id="btn-save-drawing" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex items-center justify-between">
+            <span class="font-medium text-slate-700">Gem i browserens bibliotek</span>
+          </button>
+          <button id="btn-open-saved" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex items-center justify-between">
+            <span class="font-medium text-slate-700">Åbn fra bibliotek</span>
+          </button>
+          <div class="border-t border-slate-100 my-1 px-3 py-1.5">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Indlæs skabelon</label>
+            <select id="template-select" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Vælg skabelon...</option>
+              <option value="simple_beam">Simpelt understøttet bjælke</option>
+              <option value="cantilever">Udliggerbjælke (fast indspændt)</option>
+              <option value="continuous_beam">Gennemgående bjælke (2 fag)</option>
+              <option value="gerber_beam">Gerberbjælke med charnier</option>
+              <option value="portal_frame">Portalramme med vandret last</option>
+              <option value="pratt_truss">N-gitter (Pratt gitterdrager)</option>
+              <option value="roof_truss">Tagspær (trekantgitter)</option>
+            </select>
+          </div>
+          <div class="border-t border-slate-100 mt-1 pt-1">
+            <button id="btn-clear-canvas" class="w-full text-left px-3 py-2 text-xs hover:bg-rose-50 font-semibold text-rose-700">
+              Ryd hele lærredet
+            </button>
+          </div>
+        </div>
+        <input id="statik-file-input" type="file" accept=".statik,.json,application/json" class="hidden" />
+      </div>
 
       <!-- Builders dropdown -->
       <div class="relative shrink-0">
@@ -113,13 +145,9 @@
           </button>
         </div>
       </div>
-
-      <button id="btn-clear-canvas" class="px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 border border-slate-200 shrink-0" title="Ryd hele tegningen">
-        Ryd lærred
-      </button>
     </div>
 
-    <!-- Center: Units + Undo/Redo + Saved Drawings -->
+    <!-- Center: Units + Undo/Redo -->
     <div class="flex items-center gap-2 shrink-0">
       <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold">
         <button data-unit="m" class="unit-btn px-2 py-1 rounded-md bg-white text-blue-700 shadow-sm">m</button>
@@ -135,33 +163,10 @@
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
         </button>
       </div>
-
-      <div class="h-5 w-px bg-slate-200 hidden md:block"></div>
-
-      <button id="btn-save-drawing" class="px-2 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center gap-1" title="Gem i browserens tegningsbibliotek">
-        <svg class="w-3.5 h-3.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-        <span class="hidden xl:inline">Gem</span>
-      </button>
-
-      <button id="btn-open-saved" class="px-2 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center gap-1" title="Mine gemte tegninger i browseren">
-        <span class="hidden xl:inline">Bibliotek</span>
-        <span id="saved-count-badge" class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded-full text-[10px]">0</span>
-      </button>
-
-      <button id="btn-export-statik" class="px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold text-emerald-800 flex items-center gap-1" title="Gem projektfil (.statik) til deling eller backup">
-        <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span class="hidden md:inline">.statik</span>
-      </button>
-
-      <button id="btn-import-statik" class="px-2 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center gap-1" title="Åbn en delt .statik eller .json projektfil">
-        <svg class="w-3.5 h-3.5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <span class="hidden md:inline">Åbn fil</span>
-      </button>
-      <input id="statik-file-input" type="file" accept=".statik,.json,application/json" class="hidden" />
     </div>
 
-    <!-- Right: Zoom + Export -->
-    <div class="flex items-center gap-1.5 shrink-0">
+    <!-- Right: Zoom + Export menu -->
+    <div class="flex items-center gap-2 shrink-0">
       <div class="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-1 py-0.5 text-xs">
         <button id="btn-zoom-out" class="p-1 hover:bg-slate-200 rounded" title="Zoom ud">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
@@ -176,18 +181,14 @@
       <button id="btn-export-region-quick" class="p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 hover:text-emerald-700" title="Markér eksportområde på tegningen (X)">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
       </button>
-      <button id="btn-open-export" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm flex items-center gap-1" title="Eksportér hele modellen, synligt udsnit eller markeret område til SVG, PNG eller PDF">
-        <span>Eksportér</span>
+      <button id="btn-open-export" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm" title="Eksport-indstillinger, område &amp; tegningsramme">
+        Eksportér
       </button>
-      <button id="btn-export-svg" class="hidden sm:inline-flex px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold" title="Hurtig vektor-SVG eksport">
-        SVG
-      </button>
-      <button id="btn-export-png" class="hidden sm:inline-flex px-2 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm" title="Hurtig PNG eksport">
-        PNG
-      </button>
-      <button id="btn-export-pdf" class="hidden sm:inline-flex px-2 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm" title="Hurtig vektor-PDF eksport">
-        PDF
-      </button>
+      <div class="hidden sm:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold gap-0.5">
+        <button id="btn-export-svg" class="px-2 py-1 rounded-md hover:bg-white text-slate-700" title="Hurtig vektor-SVG eksport">SVG</button>
+        <button id="btn-export-png" class="px-2 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white shadow-sm" title="Hurtig PNG eksport">PNG</button>
+        <button id="btn-export-pdf" class="px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white shadow-sm" title="Hurtig vektor-PDF eksport">PDF</button>
+      </div>
     </div>
   </header>
 
@@ -434,6 +435,11 @@
         </div>
 
         <div class="flex items-center gap-3 shrink-0">
+          <div class="flex items-center bg-slate-100 rounded-md p-0.5 border border-slate-200" title="Skalér alt tekst på hele tegningen">
+            <button id="btn-textscale-down" type="button" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-white rounded" title="Mindre tekst (alt)">Aa−</button>
+            <button id="btn-textscale-reset" type="button" class="px-1.5 py-0.5 text-[10.5px] font-mono font-semibold text-slate-700 hover:bg-white rounded" title="Nulstil tekststørrelse til 100%">100%</button>
+            <button id="btn-textscale-up" type="button" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-white rounded" title="Større tekst (alt)">Aa+</button>
+          </div>
           <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
             <input id="chk-snap" type="checkbox" checked class="rounded accent-blue-600" />
             <span>Snap</span>
@@ -465,20 +471,22 @@
             </pattern>
           </defs>
           <rect id="grid-bg" width="100%" height="100%" fill="url(#major-grid)" />
-          <g id="layer-axes"></g>
-          <g id="layer-gridlines"></g>
-          <g id="layer-diagrams" style="pointer-events: none;"></g>
-          <g id="layer-shapes"></g>
-          <g id="layer-dimensions"></g>
-          <g id="layer-members"></g>
-          <g id="layer-supports"></g>
-          <g id="layer-reactions" style="pointer-events: none;"></g>
-          <g id="layer-loads"></g>
-          <g id="layer-sections"></g>
-          <g id="layer-nodes"></g>
-          <g id="layer-texts"></g>
-          <g id="user-layers-container"></g>
-          <g id="layer-interaction"></g>
+          <g id="viewport-transform">
+            <g id="layer-axes"></g>
+            <g id="layer-gridlines"></g>
+            <g id="layer-diagrams" style="pointer-events: none;"></g>
+            <g id="layer-shapes"></g>
+            <g id="layer-dimensions"></g>
+            <g id="layer-members"></g>
+            <g id="layer-supports"></g>
+            <g id="layer-reactions" style="pointer-events: none;"></g>
+            <g id="layer-loads"></g>
+            <g id="layer-sections"></g>
+            <g id="layer-nodes"></g>
+            <g id="layer-texts"></g>
+            <g id="user-layers-container"></g>
+            <g id="layer-interaction"></g>
+          </g>
         </svg>
 
         <!-- Empty canvas onboarding helper card (hides automatically on hover) -->
@@ -607,8 +615,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.0';
-    const APP_BUILD_TIME = '09-12-2026 kl. 20:46';
+    const APP_VERSION = 'v1.1';
+    const APP_BUILD_TIME = '09-12-2026 kl. 21:29';
 
     const state = {
       tool: 'select',
@@ -619,6 +627,7 @@
       snap: true,
       showGrid: true,
       fontFamily: "'Inter', sans-serif",
+      globalTextScale: 1,
       italicSymbols: true,
       activeTab: 'inspector',
       diagrams: {
@@ -634,6 +643,8 @@
         scaleV: 44,
         scaleN: 40,
         scaleU: 45,
+        diagramFontSize: 11,
+        reactionFontSize: 12,
         colorM: '#2563eb',
         colorV: '#dc2626',
         colorN: '#059669',
@@ -756,27 +767,41 @@
       return BASE_PX_PER_METER * state.zoom;
     }
 
+    function applyViewportTransform() {
+      const vt = document.getElementById('viewport-transform');
+      if (vt) {
+        vt.setAttribute('transform', `translate(${state.panX.toFixed(2)}, ${state.panY.toFixed(2)}) scale(${state.zoom.toFixed(5)})`);
+      }
+    }
+
+    // Document-space coordinates (inside #viewport-transform, 100% scale: 1 m = BASE_PX_PER_METER)
     function worldToSvg(wx, wy) {
-      const ppm = getPxPerMeter();
       return {
-        x: state.panX + wx * ppm,
-        y: state.panY - wy * ppm
+        x: wx * BASE_PX_PER_METER,
+        y: -wy * BASE_PX_PER_METER
       };
     }
 
     function svgToWorld(sx, sy) {
+      return {
+        x: sx / BASE_PX_PER_METER,
+        y: -sy / BASE_PX_PER_METER
+      };
+    }
+
+    function screenToWorld(screenX, screenY) {
       const ppm = getPxPerMeter();
       return {
-        x: (sx - state.panX) / ppm,
-        y: (state.panY - sy) / ppm
+        x: (screenX - state.panX) / ppm,
+        y: (state.panY - screenY) / ppm
       };
     }
 
     function getSvgPointFromEvent(e) {
       const rect = svgEl.getBoundingClientRect();
       return {
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top
+        x: (e.clientX - rect.left - state.panX) / state.zoom,
+        y: (e.clientY - rect.top - state.panY) / state.zoom
       };
     }
 
@@ -937,12 +962,16 @@
     // Parses ^superscript and _subscript into native SVG <tspan> elements
     function createRichSvgText(rawText, attrs = {}) {
       const textStr = convertLatexTokens(rawText);
+      const rawBase = parseFloat(attrs['font-size']) || 13;
+      const gScale = attrs.ignoreGlobalTextScale ? 1 : (Number(state.globalTextScale) || 1);
+      const baseSize = Math.max(4, Math.round(rawBase * gScale * 10) / 10);
+      const cleanAttrs = { ...attrs, 'font-size': baseSize };
+      delete cleanAttrs.ignoreGlobalTextScale;
       const textEl = createSvgElement('text', {
         'font-family': state.fontFamily,
-        ...attrs
+        ...cleanAttrs
       });
 
-      const baseSize = parseFloat(attrs['font-size']) || 13;
       const subSize = Math.round(baseSize * 0.74 * 10) / 10;
 
       // Tokenize text into normal, ^sup, and _sub segments
@@ -1069,6 +1098,8 @@
       });
 
       if (zoomLabelEl) zoomLabelEl.textContent = `${Math.round((Number(state.zoom) || 1) * 100)}%`;
+      const tsBtn = document.getElementById('btn-textscale-reset');
+      if (tsBtn) tsBtn.textContent = `${Math.round((Number(state.globalTextScale) || 1) * 100)}%`;
 
       const pill = document.getElementById('export-region-pill');
       if (pill) pill.classList.toggle('hidden', !state.exportRegion);
@@ -2840,6 +2871,7 @@
 
     function renderAll() {
       updateEmptyHintVisibility();
+      applyViewportTransform();
       renderGrid();
       const needsSolve = state.diagrams.showM || state.diagrams.showV || state.diagrams.showN || state.diagrams.showR || state.diagrams.showTrussColors || state.sectionCuts.some(s => s.showForces) || (state.beamCuts || []).some(bc => bc.memberId && bc.showValues);
       const analysis = needsSolve
@@ -2914,7 +2946,7 @@
             stroke: col,
             'stroke-width': Math.max(1.5, sw * 1.15)
           }));
-          const fs = Math.max(9.5, Math.round(r * 0.92));
+          const fs = Number(gl.fontSize) || Math.max(9.5, Math.round(r * 0.92));
           grp.appendChild(createRichSvgText(gl.label || 'A', {
             x: cx,
             y: cy + fs * 0.35,
@@ -3083,7 +3115,7 @@
                     cx: zx, cy: zy, r: 3.5, fill: '#ffffff', stroke: color, 'stroke-width': 1.8
                   }));
                   layerDiagrams.appendChild(createRichSvgText(`0 (${formatNumberDa(xZero, 2)} m)`, {
-                    x: zx, y: zy - 8, fill: color, 'font-size': 9.5, 'font-weight': '600', 'text-anchor': 'middle'
+                    x: zx, y: zy - 8, fill: color, 'font-size': Math.max(7.5, (Number(d.diagramFontSize) || 11) - 1.5), 'font-weight': '600', 'text-anchor': 'middle'
                   }));
                 }
               }
@@ -3112,7 +3144,7 @@
               x: extremePt.x + nx * 14 * pushDir,
               y: extremePt.y + ny * 14 * pushDir + 4,
               fill: color,
-              'font-size': 11,
+              'font-size': Number(d.diagramFontSize) || 11,
               'font-weight': '700',
               'text-anchor': 'middle'
             }));
@@ -3245,7 +3277,7 @@
           const mx = (p1.x + p2.x) * 0.5 + lo.dx;
           const my = (p1.y + p2.y) * 0.5 - 8 + lo.dy;
           const lblEl = createRichSvgText(shp.label, {
-            x: mx, y: my, fill: col, 'font-size': 12.5, 'font-weight': '700', 'text-anchor': 'middle', style: 'cursor: move;'
+            x: mx, y: my, fill: col, 'font-size': Number(shp.fontSize) || 12.5, 'font-weight': '700', 'text-anchor': 'middle', style: 'cursor: move;'
           });
           lblEl.addEventListener('mousedown', e => {
             e.stopPropagation();
@@ -3343,7 +3375,7 @@
           x: mx,
           y: my,
           fill: col,
-          'font-size': 12,
+          'font-size': Number(dim.fontSize) || 12,
           'font-weight': '600',
           'font-style': state.unit === 'sym' && state.italicSymbols ? 'italic' : 'normal',
           'text-anchor': 'middle',
@@ -3410,7 +3442,7 @@
         const textStr = ang.label ? convertLatexTokens(ang.label) : `${formatNumberDa(degVal, 1)}°`;
 
         const lblEl = createRichSvgText(textStr, {
-          x: tx, y: ty, fill: col, 'font-size': 11.5, 'font-weight': '600', 'text-anchor': 'middle', style: 'cursor: move;'
+          x: tx, y: ty, fill: col, 'font-size': Number(ang.fontSize) || 11.5, 'font-weight': '600', 'text-anchor': 'middle', style: 'cursor: move;'
         });
         lblEl.addEventListener('mousedown', e => {
           e.stopPropagation();
@@ -3492,17 +3524,20 @@
           const mx = (p1.x + p2.x) * 0.5;
           const my = (p1.y + p2.y) * 0.5 - 10;
           if (trussBadge) {
-            const bw = Math.max(24, trussBadge.length * 6.2 + 8);
+            const tFs = Number(m.fontSize) || Number(state.diagrams.diagramFontSize) || 10;
+            const effFs = tFs * (Number(state.globalTextScale) || 1);
+            const bw = Math.max(effFs * 2.2, trussBadge.length * effFs * 0.62 + 8);
+            const bh = effFs * 1.48;
             grp.appendChild(createSvgElement('rect', {
-              x: mx - bw * 0.5, y: my - 11, width: bw, height: 15, rx: 3,
-              fill: '#ffffff', 'fill-opacity': 0.88, stroke: col, 'stroke-width': 0.9
+              x: mx - bw * 0.5, y: my - bh * 0.76, width: bw, height: bh, rx: 3,
+              fill: '#ffffff', 'fill-opacity': 0.9, stroke: col, 'stroke-width': 0.9
             }));
             grp.appendChild(createRichSvgText(trussBadge, {
-              x: mx, y: my, fill: col, 'font-size': 10, 'font-weight': '700', 'text-anchor': 'middle'
+              x: mx, y: my, fill: col, 'font-size': tFs, 'font-weight': '700', 'text-anchor': 'middle'
             }));
           } else {
             grp.appendChild(createRichSvgText(m.label, {
-              x: mx, y: my, fill: col, 'font-size': 12, 'font-weight': '600', 'text-anchor': 'middle'
+              x: mx, y: my, fill: col, 'font-size': Number(m.fontSize) || 12, 'font-weight': '600', 'text-anchor': 'middle'
             }));
           }
         }
@@ -3634,6 +3669,7 @@
       if (!state.diagrams.showR || !analysis.reactions) return;
 
       const col = state.diagrams.colorR || '#059669';
+      const rFs = Number(state.diagrams.reactionFontSize) || 12;
       analysis.reactions.forEach(r => {
         const node = getNodeById(r.nodeId);
         if (!node) return;
@@ -3661,7 +3697,7 @@
             x: p.x,
             y: yBot + 15,
             fill: col,
-            'font-size': 12,
+            'font-size': rFs,
             'font-weight': '700',
             'text-anchor': 'middle'
           }));
@@ -3697,7 +3733,7 @@
             x: xFar + outerSide * 6,
             y: yLine + 4,
             fill: col,
-            'font-size': 12,
+            'font-size': rFs,
             'font-weight': '700',
             'text-anchor': outerSide > 0 ? 'start' : 'end'
           }));
@@ -3730,7 +3766,7 @@
             x: p.x - 14,
             y: p.y - 28,
             fill: col,
-            'font-size': 12,
+            'font-size': rFs,
             'font-weight': '700',
             'text-anchor': 'end'
           }));
@@ -3854,7 +3890,7 @@
           x: tailX - ux * 10 + lo.dx,
           y: tailY - uy * 10 + 4 + lo.dy,
           fill: col,
-          'font-size': 12.5,
+          'font-size': Number(pl.fontSize) || 12.5,
           'font-weight': '700',
           'font-style': state.unit === 'sym' && state.italicSymbols ? 'italic' : 'normal',
           'text-anchor': 'middle',
@@ -4094,7 +4130,7 @@
             x: labelAnchor.x + labelSideUx * 11 + lo.dx,
             y: labelAnchor.y + labelSideUy * 11 + 4 + lo.dy,
             fill: col,
-            'font-size': 12.5,
+            'font-size': Number(ll.fontSize) || 12.5,
             'font-weight': '700',
             'font-style': state.unit === 'sym' && state.italicSymbols ? 'italic' : 'normal',
             'text-anchor': 'middle',
@@ -4183,7 +4219,7 @@
           x: p.x + (r + 15) * Math.cos(midA) + lo.dx,
           y: p.y + (r + 15) * Math.sin(midA) + 4 + lo.dy,
           fill: col,
-          'font-size': 12.5,
+          'font-size': Number(mo.fontSize) || 12.5,
           'font-weight': '700',
           'font-style': state.unit === 'sym' && state.italicSymbols ? 'italic' : 'normal',
           'text-anchor': 'middle',
@@ -4266,7 +4302,7 @@
           const mx = (p1.x + p2.x) * 0.5 + px * 12 + lo.dx;
           const my = (p1.y + p2.y) * 0.5 + py * 12 + 4 + lo.dy;
           const lblEl = createRichSvgText(arr.label, {
-            x: mx, y: my, fill: col, 'font-size': 12.5, 'font-weight': '700', 'text-anchor': 'middle', style: 'cursor: move;'
+            x: mx, y: my, fill: col, 'font-size': Number(arr.fontSize) || 12.5, 'font-weight': '700', 'text-anchor': 'middle', style: 'cursor: move;'
           });
           lblEl.addEventListener('mousedown', e => {
             e.stopPropagation();
@@ -4331,7 +4367,7 @@
             x: tipX + nx * 11,
             y: tipY + ny * 11 + 4,
             fill: col,
-            'font-size': 13,
+            'font-size': Number(sc.fontSize) || 13,
             'font-weight': '700',
             'text-anchor': 'middle'
           }));
@@ -4633,7 +4669,7 @@
         if (bc.label) {
           grp.appendChild(createRichSvgText(bc.label, {
             x: 0, y: -momR - 18 * sc, fill: colBeam,
-            'font-size': 12 * sc, 'font-weight': '700', 'text-anchor': 'middle'
+            'font-size': (Number(bc.fontSize) || 12) * sc, 'font-weight': '700', 'text-anchor': 'middle'
           }));
         }
         if (bc.showMomentNote && showFiber) {
@@ -4692,7 +4728,7 @@
             x: lx,
             y: ly,
             fill: selected ? '#2563eb' : '#0f172a',
-            'font-size': 13.5,
+            'font-size': Number(n.fontSize) || 13.5,
             'font-weight': '700',
             'text-anchor': 'middle',
             style: 'cursor: move;'
@@ -5192,10 +5228,11 @@
       // 5. Direct manipulation handles on single selected object
       if (state.selection.length === 1) {
         const { type, id } = state.selection[0];
+        const invZ = 1 / Math.max(0.22, Math.min(2.5, state.zoom));
         const addHandle = (hx, hy, fill, cursor, onDown) => {
           const h = createSvgElement('circle', {
-            cx: hx, cy: hy, r: 5.5,
-            fill, stroke: '#ffffff', 'stroke-width': 1.8,
+            cx: hx, cy: hy, r: (5.5 * invZ).toFixed(2),
+            fill, stroke: '#ffffff', 'stroke-width': (1.8 * invZ).toFixed(2),
             style: `cursor: ${cursor};`
           });
           h.addEventListener('mousedown', e => {
@@ -5545,8 +5582,8 @@
     function handleElementMouseDown(e, type, id) {
       if (e.button !== 0 || spacePanning) return;
 
-      // If a two-point drawing tool is active, delegate click to canvas coordinate handler
-      if (['beam', 'column', 'truss', 'dimension', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
+      // If a drawing/placement/selection-box tool is active, delegate click to canvas coordinate handler
+      if (['beam', 'column', 'truss', 'dimension', 'angle', 'text', 'node', 'marquee', 'export_region', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
         return;
       }
 
@@ -6495,7 +6532,8 @@
       if (dragState.mode === 'pan') {
         state.panX = dragState.origPanX + (e.clientX - dragState.startSx);
         state.panY = dragState.origPanY + (e.clientY - dragState.startSy);
-        scheduleRender();
+        applyViewportTransform();
+        renderGrid();
         return;
       }
 
@@ -6874,7 +6912,7 @@
       // Support click-drag creation for two-point tools
       if (twoPointStart && e.button === 0) {
         const sp = getSvgPointFromEvent(e);
-        const dragPx = Math.hypot(sp.x - twoPointStart.startSx, sp.y - twoPointStart.startSy);
+        const dragPx = Math.hypot(sp.x - twoPointStart.startSx, sp.y - twoPointStart.startSy) * state.zoom;
         if (dragPx > 14 && ['beam', 'column', 'truss', 'dimension', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
           const w = svgToWorld(sp.x, sp.y);
           const snapped = lastSnapInfo || getSnappedWorld(w.x, w.y);
@@ -7057,9 +7095,9 @@
 
     function handleWheelZoom(e) {
       e.preventDefault();
-      const sp = getSvgPointFromEvent(e);
+      const rect = svgEl.getBoundingClientRect();
       const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-      zoomAtPoint(factor, sp.x, sp.y);
+      zoomAtPoint(factor, e.clientX - rect.left, e.clientY - rect.top);
     }
 
     function zoomAtPoint(factor, sx, sy) {
@@ -7070,7 +7108,9 @@
       state.panY = sy - (sy - state.panY) * scale;
       state.zoom = nextZoom;
       zoomLabelEl.textContent = `${Math.round(state.zoom * 100)}%`;
-      scheduleRender();
+      applyViewportTransform();
+      renderGrid();
+      if (state.selection.length === 1) renderInteraction();
     }
 
     function zoomByFactor(factor) {
@@ -7229,36 +7269,85 @@
       return entries;
     }
 
+    function getDefaultFontSizeForType(type) {
+      const defaults = {
+        node: 13.5, member: 12, pointload: 12.5, lineload: 12.5, moment: 12.5,
+        dimension: 12, angle: 11.5, arrow: 12.5, shape: 12.5, gridline: 12,
+        sectioncut: 13, beamcut: 12, text: 14
+      };
+      return defaults[type] || 12.5;
+    }
+
     function renderLayerSelectorForInspector() {
-      if (!state.layers || state.layers.length === 0) return '';
       const sel = state.selection[0];
       const col = sel ? getCollectionByType(sel.type) : null;
       const item = col ? col.find(x => x.id === sel.id) : null;
       if (!item) return '';
 
-      return `
-        <div class="pt-1 border-t border-slate-100">
-          <label class="block font-semibold text-slate-600 mb-1">Lag</label>
-          <select id="insp-layer-sel" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-slate-700">
-            <option value="" ${!item.layerId ? 'selected' : ''}>Standard (intet brugerlag)</option>
-            ${state.layers.map(l => `<option value="${l.id}" ${item.layerId === l.id ? 'selected' : ''}>${l.name}</option>`).join('')}
-          </select>
-        </div>`;
+      let html = '';
+      // Individual text size control for all text-bearing elements (plain text has its own dedicated slider)
+      const showIndTextSize = sel.type !== 'support' && !(sel.type === 'text' && !item.crossSection);
+      if (showIndTextSize) {
+        const defFs = getDefaultFontSizeForType(sel.type);
+        const curFs = Number(item.fontSize) || defFs;
+        html += `
+          <div class="pt-1 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-semibold text-slate-600">Tekststørrelse: <span id="insp-ind-fs-val">${curFs} px</span></label>
+              <button id="insp-ind-fs-reset" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline">Auto</button>
+            </div>
+            <input id="insp-ind-fs" type="range" min="6" max="48" step="0.5" value="${curFs}" class="w-full accent-blue-600" />
+          </div>`;
+      }
+
+      if (state.layers && state.layers.length > 0) {
+        html += `
+          <div class="pt-1 border-t border-slate-100">
+            <label class="block font-semibold text-slate-600 mb-1">Lag</label>
+            <select id="insp-layer-sel" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-slate-700">
+              <option value="" ${!item.layerId ? 'selected' : ''}>Standard (intet brugerlag)</option>
+              ${state.layers.map(l => `<option value="${l.id}" ${item.layerId === l.id ? 'selected' : ''}>${l.name}</option>`).join('')}
+            </select>
+          </div>`;
+      }
+      return html;
     }
 
     function bindLayerSelectorForInspector() {
+      if (state.selection.length !== 1) return;
+      const sel = state.selection[0];
+      const col = getCollectionByType(sel.type);
+      const item = col ? col.find(x => x.id === sel.id) : null;
+      if (!item) return;
+
+      const fsInp = document.getElementById('insp-ind-fs');
+      if (fsInp) {
+        fsInp.oninput = e => {
+          item.fontSize = parseFloat(e.target.value);
+          const valEl = document.getElementById('insp-ind-fs-val');
+          if (valEl) valEl.textContent = `${item.fontSize} px`;
+          scheduleRender();
+        };
+      }
+      const fsReset = document.getElementById('insp-ind-fs-reset');
+      if (fsReset) {
+        fsReset.onclick = () => {
+          pushHistory();
+          delete item.fontSize;
+          scheduleRender();
+          renderInspectorTab();
+          bindLayerSelectorForInspector();
+        };
+      }
+
       const el = document.getElementById('insp-layer-sel');
-      if (!el || state.selection.length !== 1) return;
-      el.onchange = e => {
-        const sel = state.selection[0];
-        const col = getCollectionByType(sel.type);
-        const item = col ? col.find(x => x.id === sel.id) : null;
-        if (item) {
+      if (el) {
+        el.onchange = e => {
           pushHistory();
           item.layerId = e.target.value || null;
           scheduleRender();
-        }
-      };
+        };
+      }
     }
 
     function renderRightPanel() {
@@ -7304,14 +7393,42 @@
 
       if (state.selection.length > 1) {
         rightPanel.innerHTML = `
-          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-2">
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-2.5">
             <div class="font-bold text-blue-900">${state.selection.length} elementer markeret</div>
-            <p class="text-blue-800/80">Træk i et af elementerne for at flytte hele gruppen samlet, eller brug knapperne herunder.</p>
+            <p class="text-blue-800/80">Træk i et af elementerne for at flytte hele gruppen samlet, eller tilpas dem herunder.</p>
+            <div class="bg-white/80 p-2 rounded-lg border border-blue-200/80">
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-semibold text-slate-700 text-[11px]">Tekststørrelse (markerede): <span id="multi-fs-val">13 px</span></label>
+                <button id="multi-fs-reset" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline">Auto</button>
+              </div>
+              <input id="multi-fs-inp" type="range" min="6" max="48" step="0.5" value="13" class="w-full accent-blue-600" />
+            </div>
             <div class="grid grid-cols-2 gap-1.5 pt-1">
               <button id="multi-dup-btn" class="py-1.5 px-2 rounded-lg bg-white hover:bg-blue-100 text-blue-700 font-semibold border border-blue-200">Duplikér (Ctrl+D)</button>
               <button id="multi-del-btn" class="py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold">Slet alle</button>
             </div>
           </div>`;
+        document.getElementById('multi-fs-inp').oninput = e => {
+          const val = parseFloat(e.target.value);
+          document.getElementById('multi-fs-val').textContent = `${val} px`;
+          state.selection.forEach(s => {
+            if (s.type === 'support') return;
+            const c = getCollectionByType(s.type);
+            const it = c ? c.find(x => x.id === s.id) : null;
+            if (it) it.fontSize = val;
+          });
+          scheduleRender();
+        };
+        document.getElementById('multi-fs-reset').onclick = () => {
+          pushHistory();
+          state.selection.forEach(s => {
+            const c = getCollectionByType(s.type);
+            const it = c ? c.find(x => x.id === s.id) : null;
+            if (it) delete it.fontSize;
+          });
+          scheduleRender();
+          showToast('Nulstillede tekststørrelse for markerede');
+        };
         document.getElementById('multi-dup-btn').onclick = () => duplicateSelection();
         document.getElementById('multi-del-btn').onclick = () => deleteSelection();
         return;
@@ -8813,7 +8930,7 @@
           <div class="grid grid-cols-2 gap-2 items-center">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Skriftstørrelse: <span id="insp-txt-fs-val">${t.fontSize || 14} px</span></label>
-              <input id="insp-txt-fs" type="range" min="10" max="32" value="${t.fontSize || 14}" class="w-full accent-blue-600" />
+              <input id="insp-txt-fs" type="range" min="6" max="64" step="0.5" value="${t.fontSize || 14}" class="w-full accent-blue-600" />
             </div>
             <div class="flex gap-2 pt-4">
               <button id="insp-txt-bold" class="flex-1 py-1 rounded border ${t.bold ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-700 border-slate-200'} font-bold">B</button>
@@ -8871,7 +8988,7 @@
           const ta = document.getElementById('insp-txt-val');
           ta.oninput = e => { t.text = e.target.value; scheduleRender(); };
           document.getElementById('insp-txt-fs').oninput = e => {
-            t.fontSize = parseInt(e.target.value, 10);
+            t.fontSize = parseFloat(e.target.value);
             document.getElementById('insp-txt-fs-val').textContent = `${t.fontSize} px`;
             scheduleRender();
           };
@@ -9267,6 +9384,16 @@
             <label class="block font-semibold text-slate-600 mb-1">N-kurvehøjde: <span id="cur-scale-N-val">${d.scaleN} px</span></label>
             <input id="cur-scale-N" type="range" min="20" max="120" value="${d.scaleN}" class="w-full accent-blue-600" />
           </div>
+          <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Reaktionstekst: <span id="cur-fs-R-val">${Number(d.reactionFontSize) || 12} px</span></label>
+              <input id="cur-fs-R" type="range" min="6" max="32" step="0.5" value="${Number(d.reactionFontSize) || 12}" class="w-full accent-emerald-600" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Kurve &amp; T/C: <span id="cur-fs-D-val">${Number(d.diagramFontSize) || 11} px</span></label>
+              <input id="cur-fs-D" type="range" min="6" max="32" step="0.5" value="${Number(d.diagramFontSize) || 11}" class="w-full accent-blue-600" />
+            </div>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-1.5 pt-1">
@@ -9327,6 +9454,8 @@
       document.getElementById('cur-scale-M').oninput = e => { d.scaleM = parseInt(e.target.value, 10); document.getElementById('cur-scale-M-val').textContent = `${d.scaleM} px`; scheduleRender(); };
       document.getElementById('cur-scale-V').oninput = e => { d.scaleV = parseInt(e.target.value, 10); document.getElementById('cur-scale-V-val').textContent = `${d.scaleV} px`; scheduleRender(); };
       document.getElementById('cur-scale-N').oninput = e => { d.scaleN = parseInt(e.target.value, 10); document.getElementById('cur-scale-N-val').textContent = `${d.scaleN} px`; scheduleRender(); };
+      document.getElementById('cur-fs-R').oninput = e => { d.reactionFontSize = parseFloat(e.target.value); document.getElementById('cur-fs-R-val').textContent = `${d.reactionFontSize} px`; scheduleRender(); };
+      document.getElementById('cur-fs-D').oninput = e => { d.diagramFontSize = parseFloat(e.target.value); document.getElementById('cur-fs-D-val').textContent = `${d.diagramFontSize} px`; scheduleRender(); };
 
       rightPanel.querySelectorAll('.curve-col-btn').forEach(btn => {
         btn.onclick = e => {
@@ -9422,7 +9551,7 @@
           <button id="ax-col-btn" class="w-7 h-7 rounded-lg border border-slate-300" style="background:${cs.color}"></button>
         </div>
 
-        <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Skrifttype</div>
+        <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Skrifttype &amp; Tekststørrelse</div>
         <div>
           <label class="block font-semibold text-slate-600 mb-1">Tegningens skrifttype</label>
           <select id="global-font-sel" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white">
@@ -9430,6 +9559,16 @@
             <option value="'Source Serif 4', Georgia, serif" ${state.fontFamily.includes('Source Serif') ? 'selected' : ''}>Source Serif / LaTeX-stil</option>
             <option value="'JetBrains Mono', monospace" ${state.fontFamily.includes('JetBrains') ? 'selected' : ''}>JetBrains Mono (Ingeniør-mono)</option>
           </select>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-semibold text-slate-600">Tekststørrelse (alt tekst): <span id="global-ts-val">${Math.round((Number(state.globalTextScale) || 1) * 100)}%</span></label>
+            <button id="global-ts-reset" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline">100%</button>
+          </div>
+          <input id="global-ts-inp" type="range" min="40" max="250" step="5" value="${Math.round((Number(state.globalTextScale) || 1) * 100)}" class="w-full accent-blue-600" />
+          <div class="flex gap-1 pt-1">
+            ${[75, 100, 125, 150].map(pct => `<button data-tspct="${pct}" type="button" class="global-ts-preset flex-1 py-1 rounded bg-slate-100 hover:bg-blue-100 font-mono text-[10.5px] font-semibold">${pct}%</button>`).join('')}
+          </div>
         </div>
 
         <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Lås elementgrupper</div>
@@ -9459,6 +9598,21 @@
       document.getElementById('ax-ydir').onchange = e => { cs.yDir = parseInt(e.target.value, 10); scheduleRender(); };
       document.getElementById('ax-col-btn').onclick = e => openColorWheel(e.currentTarget, cs.color, hex => { cs.color = hex; e.currentTarget.style.background = hex; scheduleRender(); });
       document.getElementById('global-font-sel').onchange = e => { state.fontFamily = e.target.value; scheduleRender(); };
+      const applyGlobalTextPct = pct => {
+        const clamped = Math.max(40, Math.min(250, Math.round(pct)));
+        state.globalTextScale = clamped / 100;
+        const valEl = document.getElementById('global-ts-val');
+        if (valEl) valEl.textContent = `${clamped}%`;
+        const inpEl = document.getElementById('global-ts-inp');
+        if (inpEl) inpEl.value = clamped;
+        syncUiWithState();
+        scheduleRender();
+      };
+      document.getElementById('global-ts-inp').oninput = e => applyGlobalTextPct(parseInt(e.target.value, 10) || 100);
+      document.getElementById('global-ts-reset').onclick = () => applyGlobalTextPct(100);
+      rightPanel.querySelectorAll('.global-ts-preset').forEach(btn => {
+        btn.onclick = () => applyGlobalTextPct(parseInt(btn.dataset.tspct, 10));
+      });
       document.getElementById('lock-grp-struct').onchange = e => { state.locks.structure = e.target.checked; };
       document.getElementById('lock-grp-sup').onchange = e => { state.locks.supports = e.target.checked; };
       document.getElementById('lock-grp-loads').onchange = e => { state.locks.loads = e.target.checked; };
@@ -10331,7 +10485,8 @@
         const res = calcProps();
         const mat = document.getElementById('cs-mat').value;
         pushHistory();
-        const centerWorld = svgToWorld(svgEl.getBoundingClientRect().width * 0.5, svgEl.getBoundingClientRect().height * 0.45);
+        const rect = svgEl.getBoundingClientRect();
+        const centerWorld = screenToWorld(rect.width * 0.5, rect.height * 0.45);
         const txt = {
           id: uid('txt'),
           x: Number(centerWorld.x.toFixed(3)),
@@ -10390,6 +10545,7 @@
           snap: state.snap,
           showGrid: state.showGrid,
           fontFamily: state.fontFamily,
+          globalTextScale: Number(state.globalTextScale) || 1,
           italicSymbols: state.italicSymbols,
           diagrams: JSON.parse(JSON.stringify(state.diagrams)),
           coordSystem: JSON.parse(JSON.stringify(state.coordSystem)),
@@ -10463,6 +10619,7 @@
       if (typeof s.snap === 'boolean') state.snap = s.snap;
       if (typeof s.showGrid === 'boolean') state.showGrid = s.showGrid;
       if (s.fontFamily) state.fontFamily = s.fontFamily;
+      state.globalTextScale = Number.isFinite(Number(s.globalTextScale)) && Number(s.globalTextScale) > 0 ? Number(s.globalTextScale) : 1;
       if (typeof s.italicSymbols === 'boolean') state.italicSymbols = s.italicSymbols;
       if (s.diagrams && typeof s.diagrams === 'object') {
         state.diagrams = { ...state.diagrams, ...s.diagrams };
@@ -10604,16 +10761,17 @@
       if (regionMode === 'viewport') {
         const rect = svgEl.getBoundingClientRect();
         return {
-          vx: 0,
-          vy: 0,
-          vw: Math.max(10, Math.round(rect.width)),
-          vh: Math.max(10, Math.round(rect.height)),
+          vx: Math.floor(-state.panX / state.zoom),
+          vy: Math.floor(-state.panY / state.zoom),
+          vw: Math.max(10, Math.ceil(rect.width / state.zoom)),
+          vh: Math.max(10, Math.ceil(rect.height / state.zoom)),
           clipped: true
         };
       }
 
-      // 'all': Compute tight bounding box from visible rendered elements
+      // 'all': Compute tight bounding box in 100%-scale document coordinates from visible rendered elements
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      const vtEl = document.getElementById('viewport-transform') || svgEl;
       const children = svgEl.querySelectorAll('#layer-axes *, #layer-gridlines *, #layer-diagrams *, #layer-shapes *, #layer-dimensions *, #layer-members *, #layer-supports *, #layer-reactions *, #layer-loads *, #layer-sections *, #layer-nodes *, #layer-texts *, #user-layers-container *');
       children.forEach(el => {
         const hiddenParent = el.closest('[style*="display: none"], [style*="display:none"]');
@@ -10623,7 +10781,7 @@
             const box = el.getBBox();
             if (box.width > 0 || box.height > 0) {
               const ctm = el.getCTM();
-              const rootCtm = svgEl.getCTM();
+              const rootCtm = vtEl.getCTM();
               if (ctm && rootCtm) {
                 const inv = rootCtm.inverse();
                 const m = inv.multiply(ctm);
@@ -10707,8 +10865,8 @@
         }));
       }
 
-      // Middle cell: Calibrated metric scale bar + scale text
-      const ppm = getPxPerMeter();
+      // Middle cell: Calibrated metric scale bar + scale text (100% document scale)
+      const ppm = BASE_PX_PER_METER;
       const targetBarPx = 96;
       const candidates = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
       let barMeters = 1;
@@ -10762,6 +10920,8 @@
       const { vx, vy, vw, vh, clipped } = bounds;
       const includeFrame = Boolean(options.includeFrame);
       const clone = svgEl.cloneNode(true);
+      const vtClone = clone.querySelector('#viewport-transform');
+      if (vtClone) vtClone.removeAttribute('transform');
       clone.querySelectorAll('.ui-only-helper').forEach(el => el.remove());
       const gridBg = clone.querySelector('#grid-bg');
       if (gridBg) gridBg.remove();
@@ -11678,14 +11838,44 @@
         btn.addEventListener('click', () => setTool(btn.dataset.tool));
       });
 
-      // Builders dropdown
+      // Header dropdown menus (Filer, + Byg, Eksportér)
+      const fileBtn = document.getElementById('btn-file-menu');
+      const fileDropdown = document.getElementById('file-dropdown');
       const buildersBtn = document.getElementById('btn-builders-menu');
       const buildersDropdown = document.getElementById('builders-dropdown');
+      const exportBtn = document.getElementById('btn-export-menu');
+      const exportDropdown = document.getElementById('export-dropdown');
+      const closeAllHeaderMenus = () => {
+        if (fileDropdown) fileDropdown.classList.add('hidden');
+        if (buildersDropdown) buildersDropdown.classList.add('hidden');
+        if (exportDropdown) exportDropdown.classList.add('hidden');
+      };
+      if (fileBtn && fileDropdown) {
+        fileBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          const wasHidden = fileDropdown.classList.contains('hidden');
+          closeAllHeaderMenus();
+          if (wasHidden) fileDropdown.classList.remove('hidden');
+        });
+        fileDropdown.addEventListener('click', e => {
+          if (e.target.closest('select')) e.stopPropagation();
+        });
+      }
       buildersBtn.addEventListener('click', e => {
         e.stopPropagation();
-        buildersDropdown.classList.toggle('hidden');
+        const wasHidden = buildersDropdown.classList.contains('hidden');
+        closeAllHeaderMenus();
+        if (wasHidden) buildersDropdown.classList.remove('hidden');
       });
-      window.addEventListener('click', () => buildersDropdown.classList.add('hidden'));
+      if (exportBtn && exportDropdown) {
+        exportBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          const wasHidden = exportDropdown.classList.contains('hidden');
+          closeAllHeaderMenus();
+          if (wasHidden) exportDropdown.classList.remove('hidden');
+        });
+      }
+      window.addEventListener('click', closeAllHeaderMenus);
 
       document.getElementById('open-system-builder').onclick = () => openSystemBuilderModal();
       document.getElementById('open-truss-builder').onclick = () => openTrussBuilderModal();
@@ -11694,7 +11884,7 @@
         if (isActiveLayerBlockedForDrawing()) return;
         pushHistory();
         const rect = svgEl.getBoundingClientRect();
-        const c = svgToWorld(rect.width * 0.5, rect.height * 0.5);
+        const c = screenToWorld(rect.width * 0.5, rect.height * 0.5);
         const bc = {
           id: uid('bc'),
           memberId: null,
@@ -11821,6 +12011,19 @@
       const verInfoText = `StatikTegner ${APP_VERSION} • Opdateret ${APP_BUILD_TIME}`;
       const verTooltipEl = document.getElementById('app-version-tooltip');
       if (verTooltipEl) verTooltipEl.textContent = verInfoText;
+      // Global text scale quick buttons in top sub-toolbar
+      const adjustGlobalTextScale = (deltaPct, absolutePct = null) => {
+        const curPct = Math.round((Number(state.globalTextScale) || 1) * 100);
+        const nextPct = Math.max(40, Math.min(250, absolutePct !== null ? absolutePct : curPct + deltaPct));
+        state.globalTextScale = nextPct / 100;
+        syncUiWithState();
+        scheduleRender();
+        if (state.activeTab === 'axes') renderAxesAndFontTab();
+      };
+      document.getElementById('btn-textscale-down').onclick = () => adjustGlobalTextScale(-10);
+      document.getElementById('btn-textscale-up').onclick = () => adjustGlobalTextScale(10);
+      document.getElementById('btn-textscale-reset').onclick = () => adjustGlobalTextScale(0, 100);
+
       document.getElementById('chk-snap').onchange = e => { state.snap = e.target.checked; };
       document.getElementById('chk-grid').onchange = e => { state.showGrid = e.target.checked; scheduleRender(); };
 
