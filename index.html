@@ -93,6 +93,10 @@
             <span class="font-semibold text-slate-800">Tværsnits-designer</span>
             <span class="text-[11px] text-slate-500">Rektangulær, IPE, RHS, rør &amp; T-profil</span>
           </button>
+          <button id="open-sign-convention" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex flex-col border-t border-slate-100">
+            <span class="font-semibold text-slate-800">Snitkraft-definition (N, V, M)</span>
+            <span class="text-[11px] text-slate-500">Indsæt fortegnsdefinition &amp; stiplet underside</span>
+          </button>
         </div>
       </div>
 
@@ -320,6 +324,13 @@
               </span>
               <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">C</kbd>
             </button>
+            <button data-tool="beamcut" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50" title="Klik på en bjælke for snit (venstre/højre side) eller på baggrunden for snitkraft-definition (N, V, M)">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-rose-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="13" y2="12" stroke-width="2.5"/><line x1="3" y1="16" x2="13" y2="16" stroke-dasharray="3 2" stroke-width="1.4"/><line x1="13" y1="6" x2="13" y2="18" stroke-dasharray="2 2"/><line x1="16" y1="12" x2="21" y2="12"/><polyline points="19,10 21,12 19,14"/></svg>
+                Bjælkesnit (N,V,M)
+              </span>
+              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">K</kbd>
+            </button>
           </div>
         </div>
 
@@ -333,6 +344,13 @@
                 Mållinje
               </span>
               <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">D</kbd>
+            </button>
+            <button data-tool="gridline" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50" title="Tegn en modullinje med akse-boble (A, B, 1, 2...)">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="5.5" r="3.5"/><line x1="12" y1="9" x2="12" y2="21" stroke-dasharray="4 2 1 2"/></svg>
+                Modullinje
+              </span>
+              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">U</kbd>
             </button>
             <button data-tool="angle" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
               <span class="flex items-center gap-2">
@@ -433,6 +451,7 @@
           </defs>
           <rect id="grid-bg" width="100%" height="100%" fill="url(#major-grid)" />
           <g id="layer-axes"></g>
+          <g id="layer-gridlines"></g>
           <g id="layer-diagrams"></g>
           <g id="layer-shapes"></g>
           <g id="layer-dimensions"></g>
@@ -580,6 +599,8 @@
       dimensions: [],
       angles: [],
       sectionCuts: [],
+      beamCuts: [],
+      gridLines: [],
       arrows: [],
       shapes: [],
       texts: [],
@@ -621,6 +642,7 @@
     const rightPanel = document.getElementById('right-panel-content');
 
     const layerAxes = document.getElementById('layer-axes');
+    const layerGridlines = document.getElementById('layer-gridlines');
     const layerDiagrams = document.getElementById('layer-diagrams');
     const layerShapes = document.getElementById('layer-shapes');
     const layerDimensions = document.getElementById('layer-dimensions');
@@ -739,6 +761,29 @@
       let idx = 1;
       while (used.has(`K${idx}`)) idx++;
       return `K${idx}`;
+    }
+
+    function getNextGridLineLabel(prevLabel = '', isVertical = true) {
+      if (prevLabel) {
+        const trimmed = String(prevLabel).trim();
+        if (/^\d+$/.test(trimmed)) return String(parseInt(trimmed, 10) + 1);
+        if (/^[A-Za-z]$/.test(trimmed)) {
+          const code = trimmed.charCodeAt(0);
+          if ((code >= 65 && code < 90) || (code >= 97 && code < 122)) {
+            return String.fromCharCode(code + 1);
+          }
+        }
+      }
+      const used = new Set((state.gridLines || []).map(g => String(g.label || '').trim()));
+      if (isVertical) {
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        for (let i = 0; i < letters.length; i++) {
+          if (!used.has(letters[i])) return letters[i];
+        }
+      }
+      let idx = 1;
+      while (used.has(String(idx))) idx++;
+      return String(idx);
     }
 
     function showToast(msg) {
@@ -866,6 +911,8 @@
         dimensions: state.dimensions,
         angles: state.angles,
         sectionCuts: state.sectionCuts,
+        beamCuts: state.beamCuts,
+        gridLines: state.gridLines,
         arrows: state.arrows,
         shapes: state.shapes,
         texts: state.texts,
@@ -885,6 +932,8 @@
       state.dimensions = snap.dimensions || [];
       state.angles = snap.angles || [];
       state.sectionCuts = snap.sectionCuts || [];
+      state.beamCuts = snap.beamCuts || [];
+      state.gridLines = snap.gridLines || [];
       state.arrows = snap.arrows || [];
       state.shapes = snap.shapes || [];
       state.texts = snap.texts || [];
@@ -989,6 +1038,8 @@
         dimension: state.dimensions,
         angle: state.angles,
         sectioncut: state.sectionCuts,
+        beamcut: state.beamCuts,
+        gridline: state.gridLines,
         arrow: state.arrows,
         shape: state.shapes,
         text: state.texts
@@ -1007,6 +1058,8 @@
         dimensions: [],
         angles: [],
         sectionCuts: [],
+        beamCuts: [],
+        gridLines: [],
         arrows: [],
         shapes: [],
         texts: []
@@ -1079,6 +1132,16 @@
 
       state.sectionCuts.forEach(sc => {
         if (isSelected('sectioncut', sc.id)) addOnce(`sectioncut:${sc.id}`, bundle.sectionCuts, sc);
+      });
+
+      (state.beamCuts || []).forEach(bc => {
+        if (isSelected('beamcut', bc.id) || (bc.memberId && selectedMemberIds.has(bc.memberId))) {
+          addOnce(`beamcut:${bc.id}`, bundle.beamCuts, bc);
+        }
+      });
+
+      (state.gridLines || []).forEach(gl => {
+        if (isSelected('gridline', gl.id)) addOnce(`gridline:${gl.id}`, bundle.gridLines, gl);
       });
 
       state.arrows.forEach(arr => {
@@ -1240,6 +1303,33 @@
         newSelection.push({ type: 'sectioncut', id: copy.id });
       });
 
+      (bundle.beamCuts || []).forEach(bc => {
+        const copy = JSON.parse(JSON.stringify(bc));
+        copy.id = uid('bc');
+        copy.locked = false;
+        if (bc.memberId && memberIdMap[bc.memberId]) {
+          copy.memberId = memberIdMap[bc.memberId];
+        } else if (!bc.memberId) {
+          copy.x = (copy.x || 0) + offsetX;
+          copy.y = (copy.y || 0) + offsetY;
+        } else {
+          copy.xPos = (copy.xPos || 0) + 0.4;
+        }
+        state.beamCuts.push(copy);
+        newSelection.push({ type: 'beamcut', id: copy.id });
+      });
+
+      (bundle.gridLines || []).forEach(gl => {
+        const copy = JSON.parse(JSON.stringify(gl));
+        copy.id = uid('gl');
+        copy.locked = false;
+        copy.x1 += offsetX; copy.y1 += offsetY;
+        copy.x2 += offsetX; copy.y2 += offsetY;
+        copy.label = getNextGridLineLabel(gl.label);
+        state.gridLines.push(copy);
+        newSelection.push({ type: 'gridline', id: copy.id });
+      });
+
       bundle.arrows.forEach(arr => {
         const copy = JSON.parse(JSON.stringify(arr));
         copy.id = uid('arr');
@@ -1304,6 +1394,8 @@
       const delDim = new Set(unlockedSel.filter(s => s.type === 'dimension').map(s => s.id));
       const delAng = new Set(unlockedSel.filter(s => s.type === 'angle').map(s => s.id));
       const delSC = new Set(unlockedSel.filter(s => s.type === 'sectioncut').map(s => s.id));
+      const delBC = new Set(unlockedSel.filter(s => s.type === 'beamcut').map(s => s.id));
+      const delGL = new Set(unlockedSel.filter(s => s.type === 'gridline').map(s => s.id));
       const delArr = new Set(unlockedSel.filter(s => s.type === 'arrow').map(s => s.id));
       const delShp = new Set(unlockedSel.filter(s => s.type === 'shape').map(s => s.id));
       const delTxt = new Set(unlockedSel.filter(s => s.type === 'text').map(s => s.id));
@@ -1334,6 +1426,8 @@
       state.dimensions = state.dimensions.filter(d => !delDim.has(d.id));
       state.angles = state.angles.filter(a => !delAng.has(a.id));
       state.sectionCuts = state.sectionCuts.filter(sc => !delSC.has(sc.id));
+      state.beamCuts = (state.beamCuts || []).filter(bc => !delBC.has(bc.id) && (!bc.memberId || !delMembers.has(bc.memberId)));
+      state.gridLines = (state.gridLines || []).filter(gl => !delGL.has(gl.id));
       state.arrows = state.arrows.filter(ar => !delArr.has(ar.id));
       state.shapes = state.shapes.filter(sh => !delShp.has(sh.id));
       state.texts = state.texts.filter(t => !delTxt.has(t.id));
@@ -2316,7 +2410,7 @@
     }
 
     function updateEmptyHintVisibility() {
-      const hasContent = state.members.length > 0 || state.nodes.length > 0 || state.lineLoads.length > 0 || state.texts.length > 0 || state.arrows.length > 0 || state.shapes.length > 0;
+      const hasContent = state.members.length > 0 || state.nodes.length > 0 || state.lineLoads.length > 0 || state.texts.length > 0 || state.arrows.length > 0 || state.shapes.length > 0 || (state.gridLines && state.gridLines.length > 0) || (state.beamCuts && state.beamCuts.length > 0);
       emptyHintCard.classList.toggle('hidden', hasContent);
     }
 
@@ -2352,11 +2446,12 @@
     function renderAll() {
       updateEmptyHintVisibility();
       renderGrid();
-      const analysis = (state.diagrams.showM || state.diagrams.showV || state.diagrams.showN || state.diagrams.showR || state.sectionCuts.some(s => s.showForces))
+      const analysis = (state.diagrams.showM || state.diagrams.showV || state.diagrams.showN || state.diagrams.showR || state.sectionCuts.some(s => s.showForces) || (state.beamCuts || []).some(bc => bc.memberId && bc.showValues))
         ? solveStructuralSystem()
         : { reactions: [], memberDiagrams: {}, trussForces: {}, maxM: 0, maxV: 0, maxN: 0 };
 
       renderAxes();
+      renderGridLines();
       renderDiagrams(analysis);
       renderShapes();
       renderDimensions();
@@ -2366,10 +2461,79 @@
       renderReactions(analysis);
       renderLoadsAndMoments();
       renderSectionCuts(analysis);
+      renderBeamCuts(analysis);
       renderNodes();
       renderTexts();
       applyUserLayers();
       renderInteraction();
+    }
+
+    function renderGridLines() {
+      layerGridlines.innerHTML = '';
+      (state.gridLines || []).forEach(gl => {
+        const p1 = worldToSvg(gl.x1, gl.y1);
+        const p2 = worldToSvg(gl.x2, gl.y2);
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 4) return;
+
+        const ux = dx / len;
+        const uy = dy / len;
+        const selected = isSelected('gridline', gl.id);
+        const col = selected ? '#2563eb' : (gl.color || '#475569');
+        const sw = Number(gl.strokeWidth) || 1.3;
+        const r = Number(gl.bubbleRadiusPx) || 13;
+        const bubblePos = gl.bubblePos || 'start';
+        const dashArr = getStrokeDasharray(gl.dashStyle || 'dashdot', sw);
+
+        const grp = createSvgElement('g', { style: 'cursor: pointer;', 'data-layer-id': gl.layerId || '' });
+
+        // Wide invisible hit area
+        grp.appendChild(createSvgElement('line', {
+          x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+          stroke: 'transparent', 'stroke-width': 14
+        }));
+
+        // Trim main axis line cleanly to bubble perimeter(s)
+        const trim1 = (bubblePos === 'start' || bubblePos === 'both') ? r : 0;
+        const trim2 = (bubblePos === 'end' || bubblePos === 'both') ? r : 0;
+        if (len > trim1 + trim2 + 2) {
+          grp.appendChild(createSvgElement('line', {
+            x1: p1.x + ux * trim1,
+            y1: p1.y + uy * trim1,
+            x2: p2.x - ux * trim2,
+            y2: p2.y - uy * trim2,
+            stroke: col,
+            'stroke-width': sw,
+            'stroke-dasharray': dashArr
+          }));
+        }
+
+        const drawBubble = (cx, cy) => {
+          grp.appendChild(createSvgElement('circle', {
+            cx, cy, r,
+            fill: '#ffffff',
+            stroke: col,
+            'stroke-width': Math.max(1.5, sw * 1.15)
+          }));
+          const fs = Math.max(9.5, Math.round(r * 0.92));
+          grp.appendChild(createRichSvgText(gl.label || 'A', {
+            x: cx,
+            y: cy + fs * 0.35,
+            fill: col,
+            'font-size': fs,
+            'font-weight': '700',
+            'text-anchor': 'middle'
+          }));
+        };
+
+        if (bubblePos === 'start' || bubblePos === 'both') drawBubble(p1.x, p1.y);
+        if (bubblePos === 'end' || bubblePos === 'both') drawBubble(p2.x, p2.y);
+
+        grp.addEventListener('mousedown', e => handleElementMouseDown(e, 'gridline', gl.id));
+        layerGridlines.appendChild(grp);
+      });
     }
 
     function renderAxes() {
@@ -3663,6 +3827,285 @@
       });
     }
 
+    function sampleDiagramAtX(diag, xTarget) {
+      if (!diag || !Array.isArray(diag.pts) || diag.pts.length === 0) return { N: 0, V: 0, M: 0 };
+      const pts = diag.pts;
+      if (xTarget <= pts[0].x) return pts[0];
+      if (xTarget >= pts[pts.length - 1].x) return pts[pts.length - 1];
+      for (let i = 0; i < pts.length - 1; i++) {
+        if (xTarget >= pts[i].x && xTarget <= pts[i + 1].x) {
+          const dx = pts[i + 1].x - pts[i].x;
+          const t = dx > 1e-6 ? (xTarget - pts[i].x) / dx : 0;
+          return {
+            N: pts[i].N * (1 - t) + pts[i + 1].N * t,
+            V: pts[i].V * (1 - t) + pts[i + 1].V * t,
+            M: pts[i].M * (1 - t) + pts[i + 1].M * t
+          };
+        }
+      }
+      return pts[0];
+    }
+
+    function renderBeamCuts(analysis) {
+      (state.beamCuts || []).forEach(bc => {
+        let originSvg = null;
+        let rotDeg = Number(bc.angleDeg) || 0;
+        let leftLenPx = Number(bc.beamLengthPx) || 95;
+        let rightLenPx = Number(bc.beamLengthPx) || 95;
+        let calcVals = null;
+        const isAttached = Boolean(bc.memberId);
+
+        if (isAttached) {
+          const m = getMemberById(bc.memberId);
+          const geo = m ? getMemberGeometry(m) : null;
+          if (!geo) return;
+          const xClamped = Math.max(0.02, Math.min(geo.L - 0.02, Number(bc.xPos) || geo.L * 0.5));
+          const wx = geo.n1.x + geo.ux * xClamped;
+          const wy = geo.n1.y + geo.uy * xClamped;
+          originSvg = worldToSvg(wx, wy);
+          const p1 = worldToSvg(geo.n1.x, geo.n1.y);
+          const p2 = worldToSvg(geo.n2.x, geo.n2.y);
+          rotDeg = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
+          const totalPx = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          leftLenPx = (xClamped / geo.L) * totalPx;
+          rightLenPx = ((geo.L - xClamped) / geo.L) * totalPx;
+          if (bc.showValues && analysis && analysis.memberDiagrams && analysis.memberDiagrams[bc.memberId]) {
+            calcVals = sampleDiagramAtX(analysis.memberDiagrams[bc.memberId], xClamped);
+          }
+        } else {
+          originSvg = worldToSvg(bc.x || 0, bc.y || 0);
+        }
+
+        const sc = Number(bc.scale) || 1;
+        const side = bc.side || 'left'; // 'left' | 'right' | 'both'
+        const selected = isSelected('beamcut', bc.id);
+        const colBeam = selected ? '#2563eb' : (bc.colorBeam || '#0f172a');
+        const colN = selected ? '#2563eb' : (bc.colorN || '#059669');
+        const colV = selected ? '#2563eb' : (bc.colorV || '#dc2626');
+        const colM = selected ? '#2563eb' : (bc.colorM || '#2563eb');
+        const showFiber = bc.showDashedFiber !== false;
+        const beamHalfH = 8 * sc;
+        const fiberY = beamHalfH + 5.5 * sc;
+        const arrLen = 36 * sc;
+        const momR = 23 * sc;
+
+        const grp = createSvgElement('g', {
+          transform: `translate(${originSvg.x.toFixed(1)}, ${originSvg.y.toFixed(1)}) rotate(${rotDeg.toFixed(2)})`,
+          style: 'cursor: pointer;',
+          'data-layer-id': bc.layerId || ''
+        });
+
+        // Helper: draw arrow with solid triangular head
+        const drawArrow = (x1, y1, x2, y2, col, sw = 2.1 * sc) => {
+          const adx = x2 - x1, ady = y2 - y1;
+          const alen = Math.hypot(adx, ady) || 1;
+          const aux = adx / alen, auy = ady / alen;
+          const headL = Math.min(8.5 * sc, alen * 0.45);
+          const headW = Math.max(3.6 * sc, sw * 1.8);
+          const px = -auy, py = aux;
+          grp.appendChild(createSvgElement('line', {
+            x1, y1, x2: x2 - aux * (headL - 1), y2: y2 - auy * (headL - 1),
+            stroke: col, 'stroke-width': sw, 'stroke-linecap': 'round'
+          }));
+          grp.appendChild(createSvgElement('polygon', {
+            points: `${x2.toFixed(1)},${y2.toFixed(1)} ${(x2 - aux * headL + px * headW).toFixed(1)},${(y2 - auy * headL + py * headW).toFixed(1)} ${(x2 - aux * headL - px * headW).toFixed(1)},${(y2 - auy * headL - py * headW).toFixed(1)}`,
+            fill: col
+          }));
+        };
+
+        // Helper: draw curved moment arrow (ccw = true for mod uret ↺, ccw = false for med uret ↻)
+        const drawMomentArc = (cx, cy, r, startDeg, endDeg, ccw, col, sw = 2.1 * sc) => {
+          const a0 = startDeg * Math.PI / 180;
+          const a1 = endDeg * Math.PI / 180;
+          const sx = cx + r * Math.cos(a0);
+          const sy = cy + r * Math.sin(a0);
+          const ex = cx + r * Math.cos(a1);
+          const ey = cy + r * Math.sin(a1);
+          const sweepFlag = ccw ? 0 : 1;
+          grp.appendChild(createSvgElement('path', {
+            d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sweepFlag} ${ex.toFixed(1)} ${ey.toFixed(1)}`,
+            fill: 'none', stroke: col, 'stroke-width': sw, 'stroke-linecap': 'round'
+          }));
+          const tangAngle = a1 + (ccw ? -Math.PI / 2 : Math.PI / 2);
+          const tux = Math.cos(tangAngle), tuy = Math.sin(tangAngle);
+          const headL = 8 * sc;
+          const headW = Math.max(3.4 * sc, sw * 1.7);
+          const px = -tuy, py = tux;
+          grp.appendChild(createSvgElement('polygon', {
+            points: `${ex.toFixed(1)},${ey.toFixed(1)} ${(ex - tux * headL + px * headW).toFixed(1)},${(ey - tuy * headL + py * headW).toFixed(1)} ${(ex - tux * headL - px * headW).toFixed(1)},${(ey - tuy * headL - py * headW).toFixed(1)}`,
+            fill: col
+          }));
+        };
+
+        // Helper: zigzag cut face line
+        const drawCutBreak = (cx, col) => {
+          const z = 4 * sc;
+          const h = beamHalfH + 7 * sc;
+          const pts = `${cx},${(-h).toFixed(1)} ${cx},${(-beamHalfH * 0.45).toFixed(1)} ${(cx + z).toFixed(1)},${(-beamHalfH * 0.15).toFixed(1)} ${(cx - z).toFixed(1)},${(beamHalfH * 0.15).toFixed(1)} ${cx},${(beamHalfH * 0.45).toFixed(1)} ${cx},${h.toFixed(1)}`;
+          grp.appendChild(createSvgElement('polyline', {
+            points: pts, fill: 'none', stroke: col, 'stroke-width': 1.7 * sc, 'stroke-linejoin': 'round'
+          }));
+        };
+
+        const lblN = calcVals ? `N = ${formatNumberDa(calcVals.N, 1)} kN` : 'N';
+        const lblV = calcVals ? `V = ${formatNumberDa(calcVals.V, 1)} kN` : 'V';
+        const lblM = calcVals ? `M = ${formatNumberDa(calcVals.M, 1)} kNm` : 'M';
+        const fs = Math.round(12.5 * sc * 10) / 10;
+
+        // 1. If attached to a beam, optionally fade or hide the discarded side
+        if (isAttached && side !== 'both' && bc.maskMode && bc.maskMode !== 'none') {
+          const maskOp = bc.maskMode === 'hide' ? 1 : 0.78;
+          const maskH = 260;
+          if (side === 'left') {
+            grp.appendChild(createSvgElement('rect', {
+              x: 2, y: -maskH * 0.5, width: rightLenPx + 60, height: maskH,
+              fill: '#ffffff', 'fill-opacity': maskOp, stroke: 'none'
+            }));
+          } else if (side === 'right') {
+            grp.appendChild(createSvgElement('rect', {
+              x: -(leftLenPx + 60), y: -maskH * 0.5, width: leftLenPx + 58, height: maskH,
+              fill: '#ffffff', 'fill-opacity': maskOp, stroke: 'none'
+            }));
+          }
+        }
+
+        // Hit box for easy dragging/selecting
+        const hitW = side === 'both' ? (leftLenPx + rightLenPx + 120 * sc) : Math.max(120 * sc, (side === 'left' ? leftLenPx : rightLenPx) * 0.5 + 80 * sc);
+        grp.appendChild(createSvgElement('rect', {
+          x: side === 'right' ? -45 * sc : (side === 'left' ? -Math.min(leftLenPx, 95 * sc) : -(leftLenPx + 55 * sc)),
+          y: -52 * sc,
+          width: hitW,
+          height: 112 * sc,
+          fill: 'transparent'
+        }));
+
+        // Gap between left and right faces in 'both' mode
+        const gapHalf = side === 'both' ? 48 * sc : 0;
+
+        // 2. Standalone beam body (for detached definition figures) OR dashed tension fiber
+        if (!isAttached) {
+          const drawBeamBody = (xStart, xEnd) => {
+            grp.appendChild(createSvgElement('rect', {
+              x: Math.min(xStart, xEnd),
+              y: -beamHalfH,
+              width: Math.abs(xEnd - xStart),
+              height: beamHalfH * 2,
+              fill: '#e2e8f0',
+              stroke: colBeam,
+              'stroke-width': 2 * sc
+            }));
+          };
+          if (side === 'left' || side === 'both') drawBeamBody(-gapHalf - leftLenPx, -gapHalf);
+          if (side === 'right' || side === 'both') drawBeamBody(gapHalf, gapHalf + rightLenPx);
+        }
+
+        // 3. Dashed reference fiber under the beam (positivt moment = træk i undersiden)
+        if (showFiber) {
+          const fiberDash = `${(6 * sc).toFixed(1)} ${(4 * sc).toFixed(1)}`;
+          if (side === 'left' || side === 'both') {
+            grp.appendChild(createSvgElement('line', {
+              x1: -gapHalf - leftLenPx, y1: fiberY, x2: -gapHalf - 2, y2: fiberY,
+              stroke: colBeam, 'stroke-width': 1.6 * sc, 'stroke-dasharray': fiberDash
+            }));
+          }
+          if (side === 'right' || side === 'both') {
+            grp.appendChild(createSvgElement('line', {
+              x1: gapHalf + 2, y1: fiberY, x2: gapHalf + rightLenPx, y2: fiberY,
+              stroke: colBeam, 'stroke-width': 1.6 * sc, 'stroke-dasharray': fiberDash
+            }));
+          }
+        }
+
+        // 4. LEFT PIECE (cut face on the RIGHT at x = -gapHalf):
+        // Positive internal forces: N -> right (+x), V -> down (+y), M -> counter-clockwise (↺, tension at bottom)
+        if (side === 'left' || side === 'both') {
+          const cx = -gapHalf;
+          drawCutBreak(cx, colBeam);
+
+          if (bc.showN !== false) {
+            const nx1 = cx + 6 * sc;
+            const nx2 = nx1 + arrLen;
+            drawArrow(nx1, 0, nx2, 0, colN);
+            grp.appendChild(createRichSvgText(lblN, {
+              x: nx2 + 6 * sc, y: 4 * sc, fill: colN,
+              'font-size': fs, 'font-weight': '700', 'font-style': calcVals ? 'normal' : 'italic', 'text-anchor': 'start'
+            }));
+          }
+          if (bc.showV !== false) {
+            const vx = cx + 10 * sc;
+            const vy1 = -arrLen * 0.35;
+            const vy2 = arrLen * 0.68;
+            drawArrow(vx, vy1, vx, vy2, colV);
+            grp.appendChild(createRichSvgText(lblV, {
+              x: vx + 6 * sc, y: vy2 + 4 * sc, fill: colV,
+              'font-size': fs, 'font-weight': '700', 'font-style': calcVals ? 'normal' : 'italic', 'text-anchor': 'start'
+            }));
+          }
+          if (bc.showM !== false) {
+            // CCW arc on right face: from +55° (bottom-right) counter-clockwise to -55° (top-right)
+            drawMomentArc(cx + 2 * sc, 0, momR, 55, -55, true, colM);
+            grp.appendChild(createRichSvgText(lblM, {
+              x: cx + momR * 0.7 + 8 * sc, y: -momR - 3 * sc, fill: colM,
+              'font-size': fs, 'font-weight': '700', 'font-style': calcVals ? 'normal' : 'italic', 'text-anchor': 'start'
+            }));
+          }
+        }
+
+        // 5. RIGHT PIECE (cut face on the LEFT at x = +gapHalf):
+        // Positive internal forces: N -> left (-x), V -> up (-y), M -> clockwise (↻, tension at bottom)
+        if (side === 'right' || side === 'both') {
+          const cx = gapHalf;
+          drawCutBreak(cx, colBeam);
+
+          if (bc.showN !== false) {
+            const nx1 = cx - 6 * sc;
+            const nx2 = nx1 - arrLen;
+            drawArrow(nx1, 0, nx2, 0, colN);
+            grp.appendChild(createRichSvgText(lblN, {
+              x: nx2 - 6 * sc, y: 4 * sc, fill: colN,
+              'font-size': fs, 'font-weight': '700', 'font-style': calcVals ? 'normal' : 'italic', 'text-anchor': 'end'
+            }));
+          }
+          if (bc.showV !== false) {
+            const vx = cx - 10 * sc;
+            const vy1 = arrLen * 0.35;
+            const vy2 = -arrLen * 0.68;
+            drawArrow(vx, vy1, vx, vy2, colV);
+            grp.appendChild(createRichSvgText(lblV, {
+              x: vx - 6 * sc, y: vy2 + 4 * sc, fill: colV,
+              'font-size': fs, 'font-weight': '700', 'font-style': calcVals ? 'normal' : 'italic', 'text-anchor': 'end'
+            }));
+          }
+          if (bc.showM !== false) {
+            // CW arc on left face: from +125° (bottom-left) clockwise to +235° (top-left)
+            drawMomentArc(cx - 2 * sc, 0, momR, 125, 235, false, colM);
+            grp.appendChild(createRichSvgText(lblM, {
+              x: cx - momR * 0.7 - 8 * sc, y: -momR - 3 * sc, fill: colM,
+              'font-size': fs, 'font-weight': '700', 'font-style': calcVals ? 'normal' : 'italic', 'text-anchor': 'end'
+            }));
+          }
+        }
+
+        // 6. Optional cut title & positive moment tension-side note
+        if (bc.label) {
+          grp.appendChild(createRichSvgText(bc.label, {
+            x: 0, y: -momR - 18 * sc, fill: colBeam,
+            'font-size': 12 * sc, 'font-weight': '700', 'text-anchor': 'middle'
+          }));
+        }
+        if (bc.showMomentNote && showFiber) {
+          const noteX = side === 'left' ? -leftLenPx * 0.5 : (side === 'right' ? rightLenPx * 0.5 : 0);
+          grp.appendChild(createRichSvgText('Stiplet linje: +M giver træk i undersiden', {
+            x: noteX, y: fiberY + 15 * sc, fill: '#475569',
+            'font-size': 10.5 * sc, 'font-weight': '600', 'text-anchor': 'middle'
+          }));
+        }
+
+        grp.addEventListener('mousedown', e => handleElementMouseDown(e, 'beamcut', bc.id));
+        layerSections.appendChild(grp);
+      });
+    }
+
     function segmentIntersection(x1, y1, x2, y2, x3, y3, x4, y4) {
       const denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
       if (Math.abs(denom) < 1e-6) return null;
@@ -4148,6 +4591,20 @@
               dragState = { mode: 'drag_arrow_end', arr, endIdx: 2 };
             });
           }
+        } else if (type === 'gridline') {
+          const gl = (state.gridLines || []).find(x => x.id === id);
+          if (gl && !isItemLocked('gridline', gl)) {
+            const p1 = worldToSvg(gl.x1, gl.y1);
+            const p2 = worldToSvg(gl.x2, gl.y2);
+            addHandle(p1.x, p1.y, '#2563eb', 'move', () => {
+              pushHistory();
+              dragState = { mode: 'drag_gridline_end', gl, endIdx: 1 };
+            });
+            addHandle(p2.x, p2.y, '#2563eb', 'move', () => {
+              pushHistory();
+              dragState = { mode: 'drag_gridline_end', gl, endIdx: 2 };
+            });
+          }
         } else if (type === 'shape') {
           const shp = (state.shapes || []).find(x => x.id === id);
           if (shp && !isItemLocked('shape', shp)) {
@@ -4261,6 +4718,8 @@
         freelineload: 'Fri linjelast (F): Klik i start- og slutpunkt hvor som helst på lærredet.',
         moment: 'Moment (M): Klik på en knude eller langs en bjælke for at tilføje et bøjningsmoment (90° bue).',
         sectioncut: 'Snitlinje (C): Træk en snitlinje hen over gitter eller bjælke (A–A).',
+        beamcut: 'Bjælkesnit (K): Klik på en bjælke for at snitte den (vis venstre/højre side med N, V, M & stiplet underside), eller klik frit for snitkraft-definition.',
+        gridline: 'Modullinje (U): Klik i to punkter (eller træk) for at tegne en lodret/vandret modullinje med akse-boble (A, B, 1, 2...).',
         arrow: 'Pil / Reaktionspil (E): Klik i startpunkt og slutpunkt for at tegne en pil.',
         shape_line: 'Fri linje (L): Klik i startpunkt og slutpunkt (hold Shift for 15° vinkel).',
         shape_parabola: 'Parabel: Klik i startpunkt og slutpunkt. Træk derefter i det gule toppunkt for at justere buen.',
@@ -4288,7 +4747,7 @@
       if ((type === 'node' || type === 'member') && state.locks.structure) return true;
       if (type === 'support' && state.locks.supports) return true;
       if ((type === 'pointload' || type === 'lineload' || type === 'moment' || type === 'arrow') && state.locks.loads) return true;
-      if ((type === 'dimension' || type === 'angle' || type === 'text' || type === 'sectioncut' || type === 'shape') && state.locks.annotations) return true;
+      if ((type === 'dimension' || type === 'angle' || type === 'text' || type === 'sectioncut' || type === 'beamcut' || type === 'gridline' || type === 'shape') && state.locks.annotations) return true;
       return false;
     }
 
@@ -4311,7 +4770,51 @@
       if (e.button !== 0 || spacePanning) return;
 
       // If a two-point drawing tool is active, delegate click to canvas coordinate handler
-      if (['beam', 'column', 'truss', 'dimension', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
+      if (['beam', 'column', 'truss', 'dimension', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
+        return;
+      }
+
+      // Placing a beam cut (N, V, M + dashed tension fiber) directly on a member
+      if (state.tool === 'beamcut' && type === 'member') {
+        e.stopPropagation();
+        if (isActiveLayerBlockedForDrawing()) return;
+        const m = getMemberById(id);
+        const geo = getMemberGeometry(m);
+        if (!geo) return;
+        const sp = getSvgPointFromEvent(e);
+        const w = svgToWorld(sp.x, sp.y);
+        const snapped = getSnappedWorld(w.x, w.y);
+        const proj = projectPointOntoSegment(snapped.x, snapped.y, geo.n1.x, geo.n1.y, geo.n2.x, geo.n2.y);
+        const xPos = Math.max(0.05, Math.min(geo.L - 0.05, Number((proj.t * geo.L).toFixed(3))));
+        pushHistory();
+        const bc = {
+          id: uid('bc'),
+          memberId: m.id,
+          xPos,
+          x: 0,
+          y: 0,
+          angleDeg: 0,
+          side: 'left',
+          maskMode: 'fade',
+          showDashedFiber: true,
+          showMomentNote: true,
+          showValues: false,
+          showN: true,
+          showV: true,
+          showM: true,
+          scale: 1,
+          beamLengthPx: 100,
+          label: '',
+          colorBeam: '#0f172a',
+          colorN: '#059669',
+          colorV: '#dc2626',
+          colorM: '#2563eb',
+          layerId: state.activeLayerId || null,
+          locked: false
+        };
+        state.beamCuts.push(bc);
+        selectSingle('beamcut', bc.id);
+        setTool('select');
         return;
       }
 
@@ -4598,6 +5101,16 @@
         }
       }
 
+      // Single beam cut attached to a member slides along that member
+      if (state.selection.length === 1 && type === 'beamcut' && item.memberId) {
+        const m = getMemberById(item.memberId);
+        if (m) {
+          pushHistory();
+          dragState = { mode: 'slide_beamcut', bc: item, member: m };
+          return;
+        }
+      }
+
       // Single line load along a member or continuous chain slides along that span AND shifts vertically (perpOffsetPx) for stacking
       if (state.selection.length === 1 && type === 'lineload' && (item.memberId || item.spanMode === 'chain')) {
         const chain = item.spanMode === 'chain' ? getChainForLineLoad(item) : null;
@@ -4628,6 +5141,8 @@
       const moveDims = [];
       const moveAngles = [];
       const moveSections = [];
+      const moveBeamCuts = [];
+      const moveGridLines = [];
       const moveArrows = [];
       const moveShapes = [];
       const moveTexts = [];
@@ -4657,6 +5172,12 @@
         } else if (s.type === 'sectioncut') {
           const sc = state.sectionCuts.find(x => x.id === s.id);
           if (sc && !isItemLocked('sectioncut', sc)) moveSections.push(sc);
+        } else if (s.type === 'beamcut') {
+          const bc = (state.beamCuts || []).find(x => x.id === s.id);
+          if (bc && !bc.memberId && !isItemLocked('beamcut', bc)) moveBeamCuts.push(bc);
+        } else if (s.type === 'gridline') {
+          const gl = (state.gridLines || []).find(x => x.id === s.id);
+          if (gl && !isItemLocked('gridline', gl)) moveGridLines.push(gl);
         } else if (s.type === 'arrow') {
           const arr = state.arrows.find(x => x.id === s.id);
           if (arr && !isItemLocked('arrow', arr)) moveArrows.push(arr);
@@ -4686,6 +5207,8 @@
         moveDims: moveDims.map(d => ({ item: d, x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2 })),
         moveAngles: moveAngles.map(a => ({ item: a, p1: { ...a.p1 }, vertex: { ...a.vertex }, p2: { ...a.p2 } })),
         moveSections: moveSections.map(sc => ({ item: sc, x1: sc.x1, y1: sc.y1, x2: sc.x2, y2: sc.y2 })),
+        moveBeamCuts: moveBeamCuts.map(bc => ({ item: bc, x: bc.x || 0, y: bc.y || 0 })),
+        moveGridLines: moveGridLines.map(gl => ({ item: gl, x1: gl.x1, y1: gl.y1, x2: gl.x2, y2: gl.y2 })),
         moveArrows: moveArrows.map(ar => ({ item: ar, x1: ar.x1, y1: ar.y1, x2: ar.x2, y2: ar.y2 })),
         moveShapes: moveShapes.map(sh => ({ item: sh, x1: sh.x1, y1: sh.y1, x2: sh.x2, y2: sh.y2 })),
         moveTexts: moveTexts.map(t => ({ item: t, x: t.x, y: t.y })),
@@ -4830,8 +5353,42 @@
         return;
       }
 
+      if (state.tool === 'beamcut') {
+        if (isActiveLayerBlockedForDrawing()) return;
+        pushHistory();
+        const bc = {
+          id: uid('bc'),
+          memberId: null,
+          xPos: 0,
+          x: snapped.x,
+          y: snapped.y,
+          angleDeg: 0,
+          side: 'both',
+          maskMode: 'none',
+          showDashedFiber: true,
+          showMomentNote: true,
+          showValues: false,
+          showN: true,
+          showV: true,
+          showM: true,
+          scale: 1,
+          beamLengthPx: 95,
+          label: 'Snitkraft-definition (positiv retning)',
+          colorBeam: '#0f172a',
+          colorN: '#059669',
+          colorV: '#dc2626',
+          colorM: '#2563eb',
+          layerId: state.activeLayerId || null,
+          locked: false
+        };
+        state.beamCuts.push(bc);
+        selectSingle('beamcut', bc.id);
+        setTool('select');
+        return;
+      }
+
       // Two-point tools: supports both click-click and click-drag
-      if (['beam', 'column', 'truss', 'dimension', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
+      if (['beam', 'column', 'truss', 'dimension', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
         if (isActiveLayerBlockedForDrawing()) return;
         if (!twoPointStart) {
           twoPointStart = {
@@ -4876,6 +5433,29 @@
         };
         state.members.push(m);
         selectSingle('member', m.id);
+        return;
+      }
+
+      if (state.tool === 'gridline') {
+        const isVert = Math.abs(pEnd.x - pStart.x) <= Math.abs(pEnd.y - pStart.y);
+        const gl = {
+          id: uid('gl'),
+          x1: pStart.x,
+          y1: pStart.y,
+          x2: pEnd.x,
+          y2: pEnd.y,
+          label: getNextGridLineLabel('', isVert),
+          bubblePos: 'start',
+          bubbleRadiusPx: 13,
+          dashStyle: 'dashdot',
+          strokeWidth: 1.3,
+          color: '#475569',
+          layerId: state.activeLayerId || null,
+          locked: false
+        };
+        state.gridLines.push(gl);
+        selectSingle('gridline', gl.id);
+        setTool('select');
         return;
       }
 
@@ -5012,7 +5592,7 @@
       let snapped = getSnappedWorld(rawWorld.x, rawWorld.y, { excludeNodeIds });
 
       // Shift angle/square constraint for two-point tools
-      if (twoPointStart && ['beam', 'column', 'truss', 'dimension', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
+      if (twoPointStart && ['beam', 'column', 'truss', 'dimension', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
         const dx = snapped.x - twoPointStart.x;
         const dy = snapped.y - twoPointStart.y;
         const dist = Math.hypot(dx, dy);
@@ -5036,6 +5616,9 @@
             }
           } else if (state.tool === 'column' && Math.abs(dx) < 0.25 && snapped.snapType !== 'node') {
             snapped = { x: twoPointStart.x, y: snapped.y, snapType: 'ortho' };
+          } else if (state.tool === 'gridline' && snapped.snapType !== 'node') {
+            if (Math.abs(dx) < 0.3) snapped = { x: twoPointStart.x, y: snapped.y, snapType: 'ortho' };
+            else if (Math.abs(dy) < 0.3) snapped = { x: snapped.x, y: twoPointStart.y, snapType: 'ortho' };
           }
         }
       }
@@ -5131,6 +5714,17 @@
         if (geo) {
           const proj = projectPointOntoSegment(snapped.x, snapped.y, geo.n1.x, geo.n1.y, geo.n2.x, geo.n2.y);
           dragState.mo.xPos = Number((proj.t * geo.L).toFixed(3));
+          scheduleRender();
+          renderRightPanel();
+        }
+        return;
+      }
+
+      if (dragState.mode === 'slide_beamcut') {
+        const geo = getMemberGeometry(dragState.member);
+        if (geo) {
+          const proj = projectPointOntoSegment(snapped.x, snapped.y, geo.n1.x, geo.n1.y, geo.n2.x, geo.n2.y);
+          dragState.bc.xPos = Math.max(0.05, Math.min(geo.L - 0.05, Number((proj.t * geo.L).toFixed(3))));
           scheduleRender();
           renderRightPanel();
         }
@@ -5266,6 +5860,18 @@
         return;
       }
 
+      if (dragState.mode === 'drag_gridline_end') {
+        if (dragState.endIdx === 1) {
+          dragState.gl.x1 = snapped.x;
+          dragState.gl.y1 = snapped.y;
+        } else {
+          dragState.gl.x2 = snapped.x;
+          dragState.gl.y2 = snapped.y;
+        }
+        scheduleRender();
+        return;
+      }
+
       if (dragState.mode === 'drag_shape_pt') {
         if (dragState.ptIdx === 1) {
           dragState.shp.x1 = snapped.x;
@@ -5301,7 +5907,7 @@
         let dx = rawWorld.x - dragState.startWx;
         let dy = rawWorld.y - dragState.startWy;
 
-        const onlyTextsMoving = dragState.moveNodeIds.size === 0 && dragState.moveFreeLL.length === 0 && dragState.moveDims.length === 0 && dragState.moveAngles.length === 0 && dragState.moveSections.length === 0 && dragState.moveArrows.length === 0 && dragState.moveShapes.length === 0 && dragState.moveTexts.length > 0;
+        const onlyTextsMoving = dragState.moveNodeIds.size === 0 && dragState.moveFreeLL.length === 0 && dragState.moveDims.length === 0 && dragState.moveAngles.length === 0 && dragState.moveSections.length === 0 && dragState.moveBeamCuts.length === 0 && dragState.moveGridLines.length === 0 && dragState.moveArrows.length === 0 && dragState.moveShapes.length === 0 && dragState.moveTexts.length > 0;
 
         if (onlyTextsMoving && !e.shiftKey) {
           dx = Number(dx.toFixed(4));
@@ -5352,6 +5958,18 @@
           entry.item.x2 = entry.x2 + dx; entry.item.y2 = entry.y2 + dy;
         });
 
+        (dragState.moveBeamCuts || []).forEach(entry => {
+          entry.item.x = Number((entry.x + dx).toFixed(4));
+          entry.item.y = Number((entry.y + dy).toFixed(4));
+        });
+
+        (dragState.moveGridLines || []).forEach(entry => {
+          entry.item.x1 = Number((entry.x1 + dx).toFixed(4));
+          entry.item.y1 = Number((entry.y1 + dy).toFixed(4));
+          entry.item.x2 = Number((entry.x2 + dx).toFixed(4));
+          entry.item.y2 = Number((entry.y2 + dy).toFixed(4));
+        });
+
         dragState.moveArrows.forEach(entry => {
           entry.item.x1 = entry.x1 + dx; entry.item.y1 = entry.y1 + dy;
           entry.item.x2 = entry.x2 + dx; entry.item.y2 = entry.y2 + dy;
@@ -5376,7 +5994,7 @@
       if (twoPointStart && e.button === 0) {
         const sp = getSvgPointFromEvent(e);
         const dragPx = Math.hypot(sp.x - twoPointStart.startSx, sp.y - twoPointStart.startSy);
-        if (dragPx > 14 && ['beam', 'column', 'truss', 'dimension', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
+        if (dragPx > 14 && ['beam', 'column', 'truss', 'dimension', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
           const w = svgToWorld(sp.x, sp.y);
           const snapped = lastSnapInfo || getSnappedWorld(w.x, w.y);
           finalizeTwoPointTool(twoPointStart, snapped);
@@ -5505,6 +6123,20 @@
           state.sectionCuts.forEach(sc => {
             if (inBox((sc.x1 + sc.x2) * 0.5, (sc.y1 + sc.y2) * 0.5)) newSel.push({ type: 'sectioncut', id: sc.id });
           });
+          (state.beamCuts || []).forEach(bc => {
+            if (bc.memberId) {
+              const m = getMemberById(bc.memberId);
+              const g = m ? getMemberGeometry(m) : null;
+              if (g && inBox(g.n1.x + g.ux * (bc.xPos || 0), g.n1.y + g.uy * (bc.xPos || 0))) newSel.push({ type: 'beamcut', id: bc.id });
+            } else if (inBox(bc.x || 0, bc.y || 0)) {
+              newSel.push({ type: 'beamcut', id: bc.id });
+            }
+          });
+          (state.gridLines || []).forEach(gl => {
+            if (inBox(gl.x1, gl.y1) || inBox(gl.x2, gl.y2) || inBox((gl.x1 + gl.x2) * 0.5, (gl.y1 + gl.y2) * 0.5)) {
+              newSel.push({ type: 'gridline', id: gl.id });
+            }
+          });
           state.arrows.forEach(ar => {
             if (inBox((ar.x1 + ar.x2) * 0.5, (ar.y1 + ar.y2) * 0.5)) newSel.push({ type: 'arrow', id: ar.id });
           });
@@ -5585,6 +6217,8 @@
       });
       state.dimensions.forEach(d => pts.push({ x: d.x1, y: d.y1 }, { x: d.x2, y: d.y2 }));
       state.arrows.forEach(ar => pts.push({ x: ar.x1, y: ar.y1 }, { x: ar.x2, y: ar.y2 }));
+      (state.gridLines || []).forEach(gl => pts.push({ x: gl.x1, y: gl.y1 }, { x: gl.x2, y: gl.y2 }));
+      (state.beamCuts || []).forEach(bc => { if (!bc.memberId) pts.push({ x: bc.x || 0, y: bc.y || 0 }); });
       (state.shapes || []).forEach(sh => pts.push({ x: sh.x1, y: sh.y1 }, { x: sh.x2, y: sh.y2 }));
       state.texts.forEach(t => pts.push({ x: t.x, y: t.y }));
 
@@ -5689,6 +6323,8 @@
         f: 'freelineload',
         m: 'moment',
         c: 'sectioncut',
+        k: 'beamcut',
+        u: 'gridline',
         e: 'arrow',
         l: 'shape_line',
         d: 'dimension',
@@ -5715,6 +6351,8 @@
       state.arrows.forEach(item => entries.push({ type: 'arrow', item }));
       (state.shapes || []).forEach(item => entries.push({ type: 'shape', item }));
       state.sectionCuts.forEach(item => entries.push({ type: 'sectioncut', item }));
+      (state.beamCuts || []).forEach(item => entries.push({ type: 'beamcut', item }));
+      (state.gridLines || []).forEach(item => entries.push({ type: 'gridline', item }));
       state.dimensions.forEach(item => entries.push({ type: 'dimension', item }));
       state.angles.forEach(item => entries.push({ type: 'angle', item }));
       state.texts.forEach(item => entries.push({ type: 'text', item }));
@@ -6720,6 +7358,273 @@
         return;
       }
 
+      // 9B. BEAM CUT & INTERNAL FORCE SIGN CONVENTION INSPECTOR (N, V, M)
+      if (type === 'beamcut') {
+        const bc = item;
+        const unitMul = state.unit === 'mm' ? 1000 : 1;
+        const unitStr = state.unit === 'mm' ? 'mm' : 'm';
+        const m = bc.memberId ? getMemberById(bc.memberId) : null;
+        const geo = m ? getMemberGeometry(m) : null;
+        const side = bc.side || 'left';
+
+        rightPanel.innerHTML = `
+          ${lockHeader(bc.memberId ? 'Bjælkesnit (N, V, M)' : 'Snitkraft-definition (N, V, M)')}
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Visning af snit</label>
+            <div class="grid grid-cols-3 gap-1">
+              <button data-bcside="left" class="bc-side-btn py-1.5 px-1 rounded-lg border text-[11px] font-semibold ${side === 'left' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">Venstre side</button>
+              <button data-bcside="right" class="bc-side-btn py-1.5 px-1 rounded-lg border text-[11px] font-semibold ${side === 'right' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">Højre side</button>
+              <button data-bcside="both" class="bc-side-btn py-1.5 px-1 rounded-lg border text-[11px] font-semibold ${side === 'both' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">Begge (def.)</button>
+            </div>
+          </div>
+
+          ${geo ? `
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Snitplacering x (${unitStr})</label>
+              <input id="insp-bc-xpos" type="number" step="any" min="0.05" max="${geo.L * unitMul}" value="${Number(((bc.xPos || 0) * unitMul).toFixed(3))}" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg font-mono" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Afskåret side</label>
+              <select id="insp-bc-mask" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white" ${side === 'both' ? 'disabled' : ''}>
+                <option value="fade" ${(bc.maskMode || 'fade') === 'fade' ? 'selected' : ''}>Nedton</option>
+                <option value="hide" ${bc.maskMode === 'hide' ? 'selected' : ''}>Skjul helt</option>
+                <option value="none" ${bc.maskMode === 'none' ? 'selected' : ''}>Vis hele bjælken</option>
+              </select>
+            </div>
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+            <input id="insp-bc-vals" type="checkbox" ${bc.showValues ? 'checked' : ''} class="rounded accent-blue-600" />
+            <span>Vis beregnede værdier (N, V, M) i stedet for symboler</span>
+          </label>` : `
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Vinkel (°)</label>
+              <input id="insp-bc-ang" type="number" step="5" value="${bc.angleDeg || 0}" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg font-mono" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Bjælkelængde (px)</label>
+              <input id="insp-bc-blen" type="number" step="10" min="45" max="260" value="${bc.beamLengthPx || 95}" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg font-mono" />
+            </div>
+          </div>`}
+
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="font-bold text-slate-800 text-[11px]">Fortegnsdefinition &amp; referencefiber</div>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="insp-bc-fiber" type="checkbox" ${bc.showDashedFiber !== false ? 'checked' : ''} class="rounded accent-blue-600" />
+              <span>Stiplet linje under bjælken (+M = træk i undersiden)</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="insp-bc-note" type="checkbox" ${bc.showMomentNote ? 'checked' : ''} class="rounded accent-blue-600" />
+              <span>Vis forklaringstekst under bjælken</span>
+            </label>
+            <div class="flex items-center gap-3 pt-1">
+              <label class="flex items-center gap-1 cursor-pointer"><input id="insp-bc-n" type="checkbox" ${bc.showN !== false ? 'checked' : ''} class="rounded accent-emerald-600" /><span class="font-semibold text-emerald-700">N</span></label>
+              <label class="flex items-center gap-1 cursor-pointer"><input id="insp-bc-v" type="checkbox" ${bc.showV !== false ? 'checked' : ''} class="rounded accent-red-600" /><span class="font-semibold text-red-600">V</span></label>
+              <label class="flex items-center gap-1 cursor-pointer"><input id="insp-bc-m" type="checkbox" ${bc.showM !== false ? 'checked' : ''} class="rounded accent-blue-600" /><span class="font-semibold text-blue-600">M</span></label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Overskrift / Snitbetegnelse (valfri)</label>
+            <input id="insp-bc-lbl" type="text" placeholder="f.eks. Snit I–I" value="${bc.label || ''}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+          </div>
+
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Størrelse / Skala: <span id="insp-bc-sc-val">${Math.round((Number(bc.scale) || 1) * 100)}%</span></label>
+            <input id="insp-bc-sc" type="range" min="0.6" max="1.8" step="0.05" value="${Number(bc.scale) || 1}" class="w-full accent-blue-600" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <div class="flex items-center justify-between bg-slate-50 px-2 py-1.5 rounded-lg border border-slate-200">
+              <span class="font-semibold text-[11px]">N</span>
+              <button data-bccol="colorN" class="bc-col-btn w-5 h-5 rounded border border-slate-300" style="background:${bc.colorN || '#059669'}"></button>
+            </div>
+            <div class="flex items-center justify-between bg-slate-50 px-2 py-1.5 rounded-lg border border-slate-200">
+              <span class="font-semibold text-[11px]">V</span>
+              <button data-bccol="colorV" class="bc-col-btn w-5 h-5 rounded border border-slate-300" style="background:${bc.colorV || '#dc2626'}"></button>
+            </div>
+            <div class="flex items-center justify-between bg-slate-50 px-2 py-1.5 rounded-lg border border-slate-200">
+              <span class="font-semibold text-[11px]">M</span>
+              <button data-bccol="colorM" class="bc-col-btn w-5 h-5 rounded border border-slate-300" style="background:${bc.colorM || '#2563eb'}"></button>
+            </div>
+          </div>
+
+          ${renderLayerSelectorForInspector()}
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button id="insp-dup-btn" class="py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold border border-blue-200">Duplikér snit</button>
+            <button id="insp-del-btn" class="py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold border border-rose-200">Slet snit</button>
+          </div>`;
+
+        rightPanel.querySelectorAll('.bc-side-btn').forEach(btn => {
+          btn.onclick = () => {
+            pushHistory();
+            bc.side = btn.dataset.bcside;
+            scheduleRender();
+            renderInspectorTab();
+            bindLayerSelectorForInspector();
+          };
+        });
+        const xposEl = document.getElementById('insp-bc-xpos');
+        if (xposEl && geo) {
+          xposEl.onchange = e => {
+            pushHistory();
+            bc.xPos = Math.max(0.05, Math.min(geo.L - 0.05, (parseFloat(e.target.value) || 0) / unitMul));
+            scheduleRender();
+          };
+        }
+        const maskEl = document.getElementById('insp-bc-mask');
+        if (maskEl) maskEl.onchange = e => { pushHistory(); bc.maskMode = e.target.value; scheduleRender(); };
+        const valsEl = document.getElementById('insp-bc-vals');
+        if (valsEl) valsEl.onchange = e => { pushHistory(); bc.showValues = e.target.checked; scheduleRender(); };
+        const angEl = document.getElementById('insp-bc-ang');
+        if (angEl) angEl.oninput = e => { bc.angleDeg = parseFloat(e.target.value) || 0; scheduleRender(); };
+        const blenEl = document.getElementById('insp-bc-blen');
+        if (blenEl) blenEl.oninput = e => { bc.beamLengthPx = Math.max(40, parseInt(e.target.value, 10) || 95); scheduleRender(); };
+
+        document.getElementById('insp-bc-fiber').onchange = e => { pushHistory(); bc.showDashedFiber = e.target.checked; scheduleRender(); };
+        document.getElementById('insp-bc-note').onchange = e => { pushHistory(); bc.showMomentNote = e.target.checked; scheduleRender(); };
+        document.getElementById('insp-bc-n').onchange = e => { pushHistory(); bc.showN = e.target.checked; scheduleRender(); };
+        document.getElementById('insp-bc-v').onchange = e => { pushHistory(); bc.showV = e.target.checked; scheduleRender(); };
+        document.getElementById('insp-bc-m').onchange = e => { pushHistory(); bc.showM = e.target.checked; scheduleRender(); };
+        document.getElementById('insp-bc-lbl').oninput = e => { bc.label = e.target.value; scheduleRender(); };
+        document.getElementById('insp-bc-sc').oninput = e => {
+          bc.scale = parseFloat(e.target.value) || 1;
+          document.getElementById('insp-bc-sc-val').textContent = `${Math.round(bc.scale * 100)}%`;
+          scheduleRender();
+        };
+        rightPanel.querySelectorAll('.bc-col-btn').forEach(btn => {
+          btn.onclick = e => {
+            const key = btn.dataset.bccol;
+            openColorWheel(e.currentTarget, bc[key] || '#2563eb', hex => { bc[key] = hex; e.currentTarget.style.background = hex; scheduleRender(); });
+          };
+        });
+        bindCommonLockAndDelete();
+        return;
+      }
+
+      // 9C. GRIDLINE / MODULLINJE INSPECTOR
+      if (type === 'gridline') {
+        const gl = item;
+        const unitMul = state.unit === 'mm' ? 1000 : 1;
+        const unitStr = state.unit === 'mm' ? 'mm' : 'm';
+        const lenM = Math.hypot(gl.x2 - gl.x1, gl.y2 - gl.y1);
+
+        rightPanel.innerHTML = `
+          ${lockHeader('Modullinje (Akselinje)')}
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Betegnelse (A, B, 1, 2...)</label>
+              <input id="insp-gl-lbl" type="text" value="${gl.label || 'A'}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-bold" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Boble-placering</label>
+              <select id="insp-gl-bpos" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white">
+                <option value="start" ${(gl.bubblePos || 'start') === 'start' ? 'selected' : ''}>Ved start</option>
+                <option value="end" ${gl.bubblePos === 'end' ? 'selected' : ''}>Ved slut</option>
+                <option value="both" ${gl.bubblePos === 'both' ? 'selected' : ''}>Begge ender</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Længde (${unitStr})</label>
+              <input id="insp-gl-len" type="number" step="any" min="0.1" value="${Number((lenM * unitMul).toFixed(3))}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Stregtype</label>
+              <select id="insp-gl-dash" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white">
+                <option value="dashdot" ${(gl.dashStyle || 'dashdot') === 'dashdot' ? 'selected' : ''}>Streg-prik (standard)</option>
+                <option value="dashed" ${gl.dashStyle === 'dashed' ? 'selected' : ''}>Stiplet</option>
+                <option value="solid" ${gl.dashStyle === 'solid' ? 'selected' : ''}>Fuldt optrukket</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Boble-radius: <span id="insp-gl-rad-val">${gl.bubbleRadiusPx || 13} px</span></label>
+              <input id="insp-gl-rad" type="range" min="9" max="24" value="${gl.bubbleRadiusPx || 13}" class="w-full accent-blue-600" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Tykkelse: <span id="insp-gl-sw-val">${(Number(gl.strokeWidth) || 1.3).toFixed(1)} px</span></label>
+              <input id="insp-gl-sw" type="range" min="0.8" max="4" step="0.1" value="${Number(gl.strokeWidth) || 1.3}" class="w-full accent-blue-600" />
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="font-bold text-slate-800 text-[11px]">Hurtig modulrække</div>
+            <div class="flex items-center gap-1.5">
+              <input id="insp-gl-step" type="number" step="any" value="${Number((5 * unitMul).toFixed(2))}" class="w-24 px-2 py-1 border border-slate-200 rounded-lg bg-white font-mono" />
+              <span class="text-slate-500">${unitStr}</span>
+              <button id="insp-gl-offsetcopy" class="flex-1 py-1 px-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px]">+ Parallel modullinje</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="font-semibold text-slate-600">Farve</span>
+            <button id="insp-color-btn" class="w-7 h-7 rounded-lg border border-slate-300" style="background:${gl.color || '#475569'}"></button>
+          </div>
+          ${renderLayerSelectorForInspector()}
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button id="insp-dup-btn" class="py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold border border-blue-200">Duplikér</button>
+            <button id="insp-del-btn" class="py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold border border-rose-200">Slet modullinje</button>
+          </div>`;
+
+        document.getElementById('insp-gl-lbl').oninput = e => { gl.label = e.target.value; scheduleRender(); };
+        document.getElementById('insp-gl-bpos').onchange = e => { pushHistory(); gl.bubblePos = e.target.value; scheduleRender(); };
+        document.getElementById('insp-gl-len').onchange = e => {
+          const nl = (parseFloat(e.target.value) || 0) / unitMul;
+          if (nl > 0.05 && lenM > 1e-6) {
+            pushHistory();
+            gl.x2 = Number((gl.x1 + ((gl.x2 - gl.x1) / lenM) * nl).toFixed(4));
+            gl.y2 = Number((gl.y1 + ((gl.y2 - gl.y1) / lenM) * nl).toFixed(4));
+            scheduleRender();
+          }
+        };
+        document.getElementById('insp-gl-dash').onchange = e => { pushHistory(); gl.dashStyle = e.target.value; scheduleRender(); };
+        document.getElementById('insp-gl-rad').oninput = e => {
+          gl.bubbleRadiusPx = parseInt(e.target.value, 10) || 13;
+          document.getElementById('insp-gl-rad-val').textContent = `${gl.bubbleRadiusPx} px`;
+          scheduleRender();
+        };
+        document.getElementById('insp-gl-sw').oninput = e => {
+          gl.strokeWidth = parseFloat(e.target.value) || 1.3;
+          document.getElementById('insp-gl-sw-val').textContent = `${gl.strokeWidth.toFixed(1)} px`;
+          scheduleRender();
+        };
+        document.getElementById('insp-gl-offsetcopy').onclick = () => {
+          const distM = (parseFloat(document.getElementById('insp-gl-step').value) || 0) / unitMul;
+          if (Math.abs(distM) < 1e-4) return;
+          pushHistory();
+          const dx = gl.x2 - gl.x1;
+          const dy = gl.y2 - gl.y1;
+          const L = Math.hypot(dx, dy) || 1;
+          // Perpendicular offset: to the right for vertical lines, upward for horizontal lines
+          let nx = dy / L;
+          let ny = -dx / L;
+          if (Math.abs(dx) < Math.abs(dy)) { nx = 1; ny = 0; }
+          else { nx = 0; ny = 1; }
+          const copy = {
+            ...JSON.parse(JSON.stringify(gl)),
+            id: uid('gl'),
+            x1: Number((gl.x1 + nx * distM).toFixed(4)),
+            y1: Number((gl.y1 + ny * distM).toFixed(4)),
+            x2: Number((gl.x2 + nx * distM).toFixed(4)),
+            y2: Number((gl.y2 + ny * distM).toFixed(4)),
+            label: getNextGridLineLabel(gl.label, Math.abs(dx) <= Math.abs(dy)),
+            locked: false
+          };
+          state.gridLines.push(copy);
+          selectSingle('gridline', copy.id);
+          showToast(`Tilføjede modullinje ${copy.label}`);
+        };
+        document.getElementById('insp-color-btn').onclick = e => openColorWheel(e.currentTarget, gl.color || '#475569', hex => { gl.color = hex; e.currentTarget.style.background = hex; scheduleRender(); });
+        bindCommonLockAndDelete();
+        return;
+      }
+
       // 10. STANDALONE ARROW INSPECTOR
       if (type === 'arrow') {
         const arr = item;
@@ -7716,6 +8621,8 @@
       state.dimensions = [];
       state.angles = [];
       state.sectionCuts = [];
+      state.beamCuts = [];
+      state.gridLines = [];
       state.arrows = [];
       state.shapes = [];
       state.texts = [];
@@ -8373,7 +9280,7 @@
 
       // 'all': Compute tight bounding box from visible rendered elements
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      const children = svgEl.querySelectorAll('#layer-axes *, #layer-diagrams *, #layer-shapes *, #layer-dimensions *, #layer-members *, #layer-supports *, #layer-reactions *, #layer-loads *, #layer-sections *, #layer-nodes *, #layer-texts *, #user-layers-container *');
+      const children = svgEl.querySelectorAll('#layer-axes *, #layer-gridlines *, #layer-diagrams *, #layer-shapes *, #layer-dimensions *, #layer-members *, #layer-supports *, #layer-reactions *, #layer-loads *, #layer-sections *, #layer-nodes *, #layer-texts *, #user-layers-container *');
       children.forEach(el => {
         const hiddenParent = el.closest('[style*="display: none"], [style*="display:none"]');
         if (hiddenParent) return;
@@ -9282,6 +10189,40 @@
       document.getElementById('open-system-builder').onclick = () => openSystemBuilderModal();
       document.getElementById('open-truss-builder').onclick = () => openTrussBuilderModal();
       document.getElementById('open-section-builder').onclick = () => openSectionBuilderModal();
+      document.getElementById('open-sign-convention').onclick = () => {
+        if (isActiveLayerBlockedForDrawing()) return;
+        pushHistory();
+        const rect = svgEl.getBoundingClientRect();
+        const c = svgToWorld(rect.width * 0.5, rect.height * 0.5);
+        const bc = {
+          id: uid('bc'),
+          memberId: null,
+          xPos: 0,
+          x: Number(c.x.toFixed(3)),
+          y: Number(c.y.toFixed(3)),
+          angleDeg: 0,
+          side: 'both',
+          maskMode: 'none',
+          showDashedFiber: true,
+          showMomentNote: true,
+          showValues: false,
+          showN: true,
+          showV: true,
+          showM: true,
+          scale: 1,
+          beamLengthPx: 95,
+          label: 'Snitkraft-definition (positiv retning)',
+          colorBeam: '#0f172a',
+          colorN: '#059669',
+          colorV: '#dc2626',
+          colorM: '#2563eb',
+          layerId: state.activeLayerId || null,
+          locked: false
+        };
+        state.beamCuts.push(bc);
+        selectSingle('beamcut', bc.id);
+        showToast('Indsatte snitkraft-definition (N, V, M)');
+      };
 
       // Templates dropdown
       const tplSel = document.getElementById('template-select');
