@@ -31,6 +31,19 @@
       border-color: #93c5fd;
       box-shadow: 0 1px 2px rgba(37, 99, 235, 0.12);
     }
+    .diagram-toggle {
+      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .diagram-toggle.active-diag {
+      background-color: #0f172a !important;
+      color: #ffffff !important;
+      border-color: #0f172a !important;
+    }
+    .diagram-toggle.active-diag:hover {
+      background-color: #1e293b !important;
+      color: #ffffff !important;
+      border-color: #1e293b !important;
+    }
     .panel-resizer {
       width: 5px;
       cursor: col-resize;
@@ -416,6 +429,7 @@
           <button id="toggle-V" class="diagram-toggle px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">V-kurve</button>
           <button id="toggle-N" class="diagram-toggle px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">N-kurve</button>
           <button id="toggle-R" class="diagram-toggle px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">Reaktioner</button>
+          <button id="toggle-truss-colors" class="diagram-toggle px-2 py-1 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50" title="Farvekod gitterstænger efter Træk / Tryk / 0-stang">Gitter T/C</button>
         </div>
 
         <div class="flex items-center gap-3 shrink-0">
@@ -452,12 +466,12 @@
           <rect id="grid-bg" width="100%" height="100%" fill="url(#major-grid)" />
           <g id="layer-axes"></g>
           <g id="layer-gridlines"></g>
-          <g id="layer-diagrams"></g>
+          <g id="layer-diagrams" style="pointer-events: none;"></g>
           <g id="layer-shapes"></g>
           <g id="layer-dimensions"></g>
           <g id="layer-members"></g>
           <g id="layer-supports"></g>
-          <g id="layer-reactions"></g>
+          <g id="layer-reactions" style="pointer-events: none;"></g>
           <g id="layer-loads"></g>
           <g id="layer-sections"></g>
           <g id="layer-nodes"></g>
@@ -506,34 +520,79 @@
     </aside>
   </div>
 
-  <!-- COLOR WHEEL POPOVER (RGB / CMYK / HEX) -->
-  <div id="color-popover" class="hidden fixed z-50 bg-white border border-slate-200 rounded-2xl shadow-2xl p-3.5 w-64 space-y-3">
-    <div class="flex items-center justify-between">
-      <span class="text-xs font-bold text-slate-800">Vælg farve</span>
-      <button id="close-color-popover" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-1.5">✕</button>
+  <!-- MODERN COLOR PICKER POPOVER (HEX / RGB / HSL / CMYK) -->
+  <div id="color-popover" class="hidden fixed z-50 bg-white border border-slate-200/90 rounded-2xl shadow-2xl p-3 w-72 space-y-2.5 select-none">
+    <!-- Top bar: Before/After preview + actions -->
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="flex h-6 w-12 rounded-lg overflow-hidden border border-slate-300 shadow-inner shrink-0" title="Venstre: ny farve • Højre: klik for at gendanne forrige">
+          <div id="cp-preview-new" class="w-1/2 h-full" style="background:#0f172a"></div>
+          <button id="cp-preview-old" class="w-1/2 h-full cursor-pointer" style="background:#0f172a" title="Klik for at fortryde til oprindelig farve"></button>
+        </div>
+        <span id="cp-hex-badge" class="font-mono text-[11px] font-bold text-slate-700 uppercase tracking-tight">#0F172A</span>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="cp-eyedropper-btn" class="hidden p-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100" title="Pipette (hent farve fra skærmen)">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
+        </button>
+        <button id="cp-copy-btn" class="p-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100" title="Kopiér HEX-kode">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+        <button id="close-color-popover" class="p-1 rounded-md text-slate-400 hover:text-slate-800 hover:bg-slate-100 text-xs font-bold leading-none" title="Luk (Esc)">✕</button>
+      </div>
     </div>
-    <div class="flex justify-center">
-      <canvas id="color-wheel-canvas" width="160" height="160" class="rounded-full cursor-crosshair shadow-inner border border-slate-200"></canvas>
+
+    <!-- 2D Saturation / Brightness Gradient Box -->
+    <div id="cp-sv-wrap" class="relative w-full h-36 rounded-xl overflow-hidden cursor-crosshair border border-slate-200 shadow-inner">
+      <canvas id="cp-sv-canvas" width="264" height="144" class="w-full h-full block"></canvas>
+      <div id="cp-sv-thumb" class="pointer-events-none absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2 border-white shadow-[0_0_0_1.5px_rgba(15,23,42,0.65),0_2px_4px_rgba(0,0,0,0.35)]"></div>
     </div>
-    <div class="grid grid-cols-7 gap-1.5">
-      <button data-swatch="#0f172a" class="swatch-btn w-6 h-6 rounded-md border border-slate-300" style="background:#0f172a"></button>
-      <button data-swatch="#dc2626" class="swatch-btn w-6 h-6 rounded-md border border-slate-300" style="background:#dc2626"></button>
-      <button data-swatch="#2563eb" class="swatch-btn w-6 h-6 rounded-md border border-slate-300" style="background:#2563eb"></button>
-      <button data-swatch="#059669" class="swatch-btn w-6 h-6 rounded-md border border-slate-300" style="background:#059669"></button>
-      <button data-swatch="#7c3aed" class="swatch-btn w-6 h-6 rounded-md border border-slate-300" style="background:#7c3aed"></button>
-      <button data-swatch="#d97706" class="swatch-btn w-6 h-6 rounded-md border border-slate-300" style="background:#d97706"></button>
-      <button data-swatch="#0891b2" class="swatch-btn w-6 h-6 rounded-md border border-slate-300" style="background:#0891b2"></button>
+
+    <!-- Horizontal Hue Spectrum Bar -->
+    <div id="cp-hue-wrap" class="relative w-full h-3.5 rounded-full cursor-pointer border border-slate-200/90 shadow-inner" style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);">
+      <div id="cp-hue-thumb" class="pointer-events-none absolute top-1/2 -translate-y-1/2 -ml-2 w-4 h-4 rounded-full bg-white border-2 border-slate-800 shadow"></div>
     </div>
-    <div class="flex bg-slate-100 p-0.5 rounded-lg text-[11px] font-semibold">
-      <button data-colormode="hex" class="cmode-btn flex-1 py-1 rounded bg-white text-blue-700 shadow-sm">HEX</button>
-      <button data-colormode="rgb" class="cmode-btn flex-1 py-1 rounded text-slate-600">RGB</button>
-      <button data-colormode="cmyk" class="cmode-btn flex-1 py-1 rounded text-slate-600">CMYK</button>
+
+    <!-- Color Space Selector -->
+    <div class="grid grid-cols-4 bg-slate-100 p-0.5 rounded-lg text-[10.5px] font-semibold">
+      <button data-colormode="hex" class="cmode-btn py-1 rounded-md bg-white text-blue-700 shadow-sm">HEX</button>
+      <button data-colormode="rgb" class="cmode-btn py-1 rounded-md text-slate-600 hover:text-slate-900">RGB</button>
+      <button data-colormode="hsl" class="cmode-btn py-1 rounded-md text-slate-600 hover:text-slate-900">HSL</button>
+      <button data-colormode="cmyk" class="cmode-btn py-1 rounded-md text-slate-600 hover:text-slate-900">CMYK</button>
     </div>
+
+    <!-- Active Color Space Controls (Sliders + Inputs) -->
     <div id="color-inputs-container" class="space-y-1.5 text-xs"></div>
+
+    <!-- Engineering Swatches -->
+    <div class="pt-1 border-t border-slate-100 space-y-1.5">
+      <div class="grid grid-cols-8 gap-1">
+        <button data-swatch="#0f172a" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#0f172a" title="Sort / Skifer"></button>
+        <button data-swatch="#334155" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#334155" title="Mørkegrå"></button>
+        <button data-swatch="#64748b" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#64748b" title="Modullinje-grå"></button>
+        <button data-swatch="#94a3b8" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#94a3b8" title="Lysegrå"></button>
+        <button data-swatch="#dc2626" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#dc2626" title="Rød (punktlast / V)"></button>
+        <button data-swatch="#ea580c" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#ea580c" title="Orange"></button>
+        <button data-swatch="#d97706" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#d97706" title="Rav / Gul"></button>
+        <button data-swatch="#059669" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#059669" title="Grøn (reaktion / N)"></button>
+        <button data-swatch="#0891b2" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#0891b2" title="Cyan"></button>
+        <button data-swatch="#2563eb" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#2563eb" title="Blå (linjelast / M)"></button>
+        <button data-swatch="#4f46e5" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#4f46e5" title="Indigo"></button>
+        <button data-swatch="#7c3aed" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#7c3aed" title="Lilla (moment)"></button>
+        <button data-swatch="#db2777" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#db2777" title="Magenta"></button>
+        <button data-swatch="#1e3a8a" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#1e3a8a" title="Mørkeblå"></button>
+        <button data-swatch="#14532d" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#14532d" title="Mørkegrøn"></button>
+        <button data-swatch="#ffffff" class="swatch-btn h-5 rounded-md border border-slate-300 hover:scale-110 transition-transform" style="background:#ffffff" title="Hvid"></button>
+      </div>
+      <div id="cp-recent-wrap" class="hidden flex items-center gap-1 pt-0.5">
+        <span class="text-[10px] font-semibold text-slate-400 mr-0.5">Seneste:</span>
+        <div id="cp-recent-list" class="flex items-center gap-1 flex-wrap"></div>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL OVERLAY (Systemopstiller, Gitterbygger, Tværsnit, Mine tegninger) -->
-  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div id="modal-box" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
         <h3 id="modal-title" class="font-bold text-sm text-slate-900">Modal</h3>
@@ -562,18 +621,23 @@
         showM: false,
         showV: false,
         showN: false,
+        showU: false,
         showR: false,
+        showTrussColors: false,
+        showExtrema: true,
         tensionSideDown: true,
         scaleM: 48,
         scaleV: 44,
         scaleN: 40,
+        scaleU: 45,
         colorM: '#2563eb',
         colorV: '#dc2626',
         colorN: '#059669',
+        colorU: '#0891b2',
         colorR: '#059669'
       },
       coordSystem: {
-        show: true,
+        show: false,
         xLabel: 'x',
         yLabel: 'y',
         xDir: 1,  // 1 right, -1 left
@@ -609,7 +673,13 @@
         region: 'all', // 'all' | 'viewport' | 'region'
         format: 'svg', // 'svg' | 'png' | 'pdf'
         scale: 3,
-        whiteBgSvg: false
+        whiteBgSvg: false,
+        includeFrame: false,
+        frameTitle: 'Statisk model',
+        frameProject: '',
+        frameAuthor: '',
+        frameScaleLabel: '1:50',
+        frameShowSignNote: true
       },
       selection: [] // Array of { type, id }
     };
@@ -629,6 +699,8 @@
     let angleClickPoints = [];
     let mouseWorld = { x: 0, y: 0 };
     let lastSnapInfo = null;
+    let hoverProbe = null;
+    let lastAnalysisCache = null;
     let spacePanning = false;
     let draggedLayerId = null;
 
@@ -661,6 +733,19 @@
     // =========================================================================
     function uid(prefix = 'id') {
       return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
+    }
+
+    function escapeAttr(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function numOr(val, fallback) {
+      const n = Number(val);
+      return (val !== undefined && val !== null && val !== '' && Number.isFinite(n)) ? n : fallback;
     }
 
     function getPxPerMeter() {
@@ -962,17 +1047,21 @@
         ['toggle-M', 'showM'],
         ['toggle-V', 'showV'],
         ['toggle-N', 'showN'],
-        ['toggle-R', 'showR']
+        ['toggle-R', 'showR'],
+        ['toggle-truss-colors', 'showTrussColors']
       ];
       toggleMap.forEach(([btnId, propKey]) => {
         const btn = document.getElementById(btnId);
         if (!btn) return;
         const active = Boolean(state.diagrams[propKey]);
+        btn.classList.toggle('active-diag', active);
         btn.classList.toggle('bg-slate-900', active);
         btn.classList.toggle('text-white', active);
         btn.classList.toggle('border-slate-900', active);
+        btn.classList.toggle('hover:bg-slate-800', active);
         btn.classList.toggle('bg-white', !active);
         btn.classList.toggle('text-slate-700', !active);
+        btn.classList.toggle('hover:bg-slate-50', !active);
       });
 
       if (zoomLabelEl) zoomLabelEl.textContent = `${Math.round((Number(state.zoom) || 1) * 100)}%`;
@@ -1015,6 +1104,9 @@
 
     function selectSingle(type, id) {
       state.selection = type && id ? [{ type, id }] : [];
+      if (type && id && state.activeTab !== 'layers') {
+        state.activeTab = 'inspector';
+      }
       scheduleRender();
       renderRightPanel();
     }
@@ -1600,11 +1692,25 @@
       };
       state.members.push(secondMember);
 
-      // Re-map loads on the split member
+      // Re-map loads, moments & beam cuts on the split member
       state.pointLoads.forEach(pl => {
         if (pl.memberId === member.id && (pl.xPos || 0) > splitDist) {
           pl.memberId = secondMember.id;
           pl.xPos = Number(((pl.xPos || 0) - splitDist).toFixed(4));
+        }
+      });
+
+      state.moments.forEach(mo => {
+        if (mo.memberId === member.id && (mo.xPos || 0) > splitDist) {
+          mo.memberId = secondMember.id;
+          mo.xPos = Number(((mo.xPos || 0) - splitDist).toFixed(4));
+        }
+      });
+
+      (state.beamCuts || []).forEach(bc => {
+        if (bc.memberId === member.id && (bc.xPos || 0) > splitDist) {
+          bc.memberId = secondMember.id;
+          bc.xPos = Number(((bc.xPos || 0) - splitDist).toFixed(4));
         }
       });
 
@@ -1652,15 +1758,89 @@
       return newNode;
     }
 
+    function isNodeConnectedToAnyMember(nodeId) {
+      if (!nodeId) return false;
+      return state.members.some(m => m.startNodeId === nodeId || m.endNodeId === nodeId);
+    }
+
+    function findNearestMemberAtPoint(wx, wy, maxDistM = Infinity, excludeNodeId = null) {
+      let best = null;
+      let bestDist = maxDistM;
+      for (const m of state.members) {
+        if (excludeNodeId && (m.startNodeId === excludeNodeId || m.endNodeId === excludeNodeId)) continue;
+        const geo = getMemberGeometry(m);
+        if (!geo) continue;
+        const proj = projectPointOntoSegment(wx, wy, geo.n1.x, geo.n1.y, geo.n2.x, geo.n2.y);
+        if (proj.dist < bestDist) {
+          bestDist = proj.dist;
+          best = { member: m, geo, proj };
+        }
+      }
+      return best;
+    }
+
+    function attachIsolatedNodeToMember(isolatedNode, member, projOverride = null) {
+      if (!isolatedNode || !member) return null;
+      const geo = getMemberGeometry(member);
+      if (!geo) return null;
+      const proj = projOverride || projectPointOntoSegment(isolatedNode.x, isolatedNode.y, geo.n1.x, geo.n1.y, geo.n2.x, geo.n2.y);
+      const splitNode = splitMemberAtPoint(member, proj.x, proj.y, Boolean(isolatedNode.isHinge));
+      if (!splitNode) return null;
+
+      if (splitNode.id !== isolatedNode.id) {
+        // Reassign all references from the isolated node onto the connected node
+        state.supports.forEach(sup => {
+          if (sup.nodeId === isolatedNode.id) {
+            sup.nodeId = splitNode.id;
+            sup.rotationDeg = getAutoSupportRotationDeg(splitNode.id, sup.type);
+          }
+        });
+        state.pointLoads.forEach(pl => { if (pl.nodeId === isolatedNode.id) pl.nodeId = splitNode.id; });
+        state.moments.forEach(mo => { if (mo.nodeId === isolatedNode.id) mo.nodeId = splitNode.id; });
+        state.dimensions.forEach(d => {
+          if (d.n1Id === isolatedNode.id) d.n1Id = splitNode.id;
+          if (d.n2Id === isolatedNode.id) d.n2Id = splitNode.id;
+        });
+        state.angles.forEach(a => {
+          if (a.n1Id === isolatedNode.id) a.n1Id = splitNode.id;
+          if (a.vId === isolatedNode.id) a.vId = splitNode.id;
+          if (a.n2Id === isolatedNode.id) a.n2Id = splitNode.id;
+        });
+        state.selection.forEach(sel => {
+          if (sel.type === 'node' && sel.id === isolatedNode.id) sel.id = splitNode.id;
+        });
+        state.nodes = state.nodes.filter(n => n.id !== isolatedNode.id);
+      }
+      return splitNode;
+    }
+
     function getOrCreateNodeAt(wx, wy, snapInfo = null) {
       if (snapInfo && snapInfo.snapType === 'node' && snapInfo.snapTarget) {
         return snapInfo.snapTarget;
       }
       const existing = state.nodes.find(n => Math.hypot(n.x - wx, n.y - wy) < 0.015);
-      if (existing) return existing;
+      if (existing) {
+        if (!isNodeConnectedToAnyMember(existing.id)) {
+          const hit = findNearestMemberAtPoint(existing.x, existing.y, 0.03, existing.id);
+          if (hit) {
+            const attached = attachIsolatedNodeToMember(existing, hit.member, hit.proj);
+            if (attached) return attached;
+          }
+        }
+        return existing;
+      }
 
-      if (snapInfo && snapInfo.snapType === 'member' && snapInfo.snapTarget) {
+      if (snapInfo && (snapInfo.snapType === 'member' || snapInfo.snapType === 'midpoint') && snapInfo.snapTarget) {
         return splitMemberAtPoint(snapInfo.snapTarget, wx, wy, false);
+      }
+      if (snapInfo && snapInfo.snapType === 'lineload_end' && snapInfo.member) {
+        return splitMemberAtPoint(snapInfo.member, wx, wy, false);
+      }
+
+      // Fallback: if the click/point lies right on an existing member (even on a grid point or with snap off), split that member!
+      const nearHit = findNearestMemberAtPoint(wx, wy, Math.max(0.03, 12 / getPxPerMeter()));
+      if (nearHit) {
+        return splitMemberAtPoint(nearHit.member, nearHit.proj.x, nearHit.proj.y, false);
       }
 
       const newNode = {
@@ -1918,15 +2098,22 @@
       }
       if (ll.shape === 'formula' && ll.formula) {
         try {
-          const expr = String(ll.formula)
+          const rawFormula = String(ll.formula).trim();
+          // Strict whitelist so imported .statik files cannot execute arbitrary JS
+          const stripped = rawFormula.replace(/\b(pi|sin|cos|tan|sqrt|abs)\b/gi, '');
+          if (/[^0-9xL+\-*/^().,\s]/.test(stripped)) {
+            return Number(ll.q1) || 0;
+          }
+          const expr = rawFormula
+            .replace(/,/g, '.')
             .replace(/\^/g, '**')
             .replace(/(\d)\s*([xL])/g, '$1*$2')
             .replace(/\bpi\b/gi, 'Math.PI')
-            .replace(/\bsin\b/g, 'Math.sin')
-            .replace(/\bcos\b/g, 'Math.cos')
-            .replace(/\btan\b/g, 'Math.tan')
-            .replace(/\bsqrt\b/g, 'Math.sqrt')
-            .replace(/\babs\b/g, 'Math.abs');
+            .replace(/\bsin\b/gi, 'Math.sin')
+            .replace(/\bcos\b/gi, 'Math.cos')
+            .replace(/\btan\b/gi, 'Math.tan')
+            .replace(/\bsqrt\b/gi, 'Math.sqrt')
+            .replace(/\babs\b/gi, 'Math.abs');
           const fn = new Function('x', 'L', `return Number(${expr});`);
           const val = fn(xRel, spanLen);
           return Number.isFinite(val) ? val : (Number(ll.q1) || 0);
@@ -1937,20 +2124,97 @@
       return Number(ll.q1) || 0;
     }
 
+    const MATERIAL_PRESETS = {
+      'Stål S235': { E_GPa: 210 },
+      'Stål S355': { E_GPa: 210 },
+      'Konstruktionstræ C24': { E_GPa: 11 },
+      'Limtræ GL28c': { E_GPa: 12.6 },
+      'Beton C30/37': { E_GPa: 33 },
+      'Aluminium': { E_GPa: 70 }
+    };
+
+    const PROFILE_PRESETS = {
+      'IPE 120': { A_cm2: 13.2, Iy_cm4: 318 },
+      'IPE 160': { A_cm2: 20.1, Iy_cm4: 869 },
+      'IPE 200': { A_cm2: 28.5, Iy_cm4: 1940 },
+      'IPE 240': { A_cm2: 39.1, Iy_cm4: 3890 },
+      'IPE 300': { A_cm2: 53.8, Iy_cm4: 8360 },
+      'IPE 360': { A_cm2: 72.7, Iy_cm4: 16270 },
+      'IPE 400': { A_cm2: 84.5, Iy_cm4: 23130 },
+      'HEA 200': { A_cm2: 53.8, Iy_cm4: 3690 },
+      'HEB 200': { A_cm2: 78.1, Iy_cm4: 5700 },
+      'HEB 240': { A_cm2: 106.0, Iy_cm4: 11260 },
+      'RHS 120×80×5': { A_cm2: 18.7, Iy_cm4: 369 },
+      'Rektangel 100×200': { A_cm2: 200, Iy_cm4: 6667 },
+      'Rektangel 200×400': { A_cm2: 800, Iy_cm4: 106667 }
+    };
+
+    function getMemberStiffnessProps(m) {
+      let E_GPa = null;
+      let A_cm2 = null;
+      let Iy_cm4 = null;
+
+      if (m && m.customE_GPa > 0) E_GPa = Number(m.customE_GPa);
+      else if (m && m.material) {
+        const matKey = Object.keys(MATERIAL_PRESETS).find(k => k.toLowerCase() === String(m.material).trim().toLowerCase() || String(m.material).toLowerCase().includes(k.toLowerCase()));
+        if (matKey) E_GPa = MATERIAL_PRESETS[matKey].E_GPa;
+      }
+
+      if (m && m.customIy_cm4 > 0) Iy_cm4 = Number(m.customIy_cm4);
+      if (m && m.customA_cm2 > 0) A_cm2 = Number(m.customA_cm2);
+
+      if ((!A_cm2 || !Iy_cm4) && m && m.section) {
+        const secStr = String(m.section).trim();
+        const profKey = Object.keys(PROFILE_PRESETS).find(k => k.toLowerCase() === secStr.toLowerCase());
+        if (profKey) {
+          if (!A_cm2) A_cm2 = PROFILE_PRESETS[profKey].A_cm2;
+          if (!Iy_cm4) Iy_cm4 = PROFILE_PRESETS[profKey].Iy_cm4;
+        } else {
+          // Support shorthand rectangular sizes like "100x200" or "120×240" in mm
+          const rectMatch = secStr.match(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/i);
+          if (rectMatch) {
+            const bMm = parseFloat(rectMatch[1].replace(',', '.'));
+            const hMm = parseFloat(rectMatch[2].replace(',', '.'));
+            if (bMm > 0 && hMm > 0) {
+              if (!A_cm2) A_cm2 = (bMm * hMm) / 100;
+              if (!Iy_cm4) Iy_cm4 = (bMm * Math.pow(hMm, 3)) / (12 * 10000);
+            }
+          }
+        }
+      }
+
+      if (E_GPa && Iy_cm4) {
+        const EA = E_GPa * (A_cm2 || 40) * 100; // kN
+        const EI = E_GPa * Iy_cm4 * 0.01;       // kNm^2
+        return { EA: Math.max(1e3, EA), EI: Math.max(10, EI), hasRealProps: true };
+      }
+      return { EA: 2.0e6, EI: 5.0e4, hasRealProps: false };
+    }
+
     function solveStructuralSystem() {
       const result = {
-        reactions: [], // { nodeId, rx, ry, m }
-        memberDiagrams: {}, // memberId -> { pts: [{ x, N, V, M }] }
+        reactions: [], // { nodeId, supportId, rx, ry, m }
+        memberDiagrams: {}, // memberId -> { pts: [{ x, N, V, M, u }] }
         trussForces: {}, // memberId -> N
         maxM: 0,
         maxV: 0,
-        maxN: 0
+        maxN: 0,
+        maxU: 0, // mm
+        maxUInfo: null, // { uMm, L, memberId, x }
+        equilibrium: {
+          extFx: 0, extFy: 0, extM0: 0,
+          reacFx: 0, reacFy: 0, reacM0: 0,
+          sumFx: 0, sumFy: 0, sumM0: 0,
+          nodes: state.nodes.length,
+          members: state.members.length,
+          reactionsDof: 0,
+          hinges: 0
+        }
       };
 
       if (state.nodes.length === 0 || state.members.length === 0) return result;
 
       // Build 3-DOF per node (ux, uy, rz) frame/truss stiffness system
-      // Internal hinges or truss ends are handled via member end releases
       const nNodes = state.nodes.length;
       const nodeIdxMap = {};
       state.nodes.forEach((n, i) => { nodeIdxMap[n.id] = i; });
@@ -1959,10 +2223,8 @@
       const K = Array.from({ length: ndof }, () => new Float64Array(ndof));
       const F = new Float64Array(ndof);
 
-      const EA = 2.0e6; // kN
-      const EI = 5.0e4; // kNm^2
-
       const memberInfo = [];
+      let extFx = 0, extFy = 0, extM0 = 0;
 
       for (const m of state.members) {
         const geo = getMemberGeometry(m);
@@ -1972,6 +2234,7 @@
         const L = geo.L;
         const c = geo.ux;
         const s = geo.uy;
+        const { EA, EI } = getMemberStiffnessProps(m);
 
         const isTruss = m.kind === 'truss';
         const h1 = isTruss || Boolean(geo.n1.isHinge);
@@ -2058,7 +2321,7 @@
           }
         };
 
-        const resolveForceVector = (mag, dir, refUx = c, refUy = s) => {
+        const resolveForceVector = (mag, dir, refUx = c, refUy = s, customAngleDeg = 90) => {
           let gx = 0, gy = -mag;
           if (dir === 'up') { gx = 0; gy = mag; }
           else if (dir === 'right') { gx = mag; gy = 0; }
@@ -2066,16 +2329,26 @@
           else if (dir === 'perp') {
             gx = refUy * mag;
             gy = -refUx * mag;
+          } else if (dir === 'custom') {
+            const rad = (Number(customAngleDeg) || 90) * Math.PI / 180;
+            gx = mag * Math.cos(rad);
+            gy = -mag * Math.sin(rad);
           }
           return {
+            gx,
+            gy,
             fxLoc: c * gx + s * gy,
             fyLoc: -s * gx + c * gy
           };
         };
 
         memberPLs.forEach(pl => {
-          const { fxLoc, fyLoc } = resolveForceVector(Number(pl.magnitude) || 0, pl.direction || 'down');
-          addPointForceLocal(Number(pl.xPos) || 0, fxLoc, fyLoc);
+          const xp = Math.max(0, Math.min(L, Number(pl.xPos) || 0));
+          const { gx, gy, fxLoc, fyLoc } = resolveForceVector(Number(pl.magnitude) || 0, pl.direction || 'down', c, s, pl.angleDeg);
+          addPointForceLocal(xp, fxLoc, fyLoc);
+          const wx = geo.n1.x + c * xp;
+          const wy = geo.n1.y + s * xp;
+          extFx += gx; extFy += gy; extM0 += wx * gy - wy * gx;
         });
 
         memberLLSlices.forEach(sl => {
@@ -2084,8 +2357,11 @@
             if (xm >= sl.mX1 && xm <= sl.mX2) {
               const sChain = sl.reverseOnMember ? (sl.segEndS - xm) : (sl.segStartS + xm);
               const qVal = evaluateLineLoadAt(sl.ll, sChain - sl.loadStartS, sl.loadTotalSpan);
-              const { fxLoc, fyLoc } = resolveForceVector(qVal * ds, sl.ll.direction || 'down', sl.chainUx, sl.chainUy);
+              const { gx, gy, fxLoc, fyLoc } = resolveForceVector(qVal * ds, sl.ll.direction || 'down', sl.chainUx, sl.chainUy);
               addPointForceLocal(xm, fxLoc, fyLoc);
+              const wx = geo.n1.x + c * xm;
+              const wy = geo.n1.y + s * xm;
+              extFx += gx; extFy += gy; extM0 += wx * gy - wy * gx;
             }
           }
         });
@@ -2094,11 +2370,28 @@
           const mVal = (mo.ccw ? 1 : -1) * (Number(mo.magnitude) || 0);
           const a = Math.max(0, Math.min(L, Number(mo.xPos) || 0));
           const b = L - a;
+          extM0 += mVal;
           if (!isTruss && !h1 && !h2) {
             fEqLoc[1] += -6 * mVal * a * b / (L * L * L);
-            fEqLoc[2] += mVal * b * (2 * a - b) / (L * L);
+            fEqLoc[2] += -mVal * b * (2 * a - b) / (L * L);
             fEqLoc[4] += 6 * mVal * a * b / (L * L * L);
-            fEqLoc[5] += mVal * a * (2 * b - a) / (L * L);
+            fEqLoc[5] += -mVal * a * (2 * b - a) / (L * L);
+          } else if (!isTruss && h1 && !h2) {
+            const f1 = -6 * mVal * a * b / (L * L * L);
+            const m1 = -mVal * b * (2 * a - b) / (L * L);
+            const f4 = 6 * mVal * a * b / (L * L * L);
+            const m2 = -mVal * a * (2 * b - a) / (L * L);
+            fEqLoc[1] += f1 - (1.5 / L) * m1;
+            fEqLoc[4] += f4 + (1.5 / L) * m1;
+            fEqLoc[5] += m2 - 0.5 * m1;
+          } else if (!isTruss && !h1 && h2) {
+            const f1 = -6 * mVal * a * b / (L * L * L);
+            const m1 = -mVal * b * (2 * a - b) / (L * L);
+            const f4 = 6 * mVal * a * b / (L * L * L);
+            const m2 = -mVal * a * (2 * b - a) / (L * L);
+            fEqLoc[1] += f1 - (1.5 / L) * m2;
+            fEqLoc[4] += f4 + (1.5 / L) * m2;
+            fEqLoc[2] += m1 - 0.5 * m2;
           } else {
             fEqLoc[1] += -mVal / L;
             fEqLoc[4] += mVal / L;
@@ -2129,19 +2422,28 @@
           }
         }
 
-        memberInfo.push({ m, geo, i1, i2, dofs, kLoc, T, fEqLoc, isTruss, h1, h2 });
+        memberInfo.push({ m, geo, i1, i2, dofs, kLoc, T, fEqLoc, isTruss, h1, h2, EA, EI });
       }
 
       // Direct nodal loads & moments
       state.pointLoads.filter(pl => !pl.memberId && pl.nodeId).forEach(pl => {
         const idx = nodeIdxMap[pl.nodeId];
         if (idx === undefined) return;
+        const node = state.nodes[idx];
         const mag = Number(pl.magnitude) || 0;
         const dir = pl.direction || 'down';
-        if (dir === 'down') F[idx * 3 + 1] -= mag;
-        else if (dir === 'up') F[idx * 3 + 1] += mag;
-        else if (dir === 'right') F[idx * 3] += mag;
-        else if (dir === 'left') F[idx * 3] -= mag;
+        let gx = 0, gy = -mag;
+        if (dir === 'up') { gx = 0; gy = mag; }
+        else if (dir === 'right') { gx = mag; gy = 0; }
+        else if (dir === 'left') { gx = -mag; gy = 0; }
+        else if (dir === 'custom') {
+          const rad = (Number(pl.angleDeg) || 90) * Math.PI / 180;
+          gx = mag * Math.cos(rad);
+          gy = -mag * Math.sin(rad);
+        }
+        F[idx * 3] += gx;
+        F[idx * 3 + 1] += gy;
+        extFx += gx; extFy += gy; extM0 += node.x * gy - node.y * gx;
       });
 
       state.moments.filter(mo => !mo.memberId && mo.nodeId).forEach(mo => {
@@ -2149,39 +2451,71 @@
         if (idx === undefined) return;
         const mVal = (mo.ccw ? 1 : -1) * (Number(mo.magnitude) || 0);
         F[idx * 3 + 2] += mVal;
+        extM0 += mVal;
       });
 
       // Keep unreduced copy for reaction recovery
       const KOrig = K.map(row => Float64Array.from(row));
       const FOrig = Float64Array.from(F);
 
-      // Apply boundary conditions
+      // Apply boundary conditions (supports + inclined rollers + rotated springs)
       const constrained = new Set();
+      const penaltySupports = []; // { sup, idx, ux, uy, k }
+      let reactionsDof = 0;
+
       state.supports.forEach(sup => {
         const idx = nodeIdxMap[sup.nodeId];
         if (idx === undefined) return;
         const rot = ((Number(sup.rotationDeg) || 0) % 360 + 360) % 360;
-        const isVertGuide = Math.abs(rot - 90) < 20 || Math.abs(rot - 270) < 20;
+        const rotRad = rot * Math.PI / 180;
+        const isHorizBase = Math.min(Math.abs(rot), Math.abs(rot - 180), Math.abs(rot - 360)) < 2;
+        const isVertBase = Math.min(Math.abs(rot - 90), Math.abs(rot - 270)) < 2;
+        // Normal axis of support in global (x, y) coords: at rot=0 -> (0, 1); at rot=90 -> (1, 0)
+        const sux = Math.sin(rotRad);
+        const suy = Math.cos(rotRad);
+
         if (sup.type === 'pinned') {
           constrained.add(idx * 3);
           constrained.add(idx * 3 + 1);
+          reactionsDof += 2;
         } else if (sup.type === 'roller') {
-          if (isVertGuide) constrained.add(idx * 3);
-          else constrained.add(idx * 3 + 1);
+          reactionsDof += 1;
+          if (isHorizBase) constrained.add(idx * 3 + 1);
+          else if (isVertBase) constrained.add(idx * 3);
+          else {
+            const kPen = 1e11;
+            K[idx * 3][idx * 3] += kPen * sux * sux;
+            K[idx * 3][idx * 3 + 1] += kPen * sux * suy;
+            K[idx * 3 + 1][idx * 3] += kPen * sux * suy;
+            K[idx * 3 + 1][idx * 3 + 1] += kPen * suy * suy;
+            penaltySupports.push({ sup, idx, ux: sux, uy: suy, k: kPen });
+          }
         } else if (sup.type === 'fixed') {
           constrained.add(idx * 3);
           constrained.add(idx * 3 + 1);
           constrained.add(idx * 3 + 2);
+          reactionsDof += 3;
         } else if (sup.type === 'guided') {
-          if (isVertGuide) {
-            constrained.add(idx * 3);
-            constrained.add(idx * 3 + 2);
-          } else {
-            constrained.add(idx * 3 + 1);
-            constrained.add(idx * 3 + 2);
+          reactionsDof += 2;
+          constrained.add(idx * 3 + 2);
+          if (isHorizBase) constrained.add(idx * 3 + 1);
+          else if (isVertBase) constrained.add(idx * 3);
+          else {
+            const kPen = 1e11;
+            K[idx * 3][idx * 3] += kPen * sux * sux;
+            K[idx * 3][idx * 3 + 1] += kPen * sux * suy;
+            K[idx * 3 + 1][idx * 3] += kPen * sux * suy;
+            K[idx * 3 + 1][idx * 3 + 1] += kPen * suy * suy;
+            penaltySupports.push({ sup, idx, ux: sux, uy: suy, k: kPen });
           }
         } else if (sup.type === 'spring') {
-          K[idx * 3 + 1][idx * 3 + 1] += (Number(sup.stiffness) || 5000);
+          reactionsDof += 1;
+          const kSpr = Number(sup.stiffness) || 5000;
+          K[idx * 3][idx * 3] += kSpr * sux * sux;
+          K[idx * 3][idx * 3 + 1] += kSpr * sux * suy;
+          K[idx * 3 + 1][idx * 3] += kSpr * sux * suy;
+          K[idx * 3 + 1][idx * 3 + 1] += kSpr * suy * suy;
+          penaltySupports.push({ sup, idx, ux: sux, uy: suy, k: kSpr });
         }
       });
 
@@ -2250,24 +2584,42 @@
         RVec[i] = ku - FOrig[i];
       }
 
+      let reacFx = 0, reacFy = 0, reacM0 = 0;
       state.supports.forEach(sup => {
         const idx = nodeIdxMap[sup.nodeId];
         if (idx === undefined) return;
+        const node = state.nodes[idx];
         let rx = RVec[idx * 3];
         let ry = RVec[idx * 3 + 1];
         let m = RVec[idx * 3 + 2];
-        if (sup.type === 'spring') {
-          ry = -(Number(sup.stiffness) || 5000) * U[idx * 3 + 1];
+        const pen = penaltySupports.find(p => p.sup.id === sup.id);
+        if (pen) {
+          const uProj = pen.ux * U[idx * 3] + pen.uy * U[idx * 3 + 1];
+          rx = -pen.k * pen.ux * uProj;
+          ry = -pen.k * pen.uy * uProj;
         }
         if (Math.abs(rx) < 1e-4) rx = 0;
         if (Math.abs(ry) < 1e-4) ry = 0;
         if (Math.abs(m) < 1e-4) m = 0;
+        reacFx += rx; reacFy += ry; reacM0 += node.x * ry - node.y * rx + m;
         result.reactions.push({ nodeId: sup.nodeId, supportId: sup.id, rx, ry, m });
       });
 
-      // Compute internal N(x), V(x), M(x) along each member
+      result.equilibrium = {
+        extFx, extFy, extM0,
+        reacFx, reacFy, reacM0,
+        sumFx: extFx + reacFx,
+        sumFy: extFy + reacFy,
+        sumM0: extM0 + reacM0,
+        nodes: state.nodes.length,
+        members: state.members.length,
+        reactionsDof,
+        hinges: state.nodes.filter(n => n.isHinge).length
+      };
+
+      // Compute internal N(x), V(x), M(x) and deflection u(x) along each member
       for (const info of memberInfo) {
-        const { m, geo, dofs, kLoc, T, fEqLoc, isTruss } = info;
+        const { m, geo, dofs, kLoc, T, fEqLoc, isTruss, EI } = info;
         const uGlob = dofs.map(d => U[d]);
         const uLoc = new Float64Array(6);
         for (let r = 0; r < 6; r++) {
@@ -2304,12 +2656,17 @@
         const memberLLSlices = getLineLoadSlicesForMember(m);
         const memberMos = state.moments.filter(mo => mo.memberId === m.id);
 
-        const resolveForceVector = (mag, dir, refUx = c, refUy = s) => {
+        const resolveForceVector = (mag, dir, refUx = c, refUy = s, customAngleDeg = 90) => {
           let gx = 0, gy = -mag;
           if (dir === 'up') { gx = 0; gy = mag; }
           else if (dir === 'right') { gx = mag; gy = 0; }
           else if (dir === 'left') { gx = -mag; gy = 0; }
           else if (dir === 'perp') { gx = refUy * mag; gy = -refUx * mag; }
+          else if (dir === 'custom') {
+            const rad = (Number(customAngleDeg) || 90) * Math.PI / 180;
+            gx = mag * Math.cos(rad);
+            gy = -mag * Math.sin(rad);
+          }
           return {
             fxLoc: c * gx + s * gy,
             fyLoc: -s * gx + c * gy
@@ -2345,11 +2702,11 @@
             curN -= qxMid * dx;
             curV += qyMid * dx;
 
-            // Point loads and point moments inside (xPrev, x]
+            // Point loads and point moments strictly inside (xPrev, x] (no double-count at x = 0!)
             memberPLs.forEach(pl => {
               const xp = Number(pl.xPos) || 0;
-              if ((i === 1 && xp >= 0 && xp <= x + 1e-7) || (xp > xPrev + 1e-7 && xp <= x + 1e-7)) {
-                const { fxLoc, fyLoc } = resolveForceVector(Number(pl.magnitude) || 0, pl.direction || 'down');
+              if (xp > xPrev + 1e-7 && xp <= x + 1e-7) {
+                const { fxLoc, fyLoc } = resolveForceVector(Number(pl.magnitude) || 0, pl.direction || 'down', c, s, pl.angleDeg);
                 curN -= fxLoc;
                 curV += fyLoc;
                 curM += fyLoc * (x - xp);
@@ -2358,7 +2715,7 @@
 
             memberMos.forEach(mo => {
               const xm = Number(mo.xPos) || 0;
-              if ((i === 1 && xm >= 0 && xm <= x + 1e-7) || (xm > xPrev + 1e-7 && xm <= x + 1e-7)) {
+              if (xm > xPrev + 1e-7 && xm <= x + 1e-7) {
                 const mVal = (mo.ccw ? 1 : -1) * (Number(mo.magnitude) || 0);
                 curM -= mVal;
               }
@@ -2367,7 +2724,7 @@
             // Point loads / moments right at x = 0
             memberPLs.forEach(pl => {
               if (Math.abs(Number(pl.xPos) || 0) <= 1e-7) {
-                const { fxLoc, fyLoc } = resolveForceVector(Number(pl.magnitude) || 0, pl.direction || 'down');
+                const { fxLoc, fyLoc } = resolveForceVector(Number(pl.magnitude) || 0, pl.direction || 'down', c, s, pl.angleDeg);
                 curN -= fxLoc;
                 curV += fyLoc;
               }
@@ -2385,13 +2742,47 @@
             curM = 0;
           }
 
-          pts.push({ x, N: curN, V: curV, M: curM });
+          pts.push({ x, N: curN, V: curV, M: curM, u: 0 });
           result.maxM = Math.max(result.maxM, Math.abs(curM));
           result.maxV = Math.max(result.maxV, Math.abs(curV));
           result.maxN = Math.max(result.maxN, Math.abs(curN));
         }
 
-        result.memberDiagrams[m.id] = { pts };
+        // Exact local transverse deflection u(x) via double integration of M(x)/(EI) matching v(0)=uLoc[1], v(L)=uLoc[4]
+        if (isTruss) {
+          for (let i = 0; i <= samples; i++) {
+            const t = i / samples;
+            const vMeters = uLoc[1] * (1 - t) + uLoc[4] * t;
+            const uMm = vMeters * 1000;
+            pts[i].u = uMm;
+            if (Math.abs(uMm) > result.maxU) {
+              result.maxU = Math.abs(uMm);
+              result.maxUInfo = { uMm, L, memberId: m.id, x: pts[i].x };
+            }
+          }
+        } else {
+          const slope = new Float64Array(samples + 1);
+          const wPart = new Float64Array(samples + 1);
+          for (let i = 1; i <= samples; i++) {
+            const k0 = pts[i - 1].M / EI;
+            const k1 = pts[i].M / EI;
+            slope[i] = slope[i - 1] + 0.5 * (k0 + k1) * dx;
+            wPart[i] = wPart[i - 1] + 0.5 * (slope[i - 1] + slope[i]) * dx;
+          }
+          const wEnd = wPart[samples];
+          for (let i = 0; i <= samples; i++) {
+            const t = i / samples;
+            const vMeters = wPart[i] + uLoc[1] + (uLoc[4] - uLoc[1] - wEnd) * t;
+            const uMm = vMeters * 1000;
+            pts[i].u = uMm;
+            if (Math.abs(uMm) > result.maxU) {
+              result.maxU = Math.abs(uMm);
+              result.maxUInfo = { uMm, L, memberId: m.id, x: pts[i].x };
+            }
+          }
+        }
+
+        result.memberDiagrams[m.id] = { pts, L };
       }
 
       return result;
@@ -2446,9 +2837,11 @@
     function renderAll() {
       updateEmptyHintVisibility();
       renderGrid();
-      const analysis = (state.diagrams.showM || state.diagrams.showV || state.diagrams.showN || state.diagrams.showR || state.sectionCuts.some(s => s.showForces) || (state.beamCuts || []).some(bc => bc.memberId && bc.showValues))
+      const needsSolve = state.diagrams.showM || state.diagrams.showV || state.diagrams.showN || state.diagrams.showR || state.diagrams.showTrussColors || state.sectionCuts.some(s => s.showForces) || (state.beamCuts || []).some(bc => bc.memberId && bc.showValues);
+      const analysis = needsSolve
         ? solveStructuralSystem()
-        : { reactions: [], memberDiagrams: {}, trussForces: {}, maxM: 0, maxV: 0, maxN: 0 };
+        : { reactions: [], memberDiagrams: {}, trussForces: {}, maxM: 0, maxV: 0, maxN: 0, maxU: 0, maxUInfo: null, equilibrium: null };
+      lastAnalysisCache = needsSolve ? analysis : null;
 
       renderAxes();
       renderGridLines();
@@ -2456,7 +2849,7 @@
       renderShapes();
       renderDimensions();
       renderAngles();
-      renderMembers();
+      renderMembers(analysis);
       renderSupports();
       renderReactions(analysis);
       renderLoadsAndMoments();
@@ -2600,9 +2993,9 @@
     function renderDiagrams(analysis) {
       layerDiagrams.innerHTML = '';
       const d = state.diagrams;
-      if (!d.showM && !d.showV && !d.showN) return;
+      if (!d.showM && !d.showV && !d.showN && !d.showU) return;
 
-      const drawCurveForType = (kind, maxVal, scalePx, color, invertSign = false) => {
+      const drawCurveForType = (kind, maxVal, scalePx, color, invertSign = false, opts = {}) => {
         if (maxVal < 1e-5) return;
         for (const m of state.members) {
           const geo = getMemberGeometry(m);
@@ -2633,44 +3026,87 @@
             const cx = bx + nx * offset;
             const cy = by + ny * offset;
             basePts.push({ x: bx, y: by });
-            curvePts.push({ x: cx, y: cy, val });
+            curvePts.push({ x: cx, y: cy, val, xMeters: pt.x, offset });
             if (Math.abs(val) > extremeAbs) {
               extremeAbs = Math.abs(val);
-              extremePt = { x: cx, y: cy, val, offset };
+              extremePt = { x: cx, y: cy, val, offset, xMeters: pt.x };
             }
           });
 
-          const polyPts = [
-            ...basePts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`),
-            ...[...curvePts].reverse().map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-          ].join(' ');
+          if (!opts.lineOnly) {
+            const polyPts = [
+              ...basePts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`),
+              ...[...curvePts].reverse().map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+            ].join(' ');
 
-          layerDiagrams.appendChild(createSvgElement('polygon', {
-            points: polyPts,
-            fill: color,
-            'fill-opacity': 0.14,
-            stroke: 'none'
-          }));
+            layerDiagrams.appendChild(createSvgElement('polygon', {
+              points: polyPts,
+              fill: color,
+              'fill-opacity': 0.14,
+              stroke: 'none'
+            }));
+          }
 
-          const outlinePts = [
-            `${basePts[0].x.toFixed(1)},${basePts[0].y.toFixed(1)}`,
-            ...curvePts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`),
-            `${basePts[basePts.length - 1].x.toFixed(1)},${basePts[basePts.length - 1].y.toFixed(1)}`
-          ].join(' ');
+          const outlinePts = opts.lineOnly
+            ? curvePts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+            : [
+                `${basePts[0].x.toFixed(1)},${basePts[0].y.toFixed(1)}`,
+                ...curvePts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`),
+                `${basePts[basePts.length - 1].x.toFixed(1)},${basePts[basePts.length - 1].y.toFixed(1)}`
+              ].join(' ');
 
           layerDiagrams.appendChild(createSvgElement('polyline', {
             points: outlinePts,
             fill: 'none',
             stroke: color,
-            'stroke-width': 2
+            'stroke-width': opts.lineOnly ? 2.4 : 2,
+            'stroke-dasharray': opts.dashed ? '6 4' : null
           }));
 
+          // Mark zero crossings on M-curve (when showExtrema is active)
+          if (kind === 'M' && d.showExtrema !== false) {
+            for (let i = 1; i < diag.pts.length; i++) {
+              const v0 = diag.pts[i - 1].M;
+              const v1 = diag.pts[i].M;
+              if ((v0 > 1e-2 && v1 < -1e-2) || (v0 < -1e-2 && v1 > 1e-2)) {
+                const frac = Math.abs(v0) / (Math.abs(v0) + Math.abs(v1));
+                const xZero = diag.pts[i - 1].x + frac * (diag.pts[i].x - diag.pts[i - 1].x);
+                if (xZero > 0.05 && xZero < geo.L - 0.05) {
+                  const t = xZero / geo.L;
+                  const zx = pStart.x + dx * t;
+                  const zy = pStart.y + dy * t;
+                  layerDiagrams.appendChild(createSvgElement('circle', {
+                    cx: zx, cy: zy, r: 3.5, fill: '#ffffff', stroke: color, 'stroke-width': 1.8
+                  }));
+                  layerDiagrams.appendChild(createRichSvgText(`0 (${formatNumberDa(xZero, 2)} m)`, {
+                    x: zx, y: zy - 8, fill: color, 'font-size': 9.5, 'font-weight': '600', 'text-anchor': 'middle'
+                  }));
+                }
+              }
+            }
+          }
+
           if (extremePt && extremeAbs > 1e-3) {
-            const unitStr = kind === 'M' ? 'kNm' : 'kN';
             const pushDir = extremePt.offset >= 0 ? 1 : -1;
-            layerDiagrams.appendChild(createRichSvgText(`${formatNumberDa(extremePt.val, 2)} ${unitStr}`, {
-              x: extremePt.x + nx * 13 * pushDir,
-              y: extremePt.y + ny * 13 * pushDir + 4,
+            let lblTxt = '';
+            if (kind === 'u') {
+              const ratio = Math.abs(extremePt.val) > 1e-3 ? Math.round((geo.L * 1000) / Math.abs(extremePt.val)) : 0;
+              lblTxt = `u = ${formatNumberDa(extremePt.val, 2)} mm${ratio > 0 && ratio < 100000 ? ` (L/${ratio})` : ''}`;
+            } else {
+              const unitStr = kind === 'M' ? 'kNm' : 'kN';
+              lblTxt = `${formatNumberDa(extremePt.val, 2)} ${unitStr}`;
+              if (kind === 'M' && d.showExtrema !== false && extremePt.xMeters > 0.05 && extremePt.xMeters < geo.L - 0.05) {
+                lblTxt += ` @ ${formatNumberDa(extremePt.xMeters, 2)} m`;
+              }
+            }
+            if (d.showExtrema !== false) {
+              layerDiagrams.appendChild(createSvgElement('circle', {
+                cx: extremePt.x, cy: extremePt.y, r: 3.4, fill: color, stroke: '#ffffff', 'stroke-width': 1.4
+              }));
+            }
+            layerDiagrams.appendChild(createRichSvgText(lblTxt, {
+              x: extremePt.x + nx * 14 * pushDir,
+              y: extremePt.y + ny * 14 * pushDir + 4,
               fill: color,
               'font-size': 11,
               'font-weight': '700',
@@ -2741,7 +3177,7 @@
           const uy = dy / len;
           const nx = -uy;
           const ny = ux;
-          const sag = Number(shp.sagPx) ?? 48;
+          const sag = numOr(shp.sagPx, 48);
           const pmX = (p1.x + p2.x) * 0.5;
           const pmY = (p1.y + p2.y) * 0.5;
           const ctrlX = pmX + nx * (2 * sag);
@@ -2924,7 +3360,6 @@
     }
 
     function renderAngles() {
-      layerDimensions.innerHTML;
       const container = layerDimensions;
       state.angles.forEach(ang => {
         if (ang.n1Id) { const n = getNodeById(ang.n1Id); if (n) ang.p1 = { x: n.x, y: n.y }; }
@@ -2987,8 +3422,9 @@
       });
     }
 
-    function renderMembers() {
+    function renderMembers(analysis) {
       layerMembers.innerHTML = '';
+      const useTrussColors = Boolean(state.diagrams.showTrussColors && analysis && analysis.trussForces);
       state.members.forEach(m => {
         const geo = getMemberGeometry(m);
         if (!geo) return;
@@ -2996,7 +3432,25 @@
         const p2 = worldToSvg(geo.n2.x, geo.n2.y);
 
         const selected = isSelected('member', m.id);
-        const col = selected ? '#2563eb' : (m.color || '#0f172a');
+        let col = selected ? '#2563eb' : (m.color || '#0f172a');
+        let dashArr = null;
+        let trussBadge = '';
+
+        if (useTrussColors && m.kind === 'truss') {
+          const forceN = Number(analysis.trussForces[m.id]) || 0;
+          if (Math.abs(forceN) <= 0.01) {
+            if (!selected) col = '#94a3b8';
+            dashArr = '6 4';
+            trussBadge = '0';
+          } else if (forceN > 0) {
+            if (!selected) col = '#2563eb';
+            trussBadge = `+${formatNumberDa(forceN, 1)} kN (T)`;
+          } else {
+            if (!selected) col = '#dc2626';
+            trussBadge = `−${formatNumberDa(Math.abs(forceN), 1)} kN (C)`;
+          }
+        }
+
         const sw = Number(m.strokeWidth) || (m.kind === 'truss' ? 2.4 : 3.4);
 
         const grp = createSvgElement('g', { style: 'cursor: pointer;', 'data-layer-id': m.layerId || '' });
@@ -3024,16 +3478,29 @@
             x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
             stroke: col,
             'stroke-width': sw,
+            'stroke-dasharray': dashArr,
             'stroke-linecap': 'round'
           }));
         }
 
-        if (m.label) {
+        const displayLbl = trussBadge || m.label;
+        if (displayLbl) {
           const mx = (p1.x + p2.x) * 0.5;
           const my = (p1.y + p2.y) * 0.5 - 10;
-          grp.appendChild(createRichSvgText(m.label, {
-            x: mx, y: my, fill: col, 'font-size': 12, 'font-weight': '600', 'text-anchor': 'middle'
-          }));
+          if (trussBadge) {
+            const bw = Math.max(24, trussBadge.length * 6.2 + 8);
+            grp.appendChild(createSvgElement('rect', {
+              x: mx - bw * 0.5, y: my - 11, width: bw, height: 15, rx: 3,
+              fill: '#ffffff', 'fill-opacity': 0.88, stroke: col, 'stroke-width': 0.9
+            }));
+            grp.appendChild(createRichSvgText(trussBadge, {
+              x: mx, y: my, fill: col, 'font-size': 10, 'font-weight': '700', 'text-anchor': 'middle'
+            }));
+          } else {
+            grp.appendChild(createRichSvgText(m.label, {
+              x: mx, y: my, fill: col, 'font-size': 12, 'font-weight': '600', 'text-anchor': 'middle'
+            }));
+          }
         }
 
         grp.addEventListener('mousedown', e => handleElementMouseDown(e, 'member', m.id));
@@ -3130,6 +3597,29 @@
           }));
         }
 
+        // Visual attachment indicator (ui-only-helper: stripped automatically on SVG/PNG/PDF export)
+        const isConnected = isNodeConnectedToAnyMember(sup.nodeId);
+        if (!isConnected) {
+          const warnGrp = createSvgElement('g', { class: 'ui-only-helper', transform: `rotate(${-rot})` });
+          warnGrp.appendChild(createSvgElement('circle', {
+            cx: 0, cy: 0, r: 10.5, fill: 'rgba(245, 158, 11, 0.14)',
+            stroke: '#d97706', 'stroke-width': 1.7, 'stroke-dasharray': '3 2'
+          }));
+          warnGrp.appendChild(createSvgElement('circle', {
+            cx: 10, cy: -10, r: 6.5, fill: '#f59e0b', stroke: '#ffffff', 'stroke-width': 1.2
+          }));
+          warnGrp.appendChild(createRichSvgText('!', {
+            x: 10, y: -6.5, fill: '#ffffff', 'font-size': 9.5, 'font-weight': '800', 'text-anchor': 'middle'
+          }));
+          grp.appendChild(warnGrp);
+        } else if (selected) {
+          const okGrp = createSvgElement('g', { class: 'ui-only-helper', transform: `rotate(${-rot})` });
+          okGrp.appendChild(createSvgElement('circle', {
+            cx: 0, cy: 0, r: 4.2, fill: '#10b981', stroke: '#ffffff', 'stroke-width': 1.5
+          }));
+          grp.appendChild(okGrp);
+        }
+
         grp.addEventListener('mousedown', e => handleElementMouseDown(e, 'support', sup.id));
         layerSupports.appendChild(grp);
       });
@@ -3222,7 +3712,15 @@
           const ey = p.y + rad * Math.sin(a1);
           layerReactions.appendChild(createSvgElement('path', {
             d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${rad} ${rad} 0 0 ${ccw ? 0 : 1} ${ex.toFixed(1)} ${ey.toFixed(1)}`,
-            fill: 'none', stroke: col, 'stroke-width': 2.2
+            fill: 'none', stroke: col, 'stroke-width': 2.2, 'stroke-linecap': 'round'
+          }));
+          const tangAngle = a1 + (ccw ? -Math.PI / 2 : Math.PI / 2);
+          const tux = Math.cos(tangAngle), tuy = Math.sin(tangAngle);
+          const headL = 8, headW = 4;
+          const px = -tuy, py = tux;
+          layerReactions.appendChild(createSvgElement('polygon', {
+            points: `${ex.toFixed(1)},${ey.toFixed(1)} ${(ex - tux * headL + px * headW).toFixed(1)},${(ey - tuy * headL + py * headW).toFixed(1)} ${(ex - tux * headL - px * headW).toFixed(1)},${(ey - tuy * headL - py * headW).toFixed(1)}`,
+            fill: col
           }));
           layerReactions.appendChild(createRichSvgText(`M_${lblName} = ${formatMoment(r.m)}`, {
             x: p.x - 14,
@@ -3234,6 +3732,43 @@
           }));
         }
       });
+    }
+
+    function getPointLoadVectors(pl, memberGeo = null) {
+      let ux = 0, uy = 1; // 'down' in screen coords
+      const dir = pl.direction || 'down';
+      let mux = 1, muy = 0;
+      if (memberGeo) {
+        const mP1 = worldToSvg(memberGeo.n1.x, memberGeo.n1.y);
+        const mP2 = worldToSvg(memberGeo.n2.x, memberGeo.n2.y);
+        const mdx = mP2.x - mP1.x;
+        const mdy = mP2.y - mP1.y;
+        const mlen = Math.hypot(mdx, mdy) || 1;
+        mux = mdx / mlen;
+        muy = mdy / mlen;
+      }
+      if (dir === 'up') { ux = 0; uy = -1; }
+      else if (dir === 'right') { ux = 1; uy = 0; }
+      else if (dir === 'left') { ux = -1; uy = 0; }
+      else if (dir === 'perp' && memberGeo) {
+        ux = -muy;
+        uy = mux;
+      } else if (dir === 'custom') {
+        const rad = (Number(pl.angleDeg) || 90) * Math.PI / 180;
+        ux = Math.cos(rad);
+        uy = Math.sin(rad);
+      }
+
+      // Shift axis for perpendicular/stacking offset:
+      // Normally along -force direction (UP for downward loads); if axial along member, shift perpendicular to member.
+      let shiftX = -ux;
+      let shiftY = -uy;
+      if (memberGeo && Math.abs(ux * mux + uy * muy) > 0.85) {
+        shiftX = muy;
+        shiftY = -mux;
+        if (shiftY > 0.2) { shiftX = -shiftX; shiftY = -shiftY; }
+      }
+      return { ux, uy, shiftX, shiftY };
     }
 
     function renderLoadsAndMoments() {
@@ -3264,29 +3799,12 @@
         const col = selected ? '#2563eb' : (pl.color || '#dc2626');
         const sw = Number(pl.strokeWidth) || 2.2;
         const lenPx = Number(pl.arrowLengthPx) || 54;
+        const perpOffsetPx = Number(pl.perpOffsetPx) || 0;
 
-        // Direction of force (screen vector pointing toward tip)
-        let ux = 0, uy = 1; // down
-        const dir = pl.direction || 'down';
-        if (dir === 'up') { ux = 0; uy = -1; }
-        else if (dir === 'right') { ux = 1; uy = 0; }
-        else if (dir === 'left') { ux = -1; uy = 0; }
-        else if (dir === 'perp' && memberGeo) {
-          const mP1 = worldToSvg(memberGeo.n1.x, memberGeo.n1.y);
-          const mP2 = worldToSvg(memberGeo.n2.x, memberGeo.n2.y);
-          const mdx = mP2.x - mP1.x;
-          const mdy = mP2.y - mP1.y;
-          const mlen = Math.hypot(mdx, mdy) || 1;
-          ux = -mdy / mlen;
-          uy = mdx / mlen;
-        } else if (dir === 'custom') {
-          const rad = (Number(pl.angleDeg) || 90) * Math.PI / 180;
-          ux = Math.cos(rad);
-          uy = Math.sin(rad);
-        }
+        const { ux, uy, shiftX, shiftY } = getPointLoadVectors(pl, memberGeo);
 
-        const tipX = p.x - ux * 3;
-        const tipY = p.y - uy * 3;
+        const tipX = p.x - ux * 3 + shiftX * perpOffsetPx;
+        const tipY = p.y - uy * 3 + shiftY * perpOffsetPx;
         const tailX = tipX - ux * lenPx;
         const tailY = tipY - uy * lenPx;
         const headL = Math.min(10, lenPx * 0.4);
@@ -3294,7 +3812,22 @@
         const px = -uy;
         const py = ux;
 
-        const grp = createSvgElement('g', { style: 'cursor: pointer;', 'data-layer-id': pl.layerId || '' });
+        const grp = createSvgElement('g', { style: 'cursor: move;', 'data-layer-id': pl.layerId || '' });
+
+        // Subtle dashed leader line back to the actual point of application when shifted away from beam/node
+        if (Math.abs(perpOffsetPx) > 4) {
+          const projAnchor = projectPointOntoSegment(p.x, p.y, tailX, tailY, tipX, tipY);
+          if (projAnchor.dist > 5) {
+            const dTip = Math.hypot(p.x - tipX, p.y - tipY);
+            const dTail = Math.hypot(p.x - tailX, p.y - tailY);
+            const endX = dTip <= dTail ? tipX : tailX;
+            const endY = dTip <= dTail ? tipY : tailY;
+            grp.appendChild(createSvgElement('line', {
+              x1: p.x, y1: p.y, x2: endX, y2: endY,
+              stroke: col, 'stroke-width': 1.1, 'stroke-dasharray': '3 3', 'stroke-opacity': 0.55
+            }));
+          }
+        }
 
         grp.appendChild(createSvgElement('line', {
           x1: tailX, y1: tailY, x2: tipX, y2: tipY,
@@ -3828,7 +4361,7 @@
     }
 
     function sampleDiagramAtX(diag, xTarget) {
-      if (!diag || !Array.isArray(diag.pts) || diag.pts.length === 0) return { N: 0, V: 0, M: 0 };
+      if (!diag || !Array.isArray(diag.pts) || diag.pts.length === 0) return { N: 0, V: 0, M: 0, u: 0 };
       const pts = diag.pts;
       if (xTarget <= pts[0].x) return pts[0];
       if (xTarget >= pts[pts.length - 1].x) return pts[pts.length - 1];
@@ -3839,7 +4372,8 @@
           return {
             N: pts[i].N * (1 - t) + pts[i + 1].N * t,
             V: pts[i].V * (1 - t) + pts[i + 1].V * t,
-            M: pts[i].M * (1 - t) + pts[i + 1].M * t
+            M: pts[i].M * (1 - t) + pts[i + 1].M * t,
+            u: (pts[i].u || 0) * (1 - t) + (pts[i + 1].u || 0) * t
           };
         }
       }
@@ -3869,6 +4403,11 @@
           const totalPx = Math.hypot(p2.x - p1.x, p2.y - p1.y);
           leftLenPx = (xClamped / geo.L) * totalPx;
           rightLenPx = ((geo.L - xClamped) / geo.L) * totalPx;
+          // Keep cut upright if user drew beam right-to-left (avoid upside-down text & fiber)
+          if (rotDeg > 90 || rotDeg < -90) {
+            rotDeg = rotDeg > 90 ? rotDeg - 180 : rotDeg + 180;
+            [leftLenPx, rightLenPx] = [rightLenPx, leftLenPx];
+          }
           if (bc.showValues && analysis && analysis.memberDiagrams && analysis.memberDiagrams[bc.memberId]) {
             calcVals = sampleDiagramAtX(analysis.memberDiagrams[bc.memberId], xClamped);
           }
@@ -4219,18 +4758,97 @@
       });
     }
 
+    function computeCrossSectionProps(cs) {
+      const pt = cs.profileType || 'rect';
+      const b = Math.max(1, Number(cs.b) || 120);
+      const h = Math.max(1, Number(cs.h) || 240);
+      const tf = Math.max(1, Math.min(h * 0.48, Number(cs.tf) || 10));
+      const tw = Math.max(1, Math.min(b * 0.9, Number(cs.tw) || 6));
+
+      let A = b * h;
+      let xc = h * 0.5; // Neutral axis from bottom (x = 0 at bottom)
+      let Iy = (b * Math.pow(h, 3)) / 12;
+      let Smax = (b * Math.pow(h * 0.5, 2)) / 2;
+      let bWeb = b;
+
+      if (pt === 'ipe') {
+        const hw = Math.max(0, h - 2 * tf);
+        A = 2 * b * tf + hw * tw;
+        xc = h * 0.5;
+        Iy = (b * Math.pow(h, 3) - (b - tw) * Math.pow(hw, 3)) / 12;
+        Smax = b * tf * (h * 0.5 - tf * 0.5) + tw * (hw * 0.5) * (hw * 0.25);
+        bWeb = tw;
+      } else if (pt === 'rhs') {
+        const bi = Math.max(0, b - 2 * tw);
+        const hi = Math.max(0, h - 2 * tw);
+        A = b * h - bi * hi;
+        xc = h * 0.5;
+        Iy = (b * Math.pow(h, 3) - bi * Math.pow(hi, 3)) / 12;
+        Smax = b * tw * (h * 0.5 - tw * 0.5) + 2 * tw * (hi * 0.5) * (hi * 0.25);
+        bWeb = 2 * tw;
+      } else if (pt === 'pipe') {
+        const dOut = h;
+        const dIn = Math.max(0, dOut - 2 * tw);
+        A = (Math.PI / 4) * (dOut * dOut - dIn * dIn);
+        xc = dOut * 0.5;
+        Iy = (Math.PI / 64) * (Math.pow(dOut, 4) - Math.pow(dIn, 4));
+        Smax = (Math.pow(dOut, 3) - Math.pow(dIn, 3)) / 12;
+        bWeb = Math.max(1, dOut - dIn);
+      } else if (pt === 't') {
+        // Flange at top, web at bottom; x = 0 is at the bottom fiber
+        const hw = Math.max(0, h - tf);
+        const Aw = tw * hw;
+        const xw = hw * 0.5;
+        const Af = b * tf;
+        const xf = hw + tf * 0.5;
+        A = Math.max(1, Aw + Af);
+        xc = (Aw * xw + Af * xf) / A;
+        Iy = (tw * Math.pow(hw, 3)) / 12 + Aw * Math.pow(xw - xc, 2) + (b * Math.pow(tf, 3)) / 12 + Af * Math.pow(xf - xc, 2);
+        if (xc <= hw) {
+          Smax = tw * xc * (xc * 0.5);
+          bWeb = tw;
+        } else {
+          const topRem = Math.max(0, h - xc);
+          Smax = b * topRem * (topRem * 0.5);
+          bWeb = b;
+        }
+      }
+
+      const WelBot = Iy / Math.max(1e-3, xc);
+      const WelTop = Iy / Math.max(1e-3, h - xc);
+      const Wel = Math.min(WelBot, WelTop);
+
+      const N_N = (Number(cs.normalN) || 0) * 1000;
+      const M_Nmm = (Number(cs.momentM) || 0) * 1e6;
+      const V_N = (Number(cs.shearV) || 0) * 1000;
+      // Tension positive (+), x = 0 at bottom, +M produces tension at bottom
+      const sigmaBot = N_N / A + (M_Nmm * xc) / Iy;
+      const sigmaTop = N_N / A - (M_Nmm * (h - xc)) / Iy;
+      const tauMax = (Math.abs(V_N) * Smax) / (Iy * Math.max(1e-3, bWeb));
+
+      const propsLine = `A = ${formatNumberDa(A / 100, 1)} cm² | I_y = ${formatNumberDa(Iy / 10000, 0)} cm⁴ | W_el = ${formatNumberDa(Wel / 1000, 1)} cm³ | x_c = ${formatNumberDa(xc, 1)} mm`;
+      return { pt, b, h, tf, tw, A, xc, Iy, Wel, WelBot, WelTop, sigmaBot, sigmaTop, tauMax, propsLine };
+    }
+
     function renderCrossSectionGraphic(grp, pos, cs, strokeCol, selected) {
+      const calc = computeCrossSectionProps(cs);
       const scale = 0.42;
-      const bPx = Math.max(24, (Number(cs.b) || 120) * scale);
-      const hPx = Math.max(34, (Number(cs.h) || 240) * scale);
-      const tfPx = Math.max(4, (Number(cs.tf) || 12) * scale);
-      const twPx = Math.max(3, (Number(cs.tw) || 8) * scale);
+      const bPx = Math.max(24, calc.b * scale);
+      const hPx = Math.max(36, calc.h * scale);
+      const tfPx = Math.max(4, calc.tf * scale);
+      const twPx = Math.max(3, calc.tw * scale);
       const x0 = pos.x;
       const y0 = pos.y;
 
+      const hasSigma = Math.abs(Number(cs.momentM) || 0) > 1e-4 || Math.abs(Number(cs.normalN) || 0) > 1e-4;
+      const hasTau = Math.abs(Number(cs.shearV) || 0) > 1e-4;
+      const extraW = (hasSigma ? 128 : 0) + (hasTau ? 88 : 0);
+      const boxW = Math.max(bPx + 95, 225) + extraW;
+      const boxH = hPx + 74;
+
       grp.appendChild(createSvgElement('rect', {
-        x: x0 - 14, y: y0 - 24, width: bPx + 75, height: hPx + 66,
-        fill: '#ffffff', 'fill-opacity': 0.85, stroke: selected ? '#2563eb' : '#e2e8f0', 'stroke-width': 1, rx: 6
+        x: x0 - 16, y: y0 - 26, width: boxW, height: boxH,
+        fill: '#ffffff', 'fill-opacity': 0.92, stroke: selected ? '#2563eb' : '#cbd5e1', 'stroke-width': selected ? 1.6 : 1, rx: 6
       }));
 
       if (cs.profileType === 'rect') {
@@ -4263,20 +4881,109 @@
         grp.appendChild(createSvgElement('path', { d, fill: '#cbd5e1', stroke: strokeCol, 'stroke-width': 1.8 }));
       }
 
+      // Neutral axis (NA) & x = 0 bottom fiber marker
+      const yNA = y0 + hPx * (1 - calc.xc / calc.h);
+      grp.appendChild(createSvgElement('line', {
+        x1: x0 - 10, y1: yNA, x2: x0 + bPx + 10, y2: yNA,
+        stroke: '#64748b', 'stroke-width': 1, 'stroke-dasharray': '5 3 1.5 3'
+      }));
+      grp.appendChild(createRichSvgText('NA', {
+        x: x0 - 12, y: yNA + 3, fill: '#64748b', 'font-size': 8.5, 'font-weight': '700', 'text-anchor': 'end'
+      }));
+      grp.appendChild(createRichSvgText('x=0', {
+        x: x0 - 4, y: y0 + hPx + 3, fill: '#64748b', 'font-size': 8.5, 'font-weight': '600', 'text-anchor': 'end'
+      }));
+
+      // Normal stress diagram σ(x) [MPa]
+      let cursorX = x0 + bPx + 58;
+      if (hasSigma) {
+        const sx0 = cursorX + 36;
+        const maxSig = Math.max(Math.abs(calc.sigmaTop), Math.abs(calc.sigmaBot), 1e-4);
+        const halfW = 32;
+        const xTop = sx0 + (calc.sigmaTop / maxSig) * halfW;
+        const xBot = sx0 + (calc.sigmaBot / maxSig) * halfW;
+
+        // Zero axis
+        grp.appendChild(createSvgElement('line', {
+          x1: sx0, y1: y0 - 2, x2: sx0, y2: y0 + hPx + 2,
+          stroke: '#334155', 'stroke-width': 1.2
+        }));
+
+        // Split fill polygon at zero crossing so tension (+) is blue and compression (-) is red
+        const drawsOpposite = (calc.sigmaTop > 1e-4 && calc.sigmaBot < -1e-4) || (calc.sigmaTop < -1e-4 && calc.sigmaBot > 1e-4);
+        if (drawsOpposite) {
+          const fracZero = Math.abs(calc.sigmaTop) / (Math.abs(calc.sigmaTop) + Math.abs(calc.sigmaBot));
+          const yZero = y0 + fracZero * hPx;
+          const colTop = calc.sigmaTop >= 0 ? '#2563eb' : '#dc2626';
+          const colBot = calc.sigmaBot >= 0 ? '#2563eb' : '#dc2626';
+          grp.appendChild(createSvgElement('polygon', {
+            points: `${sx0},${y0} ${xTop.toFixed(1)},${y0} ${sx0},${yZero.toFixed(1)}`,
+            fill: colTop, 'fill-opacity': 0.2, stroke: colTop, 'stroke-width': 1.6
+          }));
+          grp.appendChild(createSvgElement('polygon', {
+            points: `${sx0},${yZero.toFixed(1)} ${xBot.toFixed(1)},${y0 + hPx} ${sx0},${y0 + hPx}`,
+            fill: colBot, 'fill-opacity': 0.2, stroke: colBot, 'stroke-width': 1.6
+          }));
+        } else {
+          const colAll = (calc.sigmaTop + calc.sigmaBot) >= 0 ? '#2563eb' : '#dc2626';
+          grp.appendChild(createSvgElement('polygon', {
+            points: `${sx0},${y0} ${xTop.toFixed(1)},${y0} ${xBot.toFixed(1)},${y0 + hPx} ${sx0},${y0 + hPx}`,
+            fill: colAll, 'fill-opacity': 0.2, stroke: colAll, 'stroke-width': 1.6
+          }));
+        }
+
+        grp.appendChild(createRichSvgText('σ(x) [MPa]', {
+          x: sx0, y: y0 - 9, fill: '#334155', 'font-size': 10, 'font-weight': '700', 'text-anchor': 'middle'
+        }));
+        const sTopTxt = `${calc.sigmaTop >= 0 ? '+' : '−'}${formatNumberDa(Math.abs(calc.sigmaTop), 1)}`;
+        const sBotTxt = `${calc.sigmaBot >= 0 ? '+' : '−'}${formatNumberDa(Math.abs(calc.sigmaBot), 1)}`;
+        grp.appendChild(createRichSvgText(sTopTxt, {
+          x: xTop + (calc.sigmaTop >= 0 ? 4 : -4), y: y0 + 8,
+          fill: calc.sigmaTop >= 0 ? '#2563eb' : '#dc2626', 'font-size': 9.5, 'font-weight': '700',
+          'text-anchor': calc.sigmaTop >= 0 ? 'start' : 'end'
+        }));
+        grp.appendChild(createRichSvgText(sBotTxt, {
+          x: xBot + (calc.sigmaBot >= 0 ? 4 : -4), y: y0 + hPx - 2,
+          fill: calc.sigmaBot >= 0 ? '#2563eb' : '#dc2626', 'font-size': 9.5, 'font-weight': '700',
+          'text-anchor': calc.sigmaBot >= 0 ? 'start' : 'end'
+        }));
+
+        cursorX += 122;
+      }
+
+      // Shear stress diagram τ(x) [MPa]
+      if (hasTau) {
+        const tx0 = cursorX + 16;
+        const maxTauW = 34;
+        grp.appendChild(createSvgElement('line', {
+          x1: tx0, y1: y0 - 2, x2: tx0, y2: y0 + hPx + 2,
+          stroke: '#334155', 'stroke-width': 1.2
+        }));
+        const ctrlX = tx0 + maxTauW * 2;
+        const pathD = `M ${tx0} ${y0} Q ${ctrlX.toFixed(1)} ${yNA.toFixed(1)} ${tx0} ${y0 + hPx} Z`;
+        grp.appendChild(createSvgElement('path', {
+          d: pathD, fill: '#d97706', 'fill-opacity': 0.2, stroke: '#d97706', 'stroke-width': 1.6
+        }));
+        grp.appendChild(createRichSvgText('τ(x) [MPa]', {
+          x: tx0 + 16, y: y0 - 9, fill: '#b45309', 'font-size': 10, 'font-weight': '700', 'text-anchor': 'middle'
+        }));
+        grp.appendChild(createRichSvgText(`τ_maks = ${formatNumberDa(calc.tauMax, 2)}`, {
+          x: tx0 + maxTauW + 4, y: yNA + 3, fill: '#b45309', 'font-size': 9.5, 'font-weight': '700', 'text-anchor': 'start'
+        }));
+      }
+
       grp.appendChild(createRichSvgText(`${cs.title || 'Tværsnit'} (${cs.material || 'Stål S235'})`, {
-        x: x0, y: y0 - 8, fill: strokeCol, 'font-size': 11.5, 'font-weight': '700'
+        x: x0, y: y0 - 9, fill: strokeCol, 'font-size': 11.5, 'font-weight': '700'
       }));
       grp.appendChild(createRichSvgText(`b = ${cs.b} mm`, {
         x: x0 + bPx * 0.5, y: y0 + hPx + 14, fill: '#475569', 'font-size': 10.5, 'font-weight': '600', 'text-anchor': 'middle'
       }));
       grp.appendChild(createRichSvgText(`h = ${cs.h} mm`, {
-        x: x0 + bPx + 8, y: y0 + hPx * 0.5 + 4, fill: '#475569', 'font-size': 10.5, 'font-weight': '600'
+        x: x0 + bPx + 6, y: y0 + hPx * 0.5 + 4, fill: '#475569', 'font-size': 10.5, 'font-weight': '600'
       }));
-      if (cs.propsLine) {
-        grp.appendChild(createRichSvgText(cs.propsLine, {
-          x: x0, y: y0 + hPx + 30, fill: '#334155', 'font-size': 10, 'font-weight': '500'
-        }));
-      }
+      grp.appendChild(createRichSvgText(calc.propsLine, {
+        x: x0, y: y0 + hPx + 32, fill: '#334155', 'font-size': 9.5, 'font-weight': '500'
+      }));
     }
 
     function applyUserLayers() {
@@ -4301,25 +5008,59 @@
 
     function renderInteraction() {
       layerInteraction.innerHTML = '';
+      const overlayGrp = createSvgElement('g', { style: 'pointer-events: none;' });
+      layerInteraction.appendChild(overlayGrp);
 
-      // 1. Snap indicator when drawing or dragging
-      if (lastSnapInfo && lastSnapInfo.snapType !== 'none' && lastSnapInfo.snapType !== 'grid') {
+      // 1. Snap indicator when drawing or dragging (never block clicks in select mode)
+      if ((state.tool !== 'select' || dragState) && lastSnapInfo && lastSnapInfo.snapType !== 'none' && lastSnapInfo.snapType !== 'grid') {
         const sp = worldToSvg(lastSnapInfo.x, lastSnapInfo.y);
         if (lastSnapInfo.snapType === 'node' || lastSnapInfo.snapType === 'lineload_end') {
-          layerInteraction.appendChild(createSvgElement('circle', {
+          overlayGrp.appendChild(createSvgElement('circle', {
             cx: sp.x, cy: sp.y, r: 7.5, fill: 'none', stroke: '#2563eb', 'stroke-width': 2
           }));
         } else if (lastSnapInfo.snapType === 'midpoint') {
-          layerInteraction.appendChild(createSvgElement('polygon', {
+          overlayGrp.appendChild(createSvgElement('polygon', {
             points: `${sp.x},${sp.y - 7} ${sp.x + 7},${sp.y} ${sp.x},${sp.y + 7} ${sp.x - 7},${sp.y}`,
             fill: 'none', stroke: '#059669', 'stroke-width': 2
           }));
         } else if (lastSnapInfo.snapType === 'member') {
-          layerInteraction.appendChild(createSvgElement('rect', {
+          overlayGrp.appendChild(createSvgElement('rect', {
             x: sp.x - 5, y: sp.y - 5, width: 10, height: 10,
             fill: 'none', stroke: '#2563eb', 'stroke-width': 1.8
           }));
         }
+      }
+
+      // 1B. Clear live attachment preview when placing a support or hinge
+      if (!dragState && (state.tool.startsWith('sup_') || state.tool === 'hinge') && mouseWorld) {
+        const sp = worldToSvg(mouseWorld.x, mouseWorld.y);
+        const snapAttach = lastSnapInfo && (
+          lastSnapInfo.snapType === 'node' ||
+          lastSnapInfo.snapType === 'member' ||
+          lastSnapInfo.snapType === 'midpoint' ||
+          (lastSnapInfo.snapType === 'lineload_end' && lastSnapInfo.member)
+        );
+        const nearMem = snapAttach ? true : Boolean(findNearestMemberAtPoint(mouseWorld.x, mouseWorld.y, Math.max(0.03, 14 / getPxPerMeter())));
+        const isNodeConnected = lastSnapInfo && lastSnapInfo.snapType === 'node' && lastSnapInfo.snapTarget
+          ? isNodeConnectedToAnyMember(lastSnapInfo.snapTarget.id)
+          : nearMem;
+        const willConnect = Boolean(isNodeConnected || nearMem);
+        const badgeText = willConnect ? '✓ Fastgøres på bjælke' : '⚠ Fritstående (ikke på bjælke)';
+        const badgeCol = willConnect ? '#059669' : '#d97706';
+        const badgeBg = willConnect ? '#ecfdf5' : '#fffbeb';
+        const badgeBorder = willConnect ? '#6ee7b7' : '#fcd34d';
+        overlayGrp.appendChild(createSvgElement('circle', {
+          cx: sp.x, cy: sp.y, r: 9.5, fill: 'none', stroke: badgeCol, 'stroke-width': 2,
+          'stroke-dasharray': willConnect ? null : '3 2'
+        }));
+        const bw = badgeText.length * 5.8 + 14;
+        overlayGrp.appendChild(createSvgElement('rect', {
+          x: sp.x + 12, y: sp.y - 24, width: bw, height: 19, rx: 5,
+          fill: badgeBg, stroke: badgeBorder, 'stroke-width': 1
+        }));
+        overlayGrp.appendChild(createRichSvgText(badgeText, {
+          x: sp.x + 19, y: sp.y - 11, fill: badgeCol, 'font-size': 10, 'font-weight': '700'
+        }));
       }
 
       // 2. Two-point tool preview (beam, column, truss, dimension, freelineload, sectioncut, arrow, shapes)
@@ -4327,7 +5068,7 @@
         const p1 = worldToSvg(twoPointStart.x, twoPointStart.y);
         const p2 = worldToSvg(mouseWorld.x, mouseWorld.y);
         if (state.tool === 'shape_rect') {
-          layerInteraction.appendChild(createSvgElement('rect', {
+          overlayGrp.appendChild(createSvgElement('rect', {
             x: Math.min(p1.x, p2.x), y: Math.min(p1.y, p2.y),
             width: Math.abs(p2.x - p1.x), height: Math.abs(p2.y - p1.y),
             fill: 'rgba(37, 99, 235, 0.08)', stroke: '#2563eb', 'stroke-width': 1.8, 'stroke-dasharray': '5 4'
@@ -4335,12 +5076,12 @@
         } else if (state.tool === 'shape_triangle') {
           const minX = Math.min(p1.x, p2.x), maxX = Math.max(p1.x, p2.x);
           const minY = Math.min(p1.y, p2.y), maxY = Math.max(p1.y, p2.y);
-          layerInteraction.appendChild(createSvgElement('polygon', {
+          overlayGrp.appendChild(createSvgElement('polygon', {
             points: `${((minX + maxX) * 0.5).toFixed(1)},${minY.toFixed(1)} ${maxX.toFixed(1)},${maxY.toFixed(1)} ${minX.toFixed(1)},${maxY.toFixed(1)}`,
             fill: 'rgba(37, 99, 235, 0.08)', stroke: '#2563eb', 'stroke-width': 1.8, 'stroke-dasharray': '5 4'
           }));
         } else if (state.tool === 'shape_ellipse') {
-          layerInteraction.appendChild(createSvgElement('ellipse', {
+          overlayGrp.appendChild(createSvgElement('ellipse', {
             cx: (p1.x + p2.x) * 0.5, cy: (p1.y + p2.y) * 0.5,
             rx: Math.abs(p2.x - p1.x) * 0.5, ry: Math.abs(p2.y - p1.y) * 0.5,
             fill: 'rgba(37, 99, 235, 0.08)', stroke: '#2563eb', 'stroke-width': 1.8, 'stroke-dasharray': '5 4'
@@ -4350,19 +5091,19 @@
           const nx = -dy / len, ny = dx / len, sag = 48;
           const ctrlX = (p1.x + p2.x) * 0.5 + nx * (2 * sag);
           const ctrlY = (p1.y + p2.y) * 0.5 + ny * (2 * sag);
-          layerInteraction.appendChild(createSvgElement('path', {
+          overlayGrp.appendChild(createSvgElement('path', {
             d: `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
             fill: 'none', stroke: '#2563eb', 'stroke-width': 2, 'stroke-dasharray': '5 4'
           }));
         } else {
-          layerInteraction.appendChild(createSvgElement('line', {
+          overlayGrp.appendChild(createSvgElement('line', {
             x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
             stroke: '#2563eb', 'stroke-width': 2, 'stroke-dasharray': '5 4'
           }));
         }
         const distM = Math.hypot(mouseWorld.x - twoPointStart.x, mouseWorld.y - twoPointStart.y);
         const deg = Math.atan2(mouseWorld.y - twoPointStart.y, mouseWorld.x - twoPointStart.x) * 180 / Math.PI;
-        layerInteraction.appendChild(createRichSvgText(`${formatLength(distM)}  (${formatNumberDa(deg, 1)}°)`, {
+        overlayGrp.appendChild(createRichSvgText(`${formatLength(distM)}  (${formatNumberDa(deg, 1)}°)`, {
           x: (p1.x + p2.x) * 0.5,
           y: (p1.y + p2.y) * 0.5 - 10,
           fill: '#1d4ed8',
@@ -4377,13 +5118,13 @@
         const sp1 = worldToSvg(angleClickPoints[0].x, angleClickPoints[0].y);
         const spMouse = worldToSvg(mouseWorld.x, mouseWorld.y);
         if (angleClickPoints.length === 1) {
-          layerInteraction.appendChild(createSvgElement('line', {
+          overlayGrp.appendChild(createSvgElement('line', {
             x1: sp1.x, y1: sp1.y, x2: spMouse.x, y2: spMouse.y,
             stroke: '#2563eb', 'stroke-width': 1.8, 'stroke-dasharray': '4 3'
           }));
         } else if (angleClickPoints.length === 2) {
           const spv = worldToSvg(angleClickPoints[1].x, angleClickPoints[1].y);
-          layerInteraction.appendChild(createSvgElement('polyline', {
+          overlayGrp.appendChild(createSvgElement('polyline', {
             points: `${sp1.x},${sp1.y} ${spv.x},${spv.y} ${spMouse.x},${spMouse.y}`,
             fill: 'none', stroke: '#2563eb', 'stroke-width': 1.8, 'stroke-dasharray': '4 3'
           }));
@@ -4396,7 +5137,7 @@
         const y = Math.min(dragState.startSy, dragState.curSy);
         const w = Math.abs(dragState.curSx - dragState.startSx);
         const h = Math.abs(dragState.curSy - dragState.startSy);
-        layerInteraction.appendChild(createSvgElement('rect', {
+        overlayGrp.appendChild(createSvgElement('rect', {
           x, y, width: w, height: h,
           fill: 'rgba(37, 99, 235, 0.1)',
           stroke: '#2563eb',
@@ -4411,7 +5152,7 @@
         const y = Math.min(dragState.startSy, dragState.curSy);
         const w = Math.abs(dragState.curSx - dragState.startSx);
         const h = Math.abs(dragState.curSy - dragState.startSy);
-        layerInteraction.appendChild(createSvgElement('rect', {
+        overlayGrp.appendChild(createSvgElement('rect', {
           x, y, width: w, height: h,
           fill: 'rgba(16, 185, 129, 0.08)',
           stroke: '#059669',
@@ -4422,7 +5163,7 @@
         const w2 = svgToWorld(x + w, y + h);
         const wm = Math.abs(w2.x - w1.x);
         const hm = Math.abs(w2.y - w1.y);
-        layerInteraction.appendChild(createRichSvgText(`${formatLength(wm)} × ${formatLength(hm)} (${Math.round(w)}×${Math.round(h)} px)`, {
+        overlayGrp.appendChild(createRichSvgText(`${formatLength(wm)} × ${formatLength(hm)} (${Math.round(w)}×${Math.round(h)} px)`, {
           x: x + w * 0.5, y: y - 8, fill: '#047857', 'font-size': 11.5, 'font-weight': '700', 'text-anchor': 'middle'
         }));
       } else if (state.exportRegion) {
@@ -4432,14 +5173,14 @@
         const y = Math.min(p1.y, p2.y);
         const w = Math.abs(p2.x - p1.x);
         const h = Math.abs(p2.y - p1.y);
-        layerInteraction.appendChild(createSvgElement('rect', {
+        overlayGrp.appendChild(createSvgElement('rect', {
           x, y, width: w, height: h,
           fill: 'none',
           stroke: '#059669',
           'stroke-width': 1.6,
           'stroke-dasharray': '6 4'
         }));
-        layerInteraction.appendChild(createRichSvgText('Eksportområde', {
+        overlayGrp.appendChild(createRichSvgText('Eksportområde', {
           x: x + 4, y: y - 5, fill: '#059669', 'font-size': 10.5, 'font-weight': '700'
         }));
       }
@@ -4622,7 +5363,7 @@
               if (shp.kind === 'parabola') {
                 const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy) || 1;
                 const nx = -dy / len, ny = dx / len;
-                const sag = Number(shp.sagPx) ?? 48;
+                const sag = numOr(shp.sagPx, 48);
                 const apexX = (p1.x + p2.x) * 0.5 + nx * sag;
                 const apexY = (p1.y + p2.y) * 0.5 + ny * sag;
                 addHandle(apexX, apexY, '#d97706', 'ns-resize', () => {
@@ -4650,10 +5391,41 @@
           }
         }
       }
-    }
 
-    // =========================================================================
-    // 8. TOOL & MOUSE/KEYBOARD INTERACTION HANDLERS
+      // 6. Interactive hover probe along beams when a diagram (M, V, N) is active
+      if (hoverProbe && !dragState && state.tool === 'select' && (state.diagrams.showM || state.diagrams.showV || state.diagrams.showN)) {
+        const hp = hoverProbe;
+        const p = worldToSvg(hp.wx, hp.wy);
+        overlayGrp.appendChild(createSvgElement('line', {
+          x1: p.x, y1: p.y - 30, x2: p.x, y2: p.y + 30,
+          stroke: '#0f172a', 'stroke-width': 1.2, 'stroke-dasharray': '3 3', 'stroke-opacity': 0.65
+        }));
+        overlayGrp.appendChild(createSvgElement('circle', {
+          cx: p.x, cy: p.y, r: 4.5, fill: '#2563eb', stroke: '#ffffff', 'stroke-width': 1.8
+        }));
+
+        const lines = [`x = ${formatLength(hp.xLocal)}`];
+        if (state.diagrams.showM) lines.push(`M = ${formatNumberDa(hp.M, 2)} kNm`);
+        if (state.diagrams.showV) lines.push(`V = ${formatNumberDa(hp.V, 2)} kN`);
+        if (state.diagrams.showN) lines.push(`N = ${formatNumberDa(hp.N, 2)} kN`);
+
+        const boxW = 118;
+        const boxH = lines.length * 14 + 10;
+        const bx = p.x + 12;
+        const by = p.y - boxH - 10;
+        overlayGrp.appendChild(createSvgElement('rect', {
+          x: bx, y: by, width: boxW, height: boxH, rx: 6,
+          fill: '#0f172a', 'fill-opacity': 0.92, stroke: '#334155', 'stroke-width': 1
+        }));
+        lines.forEach((ln, idx) => {
+          overlayGrp.appendChild(createRichSvgText(ln, {
+            x: bx + 8, y: by + 15 + idx * 14,
+            fill: idx === 0 ? '#93c5fd' : '#f8fafc',
+            'font-size': 10.5, 'font-weight': idx === 0 ? '700' : '600'
+          }));
+        });
+      }
+    }
     // =========================================================================
     function setTool(newTool) {
       // If user clicks a support tool while a node or support is selected, apply immediately!
@@ -4837,7 +5609,7 @@
           targetNode = splitMemberAtPoint(m, snapped.x, snapped.y, false);
         }
         if (targetNode) {
-          pushHistory();
+          if (type !== 'member') pushHistory();
           const autoRot = getAutoSupportRotationDeg(targetNode.id, supType);
           const existing = state.supports.find(s => s.nodeId === targetNode.id);
           if (existing) {
@@ -5081,14 +5853,34 @@
       const sp = getSvgPointFromEvent(e);
       const w = svgToWorld(sp.x, sp.y);
 
-      // Single point load along a member slides along that member
+      // Single point load along a member slides along that member AND shifts perpendicularly (op/ned) like line loads
       if (state.selection.length === 1 && type === 'pointload' && item.memberId) {
         const m = getMemberById(item.memberId);
         if (m) {
           pushHistory();
-          dragState = { mode: 'slide_pointload', pl: item, member: m };
+          dragState = {
+            mode: 'slide_pointload',
+            pl: item,
+            member: m,
+            startSx: sp.x,
+            startSy: sp.y,
+            origPerpOffset: Number(item.perpOffsetPx) || 0
+          };
           return;
         }
+      }
+
+      // Single nodal point load shifts perpendicularly / along force line
+      if (state.selection.length === 1 && type === 'pointload' && item.nodeId && !item.memberId) {
+        pushHistory();
+        dragState = {
+          mode: 'slide_node_pointload',
+          pl: item,
+          startSx: sp.x,
+          startSy: sp.y,
+          origPerpOffset: Number(item.perpOffsetPx) || 0
+        };
+        return;
       }
 
       // Single bending moment along a member slides along that member
@@ -5196,7 +5988,7 @@
         if (n) origNodes[nid] = { x: n.x, y: n.y };
       });
 
-      pushHistory();
+      const preDragSnapshot = cloneStateSnapshot();
       dragState = {
         mode: 'move_selection',
         startWx: w.x,
@@ -5212,7 +6004,8 @@
         moveArrows: moveArrows.map(ar => ({ item: ar, x1: ar.x1, y1: ar.y1, x2: ar.x2, y2: ar.y2 })),
         moveShapes: moveShapes.map(sh => ({ item: sh, x1: sh.x1, y1: sh.y1, x2: sh.x2, y2: sh.y2 })),
         moveTexts: moveTexts.map(t => ({ item: t, x: t.x, y: t.y })),
-        historyPushed: true,
+        preDragSnapshot,
+        historyPushed: false,
         moved: false
       };
     }
@@ -5432,6 +6225,35 @@
           locked: false
         };
         state.members.push(m);
+
+        // Automatically integrate any existing intermediate nodes (e.g. pre-placed supports) lying along the new member
+        const geoNew = getMemberGeometry(m);
+        if (geoNew && geoNew.L > 0.05) {
+          const onLineNodes = state.nodes
+            .filter(nd => nd.id !== n1.id && nd.id !== n2.id)
+            .map(nd => ({ nd, proj: projectPointOntoSegment(nd.x, nd.y, geoNew.n1.x, geoNew.n1.y, geoNew.n2.x, geoNew.n2.y) }))
+            .filter(it => it.proj.dist < 0.03 && it.proj.t > 0.01 && it.proj.t < 0.99)
+            .sort((a, b) => a.proj.t - b.proj.t);
+          let curMem = m;
+          onLineNodes.forEach(({ nd }) => {
+            const gCur = getMemberGeometry(curMem);
+            if (!gCur) return;
+            const pCur = projectPointOntoSegment(nd.x, nd.y, gCur.n1.x, gCur.n1.y, gCur.n2.x, gCur.n2.y);
+            if (pCur.t > 0.01 && pCur.t < 0.99) {
+              const oldEnd = curMem.endNodeId;
+              curMem.endNodeId = nd.id;
+              const nextMem = {
+                ...JSON.parse(JSON.stringify(curMem)),
+                id: uid('mem'),
+                startNodeId: nd.id,
+                endNodeId: oldEnd
+              };
+              state.members.push(nextMem);
+              curMem = nextMem;
+            }
+          });
+        }
+
         selectSingle('member', m.id);
         return;
       }
@@ -5634,8 +6456,34 @@
       }
 
       if (!dragState) {
+        // Live hover probe along beams when diagrams are active (updates overlay only so beam DOM elements never detach mid-click)
+        const anyDiag = state.diagrams.showM || state.diagrams.showV || state.diagrams.showN;
+        if (anyDiag && state.tool === 'select' && lastAnalysisCache) {
+          const tolM = 14 / getPxPerMeter();
+          let bestProbe = null;
+          let bestDist = tolM;
+          for (const m of state.members) {
+            const geo = getMemberGeometry(m);
+            const diag = lastAnalysisCache.memberDiagrams && lastAnalysisCache.memberDiagrams[m.id];
+            if (!geo || !diag) continue;
+            const proj = projectPointOntoSegment(rawWorld.x, rawWorld.y, geo.n1.x, geo.n1.y, geo.n2.x, geo.n2.y);
+            if (proj.dist < bestDist) {
+              bestDist = proj.dist;
+              const xLocal = proj.t * geo.L;
+              const vals = sampleDiagramAtX(diag, xLocal);
+              bestProbe = { wx: proj.x, wy: proj.y, xLocal, M: vals.M, V: vals.V, N: vals.N };
+            }
+          }
+          const changed = Boolean(bestProbe) !== Boolean(hoverProbe) || (bestProbe && hoverProbe && Math.abs(bestProbe.xLocal - hoverProbe.xLocal) > 1e-3);
+          hoverProbe = bestProbe;
+          if (changed) renderInteraction();
+        } else if (hoverProbe) {
+          hoverProbe = null;
+          renderInteraction();
+        }
+
         if (twoPointStart || angleClickPoints.length > 0 || state.tool !== 'select') {
-          scheduleRender();
+          renderInteraction();
         }
         return;
       }
@@ -5703,9 +6551,29 @@
         if (geo) {
           const proj = projectPointOntoSegment(snapped.x, snapped.y, geo.n1.x, geo.n1.y, geo.n2.x, geo.n2.y);
           dragState.pl.xPos = Number((proj.t * geo.L).toFixed(3));
+          const { shiftX, shiftY } = getPointLoadVectors(dragState.pl, geo);
+          const dPerpPx = (sp.x - dragState.startSx) * shiftX + (sp.y - dragState.startSy) * shiftY;
+          let newPerp = Math.max(-160, Math.min(200, Math.round((dragState.origPerpOffset || 0) + dPerpPx)));
+          if (Math.abs(newPerp) < 7) newPerp = 0;
+          else if (Math.abs(newPerp - 44) < 6) newPerp = 44;
+          else if (Math.abs(newPerp - 88) < 6) newPerp = 88;
+          dragState.pl.perpOffsetPx = newPerp;
           scheduleRender();
           renderRightPanel();
         }
+        return;
+      }
+
+      if (dragState.mode === 'slide_node_pointload') {
+        const { shiftX, shiftY } = getPointLoadVectors(dragState.pl, null);
+        const dPerpPx = (sp.x - dragState.startSx) * shiftX + (sp.y - dragState.startSy) * shiftY;
+        let newPerp = Math.max(-160, Math.min(200, Math.round((dragState.origPerpOffset || 0) + dPerpPx)));
+        if (Math.abs(newPerp) < 7) newPerp = 0;
+        else if (Math.abs(newPerp - 44) < 6) newPerp = 44;
+        else if (Math.abs(newPerp - 88) < 6) newPerp = 88;
+        dragState.pl.perpOffsetPx = newPerp;
+        scheduleRender();
+        renderRightPanel();
         return;
       }
 
@@ -5926,7 +6794,16 @@
           }
         }
 
-        if (Math.abs(dx) > 1e-6 || Math.abs(dy) > 1e-6) dragState.moved = true;
+        if (Math.abs(dx) > 1e-6 || Math.abs(dy) > 1e-6) {
+          if (!dragState.historyPushed && dragState.preDragSnapshot) {
+            undoStack.push(dragState.preDragSnapshot);
+            if (undoStack.length > 60) undoStack.shift();
+            redoStack = [];
+            updateUndoRedoButtons();
+            dragState.historyPushed = true;
+          }
+          dragState.moved = true;
+        }
 
         dragState.moveNodeIds.forEach(nid => {
           const n = getNodeById(nid);
@@ -6157,25 +7034,14 @@
       if (dragState.mode === 'move_selection' && dragState.moved && dragState.moveNodeIds.size === 1) {
         const movedNodeId = [...dragState.moveNodeIds][0];
         const movedNode = getNodeById(movedNodeId);
-        const isIsolated = movedNode && !state.members.some(m => m.startNodeId === movedNodeId || m.endNodeId === movedNodeId);
+        const isIsolated = movedNode && !isNodeConnectedToAnyMember(movedNodeId);
         if (isIsolated) {
-          for (const m of state.members) {
-            const geo = getMemberGeometry(m);
-            if (!geo) continue;
-            const proj = projectPointOntoSegment(movedNode.x, movedNode.y, geo.n1.x, geo.n1.y, geo.n2.x, geo.n2.y);
-            if (proj.dist < 14 / getPxPerMeter()) {
-              const splitN = splitMemberAtPoint(m, proj.x, proj.y, movedNode.isHinge);
-              if (splitN) {
-                state.supports.forEach(sup => {
-                  if (sup.nodeId === movedNodeId) {
-                    sup.nodeId = splitN.id;
-                    sup.rotationDeg = getAutoSupportRotationDeg(splitN.id, sup.type);
-                  }
-                });
-                state.nodes = state.nodes.filter(n => n.id !== movedNodeId);
-                showToast('Understøtning fastgjort til bjælke');
-              }
-              break;
+          const hit = findNearestMemberAtPoint(movedNode.x, movedNode.y, 14 / getPxPerMeter(), movedNodeId);
+          if (hit) {
+            const attached = attachIsolatedNodeToMember(movedNode, hit.member, hit.proj);
+            if (attached) {
+              showToast('Understøtning fastgjort til bjælke');
+              renderRightPanel();
             }
           }
         }
@@ -6491,7 +7357,7 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Bogstav / Navn</label>
-              <input id="insp-node-lbl" type="text" value="${n.label || ''}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-semibold" />
+              <input id="insp-node-lbl" type="text" value="${escapeAttr(n.label || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-semibold" />
             </div>
             <div class="flex items-end pb-1">
               <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
@@ -6560,20 +7426,32 @@
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Tekst på stang</label>
-              <input id="insp-mem-lbl" type="text" placeholder="f.eks. EI" value="${m.label || ''}" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg" />
+              <input id="insp-mem-lbl" type="text" placeholder="f.eks. EI" value="${escapeAttr(m.label || '')}" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg" />
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Materiale (valfri)</label>
-              <input id="insp-mem-mat" type="text" placeholder="f.eks. Stål S235" value="${m.material || ''}" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg" />
+              <input id="insp-mem-mat" list="dl-materials" type="text" placeholder="f.eks. Stål S235" value="${escapeAttr(m.material || '')}" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg" />
+              <datalist id="dl-materials">
+                ${Object.keys(MATERIAL_PRESETS).map(k => `<option value="${k}"></option>`).join('')}
+              </datalist>
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Tværsnit (valfri)</label>
-              <input id="insp-mem-sec" type="text" placeholder="f.eks. IPE 240" value="${m.section || ''}" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg" />
+              <input id="insp-mem-sec" list="dl-profiles" type="text" placeholder="IPE 240 eller 120×240" value="${escapeAttr(m.section || '')}" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg" />
+              <datalist id="dl-profiles">
+                ${Object.keys(PROFILE_PRESETS).map(k => `<option value="${k}"></option>`).join('')}
+              </datalist>
             </div>
           </div>
+          ${(() => {
+            const st = getMemberStiffnessProps(m);
+            return st.hasRealProps
+              ? `<div class="text-[10.5px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1">Beregning: EI = ${formatNumberDa(st.EI, 0)} kNm² | EA = ${formatNumberDa(st.EA / 1000, 0)} MN</div>`
+              : `<div class="text-[10px] text-slate-400">Tip: Vælg materiale + tværsnit for realistisk stivhed (EI/EA) i ubestemte systemer</div>`;
+          })()}
 
           ${m.kind !== 'truss' ? `
           <label class="flex items-center gap-2 cursor-pointer pt-0.5">
@@ -6588,7 +7466,7 @@
 
           <div class="flex items-center justify-between pt-1">
             <span class="font-semibold text-slate-600">Farve</span>
-            <button id="insp-color-btn" class="w-7 h-7 rounded-lg border border-slate-300 shadow-xs" style="background:${m.color || '#0f172a'}"></button>
+            <button id="insp-color-btn" class="w-7 h-7 rounded-lg border border-slate-300 shadow-sm" style="background:${m.color || '#0f172a'}"></button>
           </div>
           ${renderLayerSelectorForInspector()}
           <div class="grid grid-cols-2 gap-1.5 pt-1">
@@ -6635,8 +7513,8 @@
         });
         document.getElementById('insp-mem-kind').onchange = e => { pushHistory(); m.kind = e.target.value; scheduleRender(); renderInspectorTab(); bindLayerSelectorForInspector(); };
         document.getElementById('insp-mem-lbl').oninput = e => { m.label = e.target.value; scheduleRender(); };
-        document.getElementById('insp-mem-mat').oninput = e => { m.material = e.target.value; };
-        document.getElementById('insp-mem-sec').oninput = e => { m.section = e.target.value; };
+        document.getElementById('insp-mem-mat').oninput = e => { m.material = e.target.value; scheduleRender(); };
+        document.getElementById('insp-mem-sec').oninput = e => { m.section = e.target.value; scheduleRender(); };
         const profChk = document.getElementById('insp-mem-profile');
         if (profChk) profChk.onchange = e => { pushHistory(); m.showProfile = e.target.checked; scheduleRender(); };
         document.getElementById('insp-mem-sw').oninput = e => {
@@ -6652,8 +7530,20 @@
       // 3. SUPPORT INSPECTOR
       if (type === 'support') {
         const sup = item;
+        const supNode = getNodeById(sup.nodeId);
+        const isConnected = isNodeConnectedToAnyMember(sup.nodeId);
+        const nearestHit = (!isConnected && supNode) ? findNearestMemberAtPoint(supNode.x, supNode.y, Infinity, supNode.id) : null;
         rightPanel.innerHTML = `
           ${lockHeader('Understøtning')}
+          <div class="p-2 rounded-lg border text-[11px] space-y-1.5 ${isConnected ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-900'}">
+            <div class="font-semibold flex items-center gap-1.5">
+              <span>${isConnected ? '✓' : '⚠'}</span>
+              <span>${isConnected ? 'Forbundet til bjælke (indgår i beregning)' : 'Ikke forbundet til nogen bjælke'}</span>
+            </div>
+            ${!isConnected ? `
+            <div class="text-[10.5px] text-amber-800/90 leading-snug">Denne understøtning er fritstående og tælles ikke med i snitkræfter/reaktioner. Træk den ind på en bjælke eller klik herunder.</div>
+            ${nearestHit ? `<button id="insp-sup-attach" class="w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px]">Fastgør til nærmeste bjælke</button>` : ''}` : ''}
+          </div>
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Type</label>
             <select id="insp-sup-type" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white font-medium">
@@ -6684,6 +7574,19 @@
           ${renderLayerSelectorForInspector()}
           <button id="insp-del-btn" class="w-full py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold border border-rose-200 mt-1">Slet understøtning</button>`;
 
+        const attachBtn = document.getElementById('insp-sup-attach');
+        if (attachBtn && supNode && nearestHit) {
+          attachBtn.onclick = () => {
+            pushHistory();
+            const attached = attachIsolatedNodeToMember(supNode, nearestHit.member, nearestHit.proj);
+            if (attached) {
+              showToast('Understøtning fastgjort til bjælke');
+              scheduleRender();
+              renderInspectorTab();
+              bindLayerSelectorForInspector();
+            }
+          };
+        }
         document.getElementById('insp-sup-type').onchange = e => {
           pushHistory();
           sup.type = e.target.value;
@@ -6752,7 +7655,7 @@
           </div>` : ''}
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Brugerdefineret tekst (valfri)</label>
-            <input id="insp-pl-lbl" type="text" placeholder="f.eks. P_1 = 10 kN" value="${pl.label || ''}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+            <input id="insp-pl-lbl" type="text" placeholder="f.eks. P_1 = 10 kN" value="${escapeAttr(pl.label || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -6763,6 +7666,13 @@
               <label class="block font-semibold text-slate-600 mb-1">Tykkelse: <span id="insp-pl-sw-val">${(Number(pl.strokeWidth) || 2.2).toFixed(1)} px</span></label>
               <input id="insp-pl-sw" type="range" min="1.2" max="6" step="0.2" value="${Number(pl.strokeWidth) || 2.2}" class="w-full accent-blue-600" />
             </div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-semibold text-slate-600">Forskydning (op/ned): <span id="insp-pl-off-val">${Number(pl.perpOffsetPx) || 0} px</span></label>
+              <button id="insp-pl-resetoff" class="text-[10.5px] font-semibold text-blue-600 hover:underline">Nulstil</button>
+            </div>
+            <input id="insp-pl-off" type="range" min="-140" max="180" step="2" value="${Number(pl.perpOffsetPx) || 0}" class="w-full accent-blue-600" />
           </div>
           <div class="flex items-center justify-between pt-1">
             <span class="font-semibold text-slate-600">Farve</span>
@@ -6798,6 +7708,24 @@
           document.getElementById('insp-pl-sw-val').textContent = `${pl.strokeWidth.toFixed(1)} px`;
           scheduleRender();
         };
+        const plOffInp = document.getElementById('insp-pl-off');
+        if (plOffInp) {
+          plOffInp.oninput = e => {
+            pl.perpOffsetPx = parseInt(e.target.value, 10) || 0;
+            document.getElementById('insp-pl-off-val').textContent = `${pl.perpOffsetPx} px`;
+            scheduleRender();
+          };
+        }
+        const plResetOff = document.getElementById('insp-pl-resetoff');
+        if (plResetOff) {
+          plResetOff.onclick = () => {
+            pushHistory();
+            pl.perpOffsetPx = 0;
+            scheduleRender();
+            renderInspectorTab();
+            bindLayerSelectorForInspector();
+          };
+        }
         document.getElementById('insp-color-btn').onclick = e => openColorWheel(e.currentTarget, pl.color || '#dc2626', hex => { pl.color = hex; e.currentTarget.style.background = hex; scheduleRender(); });
         bindCommonLockAndDelete();
         return;
@@ -6892,7 +7820,7 @@
           ${ll.shape === 'formula' ? `
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Funktion q(x) (kN/m)</label>
-            <input id="insp-ll-formula" type="text" value="${ll.formula || '10 + 5*x'}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono" />
+            <input id="insp-ll-formula" type="text" value="${escapeAttr(ll.formula || '10 + 5*x')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono" />
             <div class="text-[10.5px] text-slate-500 mt-1">
               Eksempler: <code>10 + 5*x</code> eller <code>20*sin(pi*x/L)</code> • q(0) = ${formatNumberDa(evaluateLineLoadAt(ll, 0, spanL), 1)}, q(L) = ${formatNumberDa(evaluateLineLoadAt(ll, spanL, spanL), 1)}
             </div>
@@ -6912,7 +7840,7 @@
 
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Brugerdefineret tekst (valfri)</label>
-            <input id="insp-ll-lbl" type="text" placeholder="Auto fra q-værdi" value="${ll.label || ''}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+            <input id="insp-ll-lbl" type="text" placeholder="Auto fra q-værdi" value="${escapeAttr(ll.label || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
           </div>
 
           <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
@@ -7192,7 +8120,7 @@
           </div>
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Brugerdefineret tekst (valfri)</label>
-            <input id="insp-mo-lbl" type="text" placeholder="f.eks. M_A = 15 kNm" value="${mo.label || ''}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+            <input id="insp-mo-lbl" type="text" placeholder="f.eks. M_A = 15 kNm" value="${escapeAttr(mo.label || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
           </div>
           <div class="flex items-center justify-between pt-1">
             <span class="font-semibold text-slate-600">Farve</span>
@@ -7257,7 +8185,7 @@
           </div>
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Tekst (tom = automatisk mål — kan trækkes frit)</label>
-            <input id="insp-dim-lbl" type="text" placeholder="f.eks. L eller a = 2,5 m" value="${dim.label || ''}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+            <input id="insp-dim-lbl" type="text" placeholder="f.eks. L eller a = 2,5 m" value="${escapeAttr(dim.label || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
           </div>
           <button id="insp-dim-resetlbl" class="w-full py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-200">Nulstil tekstplacering</button>
           <div class="flex items-center justify-between pt-1">
@@ -7300,7 +8228,7 @@
           </label>
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Brugerdefineret tekst (valfri)</label>
-            <input id="insp-ang-lbl" type="text" placeholder="f.eks. \\alpha = 30°" value="${ang.label || ''}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+            <input id="insp-ang-lbl" type="text" placeholder="f.eks. \\alpha = 30°" value="${escapeAttr(ang.label || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
           </div>
           <div class="flex items-center justify-between pt-1">
             <span class="font-semibold text-slate-600">Farve</span>
@@ -7329,7 +8257,7 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Snitbetegnelse</label>
-              <input id="insp-sc-lbl" type="text" value="${sc.label || 'A'}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-bold" />
+              <input id="insp-sc-lbl" type="text" value="${escapeAttr(sc.label || 'A')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-bold" />
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Pilretning</label>
@@ -7427,7 +8355,7 @@
 
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Overskrift / Snitbetegnelse (valfri)</label>
-            <input id="insp-bc-lbl" type="text" placeholder="f.eks. Snit I–I" value="${bc.label || ''}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+            <input id="insp-bc-lbl" type="text" placeholder="f.eks. Snit I–I" value="${escapeAttr(bc.label || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
           </div>
 
           <div>
@@ -7515,7 +8443,7 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Betegnelse (A, B, 1, 2...)</label>
-              <input id="insp-gl-lbl" type="text" value="${gl.label || 'A'}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-bold" />
+              <input id="insp-gl-lbl" type="text" value="${escapeAttr(gl.label || 'A')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-bold" />
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Boble-placering</label>
@@ -7633,7 +8561,7 @@
           ${lockHeader('Pil / Reaktionspil')}
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Tekst ved pil (valfri)</label>
-            <input id="insp-arr-lbl" type="text" placeholder="f.eks. R_A eller H_A" value="${arr.label || ''}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+            <input id="insp-arr-lbl" type="text" placeholder="f.eks. R_A eller H_A" value="${escapeAttr(arr.label || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -7710,8 +8638,8 @@
 
           ${shp.kind === 'parabola' ? `
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Parabelhøjde / Pilhøjde: <span id="insp-shp-sag-val">${Number(shp.sagPx) ?? 48} px</span></label>
-            <input id="insp-shp-sag" type="range" min="-160" max="160" step="2" value="${Number(shp.sagPx) ?? 48}" class="w-full accent-blue-600" />
+            <label class="block font-semibold text-slate-600 mb-1">Parabelhøjde / Pilhøjde: <span id="insp-shp-sag-val">${numOr(shp.sagPx, 48)} px</span></label>
+            <input id="insp-shp-sag" type="range" min="-160" max="160" step="2" value="${numOr(shp.sagPx, 48)}" class="w-full accent-blue-600" />
           </div>` : ''}
 
           ${shp.kind === 'triangle' ? `
@@ -7770,7 +8698,7 @@
 
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Tekst ved figur (valfri)</label>
-            <input id="insp-shp-lbl" type="text" placeholder="f.eks. M(x) eller h" value="${shp.label || ''}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+            <input id="insp-shp-lbl" type="text" placeholder="f.eks. M(x) eller h" value="${escapeAttr(shp.label || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
           </div>
           ${renderLayerSelectorForInspector()}
           <div class="grid grid-cols-2 gap-1.5 pt-1">
@@ -7888,9 +8816,20 @@
               <button id="insp-txt-italic" class="flex-1 py-1 rounded border ${t.italic ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-700 border-slate-200'} italic font-serif">I</button>
             </div>
           </div>` : `
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Titel</label>
-            <input id="insp-cs-title" type="text" value="${t.crossSection.title || ''}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-semibold" />
+          <div class="space-y-2">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Titel</label>
+              <input id="insp-cs-title" type="text" value="${escapeAttr(t.crossSection.title || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-semibold" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="font-bold text-slate-800 text-[11px]">Spændingsdiagram (x = 0 i bunden)</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <div><label class="block text-[10px] font-semibold text-slate-500 mb-0.5">M (kNm)</label><input id="insp-cs-m" type="number" step="any" value="${t.crossSection.momentM || 0}" class="w-full px-1.5 py-1 border border-slate-200 rounded bg-white font-mono" /></div>
+                <div><label class="block text-[10px] font-semibold text-slate-500 mb-0.5">N (kN)</label><input id="insp-cs-n" type="number" step="any" value="${t.crossSection.normalN || 0}" class="w-full px-1.5 py-1 border border-slate-200 rounded bg-white font-mono" /></div>
+                <div><label class="block text-[10px] font-semibold text-slate-500 mb-0.5">V (kN)</label><input id="insp-cs-v" type="number" step="any" value="${t.crossSection.shearV || 0}" class="w-full px-1.5 py-1 border border-slate-200 rounded bg-white font-mono" /></div>
+              </div>
+              <div class="text-[10px] text-slate-500">Sæt M, N eller V ≠ 0 for at tegne σ(x) og τ(x)</div>
+            </div>
           </div>`}
 
           <div class="flex items-center justify-between pt-1">
@@ -7949,6 +8888,12 @@
           });
         } else {
           document.getElementById('insp-cs-title').oninput = e => { t.crossSection.title = e.target.value; scheduleRender(); };
+          const csM = document.getElementById('insp-cs-m');
+          const csN = document.getElementById('insp-cs-n');
+          const csV = document.getElementById('insp-cs-v');
+          if (csM) csM.oninput = e => { t.crossSection.momentM = parseFloat(e.target.value) || 0; scheduleRender(); };
+          if (csN) csN.oninput = e => { t.crossSection.normalN = parseFloat(e.target.value) || 0; scheduleRender(); };
+          if (csV) csV.oninput = e => { t.crossSection.shearV = parseFloat(e.target.value) || 0; scheduleRender(); };
         }
 
         document.getElementById('insp-color-btn').onclick = e => openColorWheel(e.currentTarget, t.color || '#0f172a', hex => { t.color = hex; e.currentTarget.style.background = hex; scheduleRender(); });
@@ -7974,7 +8919,7 @@
             <div class="font-bold text-slate-900">Lag (Forrest → Bagerst)</div>
             <div class="text-[10.5px] text-slate-500">Øverste lag ligger forrest på tegningen</div>
           </div>
-          <button id="btn-add-layer" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] shadow-xs">
+          <button id="btn-add-layer" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] shadow-sm">
             + Nyt lag
           </button>
         </div>
@@ -8263,12 +9208,32 @@
     function renderCurvesTab() {
       const analysis = solveStructuralSystem();
       const d = state.diagrams;
+      const eq = analysis.equilibrium || { sumFx: 0, sumFy: 0, sumM0: 0, nodes: 0, members: 0, reactionsDof: 0, hinges: 0 };
+      const eqOk = Math.abs(eq.sumFx) < 0.05 && Math.abs(eq.sumFy) < 0.05 && Math.abs(eq.sumM0) < 0.1;
+      const allTruss = state.members.length > 0 && state.members.every(m => m.kind === 'truss');
+      const degStat = allTruss
+        ? (eq.reactionsDof + eq.members - 2 * eq.nodes)
+        : (eq.reactionsDof - 3 - eq.hinges);
+      const statLabel = state.members.length === 0
+        ? 'Ingen konstruktion'
+        : (degStat === 0 ? 'Statisk bestemt (0)' : (degStat > 0 ? `${degStat}× statisk ubestemt` : `Underbestemt (${degStat})`));
+
       rightPanel.innerHTML = `
-        <div class="font-bold text-slate-900 pb-1.5 border-b border-slate-200">Snitkraftkurver &amp; Reaktioner</div>
-        <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
-          <input id="cur-tension-down" type="checkbox" ${d.tensionSideDown ? 'checked' : ''} class="rounded accent-blue-600" />
-          <span>Tegn +M på træksiden (nedad — dansk standard)</span>
-        </label>
+        <div class="font-bold text-slate-900 pb-1.5 border-b border-slate-200">Snitkraftkurver &amp; Kontrol</div>
+        <div class="space-y-1.5">
+          <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+            <input id="cur-tension-down" type="checkbox" ${d.tensionSideDown ? 'checked' : ''} class="rounded accent-blue-600" />
+            <span>Tegn +M på træksiden (nedad — dansk standard)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+            <input id="cur-show-extrema" type="checkbox" ${d.showExtrema !== false ? 'checked' : ''} class="rounded accent-blue-600" />
+            <span>Vis nulpunkter &amp; M_maks-placering</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+            <input id="cur-truss-colors" type="checkbox" ${d.showTrussColors ? 'checked' : ''} class="rounded accent-blue-600" />
+            <span>Farvekod gitter (Træk = blå, Tryk = rød, 0 = stiplet)</span>
+          </label>
+        </div>
 
         <div class="grid grid-cols-3 gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200 text-center">
           <div>
@@ -8300,26 +9265,61 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-200">
+        <div class="grid grid-cols-2 gap-1.5 pt-1">
+          <div class="flex items-center justify-between bg-slate-50 p-1.5 rounded-lg border border-slate-200">
             <span class="font-semibold">M-farve</span>
-            <button data-ckey="colorM" class="curve-col-btn w-6 h-6 rounded border border-slate-300" style="background:${d.colorM}"></button>
+            <button data-ckey="colorM" class="curve-col-btn w-5 h-5 rounded border border-slate-300" style="background:${d.colorM}"></button>
           </div>
-          <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-200">
+          <div class="flex items-center justify-between bg-slate-50 p-1.5 rounded-lg border border-slate-200">
             <span class="font-semibold">V-farve</span>
-            <button data-ckey="colorV" class="curve-col-btn w-6 h-6 rounded border border-slate-300" style="background:${d.colorV}"></button>
+            <button data-ckey="colorV" class="curve-col-btn w-5 h-5 rounded border border-slate-300" style="background:${d.colorV}"></button>
           </div>
-          <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-200">
+          <div class="flex items-center justify-between bg-slate-50 p-1.5 rounded-lg border border-slate-200">
             <span class="font-semibold">N-farve</span>
-            <button data-ckey="colorN" class="curve-col-btn w-6 h-6 rounded border border-slate-300" style="background:${d.colorN}"></button>
+            <button data-ckey="colorN" class="curve-col-btn w-5 h-5 rounded border border-slate-300" style="background:${d.colorN}"></button>
           </div>
-          <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-200">
+          <div class="flex items-center justify-between bg-slate-50 p-1.5 rounded-lg border border-slate-200">
             <span class="font-semibold">Reaktioner</span>
-            <button data-ckey="colorR" class="curve-col-btn w-6 h-6 rounded border border-slate-300" style="background:${d.colorR}"></button>
+            <button data-ckey="colorR" class="curve-col-btn w-5 h-5 rounded border border-slate-300" style="background:${d.colorR}"></button>
+          </div>
+        </div>
+
+        <!-- Ligevægtskontrol & Beregningsnotat (passiv, blokerer ikke fri tegning) -->
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-800 text-[11px]">Ligevægtskontrol &amp; Notat</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${state.members.length === 0 ? 'bg-slate-200 text-slate-600' : (eqOk ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800')}">${state.members.length === 0 ? 'Tom' : (eqOk ? '✓ Ligevægt OK' : 'Tjek understøtning')}</span>
+          </div>
+          <div class="text-[10.5px] text-slate-600 flex items-center justify-between">
+            <span>System: <strong>${statLabel}</strong></span>
+            <span class="font-mono text-[10px] text-slate-500">k=${eq.nodes}, s=${eq.members}, r=${eq.reactionsDof}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1 font-mono text-[10px] text-center bg-white p-1.5 rounded-lg border border-slate-200">
+            <div><span class="text-slate-400">∑Fx</span><br><strong>${formatNumberDa(eq.sumFx, 2)}</strong></div>
+            <div><span class="text-slate-400">∑Fy</span><br><strong>${formatNumberDa(eq.sumFy, 2)}</strong></div>
+            <div><span class="text-slate-400">∑M₀</span><br><strong>${formatNumberDa(eq.sumM0, 2)}</strong></div>
+          </div>
+          ${analysis.reactions.length > 0 ? `
+          <div class="space-y-0.5 text-[10.5px] font-mono bg-white p-1.5 rounded-lg border border-slate-200">
+            ${analysis.reactions.map(r => {
+              const n = getNodeById(r.nodeId);
+              const nm = (n && n.label) ? n.label.trim() : '?';
+              const parts = [];
+              if (Math.abs(r.ry) > 1e-3) parts.push(`R_${nm}=${formatNumberDa(r.ry, 2)} kN`);
+              if (Math.abs(r.rx) > 1e-3) parts.push(`H_${nm}=${formatNumberDa(r.rx, 2)} kN`);
+              if (Math.abs(r.m) > 1e-3) parts.push(`M_${nm}=${formatNumberDa(r.m, 2)} kNm`);
+              return parts.length ? `<div class="text-slate-700">${parts.join(' • ')}</div>` : '';
+            }).join('')}
+          </div>` : ''}
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="cur-copy-note" class="py-1.5 px-2 rounded-lg bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 font-semibold text-[10.5px]">Kopiér notat</button>
+            <button id="cur-copy-latex" class="py-1.5 px-2 rounded-lg bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 font-semibold text-[10.5px]">Kopiér LaTeX</button>
           </div>
         </div>`;
 
       document.getElementById('cur-tension-down').onchange = e => { d.tensionSideDown = e.target.checked; scheduleRender(); };
+      document.getElementById('cur-show-extrema').onchange = e => { d.showExtrema = e.target.checked; scheduleRender(); };
+      document.getElementById('cur-truss-colors').onchange = e => { d.showTrussColors = e.target.checked; syncUiWithState(); scheduleRender(); };
       document.getElementById('cur-scale-M').oninput = e => { d.scaleM = parseInt(e.target.value, 10); document.getElementById('cur-scale-M-val').textContent = `${d.scaleM} px`; scheduleRender(); };
       document.getElementById('cur-scale-V').oninput = e => { d.scaleV = parseInt(e.target.value, 10); document.getElementById('cur-scale-V-val').textContent = `${d.scaleV} px`; scheduleRender(); };
       document.getElementById('cur-scale-N').oninput = e => { d.scaleN = parseInt(e.target.value, 10); document.getElementById('cur-scale-N-val').textContent = `${d.scaleN} px`; scheduleRender(); };
@@ -8327,9 +9327,53 @@
       rightPanel.querySelectorAll('.curve-col-btn').forEach(btn => {
         btn.onclick = e => {
           const key = btn.dataset.ckey;
-          openColorWheel(e.currentTarget, d[key], hex => { d[key] = hex; e.currentTarget.style.background = hex; scheduleRender(); });
+          openColorWheel(e.currentTarget, d[key] || '#2563eb', hex => { d[key] = hex; e.currentTarget.style.background = hex; scheduleRender(); });
         };
       });
+
+      const buildNoteText = (asLatex = false) => {
+        const lines = [];
+        if (asLatex) {
+          lines.push('% StatikTegner — Beregningsnotat');
+          lines.push(`% System: ${statLabel} (k=${eq.nodes}, s=${eq.members}, r=${eq.reactionsDof})`);
+          lines.push('\\begin{align*}');
+          analysis.reactions.forEach(r => {
+            const n = getNodeById(r.nodeId);
+            const nm = (n && n.label) ? n.label.trim() : 'A';
+            if (Math.abs(r.ry) > 1e-3) lines.push(`R_{${nm}} &= ${formatNumberDa(r.ry, 2)}\\text{ kN} \\\\`);
+            if (Math.abs(r.rx) > 1e-3) lines.push(`H_{${nm}} &= ${formatNumberDa(r.rx, 2)}\\text{ kN} \\\\`);
+            if (Math.abs(r.m) > 1e-3) lines.push(`M_{${nm}} &= ${formatNumberDa(r.m, 2)}\\text{ kNm} \\\\`);
+          });
+          lines.push(`|M|_{\\max} &= ${formatNumberDa(analysis.maxM, 2)}\\text{ kNm}, \\quad |V|_{\\max} = ${formatNumberDa(analysis.maxV, 2)}\\text{ kN}, \\quad |N|_{\\max} = ${formatNumberDa(analysis.maxN, 2)}\\text{ kN} \\\\`);
+          lines.push(`\\sum F_x &= ${formatNumberDa(eq.sumFx, 2)}\\text{ kN}, \\quad \\sum F_y = ${formatNumberDa(eq.sumFy, 2)}\\text{ kN}, \\quad \\sum M_0 = ${formatNumberDa(eq.sumM0, 2)}\\text{ kNm}`);
+          lines.push('\\end{align*}');
+        } else {
+          lines.push('StatikTegner — Beregningsnotat');
+          lines.push(`System: ${statLabel} (knuder=${eq.nodes}, stænger=${eq.members}, reaktioner=${eq.reactionsDof})`);
+          lines.push('Reaktioner:');
+          analysis.reactions.forEach(r => {
+            const n = getNodeById(r.nodeId);
+            const nm = (n && n.label) ? n.label.trim() : 'A';
+            if (Math.abs(r.ry) > 1e-3) lines.push(`  R_${nm} = ${formatNumberDa(r.ry, 2)} kN`);
+            if (Math.abs(r.rx) > 1e-3) lines.push(`  H_${nm} = ${formatNumberDa(r.rx, 2)} kN`);
+            if (Math.abs(r.m) > 1e-3) lines.push(`  M_${nm} = ${formatNumberDa(r.m, 2)} kNm`);
+          });
+          lines.push(`Ekstremværdier: |M|_maks = ${formatNumberDa(analysis.maxM, 2)} kNm | |V|_maks = ${formatNumberDa(analysis.maxV, 2)} kN | |N|_maks = ${formatNumberDa(analysis.maxN, 2)} kN`);
+          lines.push(`Ligevægtskontrol: ∑Fx = ${formatNumberDa(eq.sumFx, 2)} kN | ∑Fy = ${formatNumberDa(eq.sumFy, 2)} kN | ∑M0 = ${formatNumberDa(eq.sumM0, 2)} kNm`);
+        }
+        return lines.join('\n');
+      };
+
+      document.getElementById('cur-copy-note').onclick = () => {
+        const txt = buildNoteText(false);
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+        showToast('Kopierede beregningsnotat');
+      };
+      document.getElementById('cur-copy-latex').onclick = () => {
+        const txt = buildNoteText(true);
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+        showToast('Kopierede LaTeX-beregningsnotat');
+      };
     }
 
     // =========================================================================
@@ -8418,41 +9462,35 @@
     }
 
     // =========================================================================
-    // 10. PERSISTENT COLOR WHEEL POPOVER (HEX / RGB / CMYK)
+    // 10. MODERN COLOR PICKER POPOVER (SV-BOX + HUE + HEX / RGB / HSL / CMYK)
     // =========================================================================
     const colorPopover = document.getElementById('color-popover');
-    const wheelCanvas = document.getElementById('color-wheel-canvas');
-    const wheelCtx = wheelCanvas.getContext('2d');
+    const cpSvWrap = document.getElementById('cp-sv-wrap');
+    const cpSvCanvas = document.getElementById('cp-sv-canvas');
+    const cpSvCtx = cpSvCanvas.getContext('2d');
+    const cpSvThumb = document.getElementById('cp-sv-thumb');
+    const cpHueWrap = document.getElementById('cp-hue-wrap');
+    const cpHueThumb = document.getElementById('cp-hue-thumb');
+    const cpPreviewNew = document.getElementById('cp-preview-new');
+    const cpPreviewOld = document.getElementById('cp-preview-old');
+    const cpHexBadge = document.getElementById('cp-hex-badge');
+    const cpEyedropperBtn = document.getElementById('cp-eyedropper-btn');
+
     let activeColorCallback = null;
     let currentColorHex = '#0f172a';
+    let originalColorHex = '#0f172a';
+    let cpHsv = { h: 222, s: 0.64, v: 0.16 };
     let currentColorMode = 'hex';
-    let wheelDragging = false;
+    let cpDragMode = null; // 'sv' | 'hue' | null
+    let cpRecentColors = [];
+    let cpHistoryPushed = false;
 
-    function drawColorWheel() {
-      const r = wheelCanvas.width / 2;
-      const img = wheelCtx.createImageData(wheelCanvas.width, wheelCanvas.height);
-      for (let y = 0; y < wheelCanvas.height; y++) {
-        for (let x = 0; x < wheelCanvas.width; x++) {
-          const dx = x - r;
-          const dy = y - r;
-          const dist = Math.hypot(dx, dy);
-          const idx = (y * wheelCanvas.width + x) * 4;
-          if (dist <= r) {
-            const hue = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
-            const sat = Math.min(1, dist / r);
-            const [rr, gg, bb] = hsvToRgb(hue, sat, 0.95);
-            img.data[idx] = rr;
-            img.data[idx + 1] = gg;
-            img.data[idx + 2] = bb;
-            img.data[idx + 3] = 255;
-          }
-        }
-      }
-      wheelCtx.putImageData(img, 0, 0);
+    if (typeof window !== 'undefined' && 'EyeDropper' in window && cpEyedropperBtn) {
+      cpEyedropperBtn.classList.remove('hidden');
     }
-    drawColorWheel();
 
     function hsvToRgb(h, s, v) {
+      h = ((h % 360) + 360) % 360;
       const c = v * s;
       const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
       const m = v - c;
@@ -8466,14 +9504,64 @@
       return [Math.round((r1 + m) * 255), Math.round((g1 + m) * 255), Math.round((b1 + m) * 255)];
     }
 
+    function rgbToHsv(r, g, b) {
+      const rn = r / 255, gn = g / 255, bn = b / 255;
+      const max = Math.max(rn, gn, bn);
+      const min = Math.min(rn, gn, bn);
+      const d = max - min;
+      let h = 0;
+      if (d > 1e-6) {
+        if (max === rn) h = 60 * (((gn - bn) / d) % 6);
+        else if (max === gn) h = 60 * ((bn - rn) / d + 2);
+        else h = 60 * ((rn - gn) / d + 4);
+      }
+      if (h < 0) h += 360;
+      const s = max > 1e-6 ? d / max : 0;
+      return { h, s, v: max };
+    }
+
+    function rgbToHsl(r, g, b) {
+      const rn = r / 255, gn = g / 255, bn = b / 255;
+      const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+      const l = (max + min) / 2;
+      const d = max - min;
+      let h = 0, s = 0;
+      if (d > 1e-6) {
+        s = d / (1 - Math.abs(2 * l - 1));
+        if (max === rn) h = 60 * (((gn - bn) / d) % 6);
+        else if (max === gn) h = 60 * ((bn - rn) / d + 2);
+        else h = 60 * ((rn - gn) / d + 4);
+      }
+      if (h < 0) h += 360;
+      return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+    }
+
+    function hslToRgb(h, s, l) {
+      h = ((h % 360) + 360) % 360;
+      s = Math.max(0, Math.min(100, s)) / 100;
+      l = Math.max(0, Math.min(100, l)) / 100;
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = l - c / 2;
+      let r1 = 0, g1 = 0, b1 = 0;
+      if (h < 60) [r1, g1, b1] = [c, x, 0];
+      else if (h < 120) [r1, g1, b1] = [x, c, 0];
+      else if (h < 180) [r1, g1, b1] = [0, c, x];
+      else if (h < 240) [r1, g1, b1] = [0, x, c];
+      else if (h < 300) [r1, g1, b1] = [x, 0, c];
+      else [r1, g1, b1] = [c, 0, x];
+      return { r: Math.round((r1 + m) * 255), g: Math.round((g1 + m) * 255), b: Math.round((b1 + m) * 255) };
+    }
+
     function rgbToHex(r, g, b) {
       return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
     }
 
     function hexToRgb(hex) {
-      const clean = (hex || '#0f172a').replace('#', '');
+      const clean = (hex || '#0f172a').replace('#', '').trim();
       const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0');
       const num = parseInt(full, 16);
+      if (!Number.isFinite(num)) return { r: 15, g: 23, b: 42 };
       return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
     }
 
@@ -8490,7 +9578,10 @@
     }
 
     function cmykToRgb(c, m, y, k) {
-      const cn = c / 100, mn = m / 100, yn = y / 100, kn = k / 100;
+      const cn = Math.max(0, Math.min(100, c)) / 100;
+      const mn = Math.max(0, Math.min(100, m)) / 100;
+      const yn = Math.max(0, Math.min(100, y)) / 100;
+      const kn = Math.max(0, Math.min(100, k)) / 100;
       return {
         r: Math.round(255 * (1 - cn) * (1 - kn)),
         g: Math.round(255 * (1 - mn) * (1 - kn)),
@@ -8498,10 +9589,128 @@
       };
     }
 
-    function applyPickedColor(hex) {
+    function drawSvBox() {
+      if (!cpSvCtx) return;
+      const w = cpSvCanvas.width;
+      const h = cpSvCanvas.height;
+      const [hr, hg, hb] = hsvToRgb(cpHsv.h, 1, 1);
+
+      cpSvCtx.fillStyle = `rgb(${hr}, ${hg}, ${hb})`;
+      cpSvCtx.fillRect(0, 0, w, h);
+
+      if (typeof cpSvCtx.createLinearGradient === 'function') {
+        const gWhite = cpSvCtx.createLinearGradient(0, 0, w, 0);
+        gWhite.addColorStop(0, 'rgba(255,255,255,1)');
+        gWhite.addColorStop(1, 'rgba(255,255,255,0)');
+        cpSvCtx.fillStyle = gWhite;
+        cpSvCtx.fillRect(0, 0, w, h);
+
+        const gBlack = cpSvCtx.createLinearGradient(0, 0, 0, h);
+        gBlack.addColorStop(0, 'rgba(0,0,0,0)');
+        gBlack.addColorStop(1, 'rgba(0,0,0,1)');
+        cpSvCtx.fillStyle = gBlack;
+        cpSvCtx.fillRect(0, 0, w, h);
+      }
+    }
+
+    function updatePickerVisuals() {
+      drawSvBox();
+      if (cpSvThumb) {
+        cpSvThumb.style.left = `${(cpHsv.s * 100).toFixed(2)}%`;
+        cpSvThumb.style.top = `${((1 - cpHsv.v) * 100).toFixed(2)}%`;
+        cpSvThumb.style.background = currentColorHex;
+      }
+      if (cpHueThumb) {
+        cpHueThumb.style.left = `${((cpHsv.h / 360) * 100).toFixed(2)}%`;
+        const [hr, hg, hb] = hsvToRgb(cpHsv.h, 1, 1);
+        cpHueThumb.style.background = `rgb(${hr},${hg},${hb})`;
+      }
+      if (cpPreviewNew) cpPreviewNew.style.background = currentColorHex;
+      if (cpHexBadge) cpHexBadge.textContent = currentColorHex.toUpperCase();
+    }
+
+    function recordRecentColor(hex) {
+      const norm = hex.toLowerCase();
+      cpRecentColors = [norm, ...cpRecentColors.filter(c => c !== norm)].slice(0, 8);
+      renderRecentColors();
+    }
+
+    function renderRecentColors() {
+      const wrap = document.getElementById('cp-recent-wrap');
+      const list = document.getElementById('cp-recent-list');
+      if (!wrap || !list) return;
+      if (cpRecentColors.length === 0) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      list.innerHTML = cpRecentColors.map(hex =>
+        `<button data-rswatch="${hex}" class="cp-rswatch w-4 h-4 rounded border border-slate-300 hover:scale-110 transition-transform" style="background:${hex}" title="${hex.toUpperCase()}"></button>`
+      ).join('');
+      list.querySelectorAll('.cp-rswatch').forEach(btn => {
+        btn.onclick = () => applyPickedColor(btn.dataset.rswatch, { updateHsv: true, rebuildInputs: true });
+      });
+    }
+
+    function syncInputValuesInPlace() {
+      const { r, g, b } = hexToRgb(currentColorHex);
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = String(val);
+      };
+      if (currentColorMode === 'hex') {
+        setVal('cp-hex-inp', currentColorHex.toUpperCase());
+        const shades = document.getElementById('cp-hue-shades');
+        if (shades) {
+          const steps = [0.22, 0.42, 0.65, 0.85, 0.98];
+          const satSteps = [0.85, 0.85, 0.80, 0.60, 0.25];
+          shades.querySelectorAll('.cp-shade-btn').forEach((btn, i) => {
+            const [sr, sg, sb] = hsvToRgb(cpHsv.h, satSteps[i], steps[i]);
+            const shHex = rgbToHex(sr, sg, sb);
+            btn.dataset.shade = shHex;
+            btn.style.background = shHex;
+            btn.title = shHex.toUpperCase();
+          });
+        }
+      } else if (currentColorMode === 'rgb') {
+        setVal('cp-r', r); setVal('cp-r-rng', r);
+        setVal('cp-g', g); setVal('cp-g-rng', g);
+        setVal('cp-b', b); setVal('cp-b-rng', b);
+      } else if (currentColorMode === 'hsl') {
+        const hsl = rgbToHsl(r, g, b);
+        setVal('cp-h', hsl.h); setVal('cp-h-rng', hsl.h);
+        setVal('cp-s', hsl.s); setVal('cp-s-rng', hsl.s);
+        setVal('cp-l', hsl.l); setVal('cp-l-rng', hsl.l);
+      } else if (currentColorMode === 'cmyk') {
+        const cmyk = rgbToCmyk(r, g, b);
+        setVal('cp-c', cmyk.c); setVal('cp-c-rng', cmyk.c);
+        setVal('cp-m', cmyk.m); setVal('cp-m-rng', cmyk.m);
+        setVal('cp-y', cmyk.y); setVal('cp-y-rng', cmyk.y);
+        setVal('cp-k', cmyk.k); setVal('cp-k-rng', cmyk.k);
+      }
+    }
+
+    function applyPickedColor(hex, opts = {}) {
+      const { updateHsv = true, rebuildInputs = false } = opts;
+      if (!cpHistoryPushed) {
+        pushHistory();
+        cpHistoryPushed = true;
+      }
       currentColorHex = hex;
+      if (updateHsv) {
+        const { r, g, b } = hexToRgb(hex);
+        const hsv = rgbToHsv(r, g, b);
+        // Preserve current hue when picking pure white/black/gray
+        cpHsv = {
+          h: hsv.s > 0.01 ? hsv.h : cpHsv.h,
+          s: hsv.s,
+          v: hsv.v
+        };
+      }
+      updatePickerVisuals();
+      if (rebuildInputs) renderColorInputs();
+      else syncInputValuesInPlace();
       if (activeColorCallback) activeColorCallback(hex);
-      renderColorInputs();
     }
 
     function renderColorInputs() {
@@ -8515,81 +9724,189 @@
       });
 
       const { r, g, b } = hexToRgb(currentColorHex);
+      const makeChannelRow = (label, idPrefix, min, max, val, accentHex) => `
+        <div class="flex items-center gap-1.5">
+          <span class="w-4 text-[10.5px] font-bold text-slate-500">${label}</span>
+          <input id="${idPrefix}-rng" type="range" min="${min}" max="${max}" value="${val}" class="flex-1 h-1.5 cursor-pointer" style="accent-color:${accentHex};" />
+          <input id="${idPrefix}" type="number" min="${min}" max="${max}" value="${val}" class="w-12 px-1.5 py-0.5 border border-slate-200 rounded-md font-mono text-[11px] text-right bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500" />
+        </div>`;
+
       if (currentColorMode === 'hex') {
+        const steps = [0.22, 0.42, 0.65, 0.85, 0.98];
+        const satSteps = [0.85, 0.85, 0.80, 0.60, 0.25];
+        const shadeBtns = steps.map((v, i) => {
+          const [sr, sg, sb] = hsvToRgb(cpHsv.h, satSteps[i], v);
+          const shHex = rgbToHex(sr, sg, sb);
+          return `<button data-shade="${shHex}" class="cp-shade-btn flex-1 h-5 rounded-md border border-slate-200 hover:scale-105 transition-transform" style="background:${shHex}" title="${shHex.toUpperCase()}"></button>`;
+        }).join('');
         container.innerHTML = `
-          <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded border border-slate-300 shrink-0" style="background:${currentColorHex}"></span>
-            <input id="cp-hex-inp" type="text" value="${currentColorHex}" class="flex-1 px-2 py-1 border border-slate-200 rounded font-mono" />
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10.5px] font-bold text-slate-500">HEX</span>
+            <input id="cp-hex-inp" type="text" value="${currentColorHex.toUpperCase()}" maxlength="7" class="flex-1 px-2 py-1 border border-slate-200 rounded-lg font-mono text-xs font-semibold uppercase bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="space-y-1">
+            <div class="text-[10px] font-semibold text-slate-400">Nuancer af valgt kulør</div>
+            <div id="cp-hue-shades" class="flex gap-1">${shadeBtns}</div>
           </div>`;
-        document.getElementById('cp-hex-inp').onchange = e => {
-          const val = e.target.value.trim();
-          if (/^#[0-9a-fA-F]{6}$/.test(val)) applyPickedColor(val);
+        const hexInp = document.getElementById('cp-hex-inp');
+        hexInp.oninput = e => {
+          let raw = e.target.value.trim();
+          if (!raw.startsWith('#')) raw = '#' + raw;
+          if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
+            applyPickedColor(raw.toLowerCase(), { updateHsv: true, rebuildInputs: false });
+          } else if (/^#[0-9a-fA-F]{3}$/.test(raw)) {
+            const exp = '#' + raw.slice(1).split('').map(c => c + c).join('');
+            applyPickedColor(exp.toLowerCase(), { updateHsv: true, rebuildInputs: false });
+          }
         };
+        container.querySelectorAll('.cp-shade-btn').forEach(btn => {
+          btn.onclick = () => applyPickedColor(btn.dataset.shade, { updateHsv: true, rebuildInputs: false });
+        });
       } else if (currentColorMode === 'rgb') {
-        container.innerHTML = `
-          <div class="grid grid-cols-3 gap-1">
-            <div><label class="text-[10px] text-slate-500">R</label><input id="cp-r" type="number" min="0" max="255" value="${r}" class="w-full px-1.5 py-1 border border-slate-200 rounded font-mono" /></div>
-            <div><label class="text-[10px] text-slate-500">G</label><input id="cp-g" type="number" min="0" max="255" value="${g}" class="w-full px-1.5 py-1 border border-slate-200 rounded font-mono" /></div>
-            <div><label class="text-[10px] text-slate-500">B</label><input id="cp-b" type="number" min="0" max="255" value="${b}" class="w-full px-1.5 py-1 border border-slate-200 rounded font-mono" /></div>
-          </div>`;
+        container.innerHTML = [
+          makeChannelRow('R', 'cp-r', 0, 255, r, '#ef4444'),
+          makeChannelRow('G', 'cp-g', 0, 255, g, '#10b981'),
+          makeChannelRow('B', 'cp-b', 0, 255, b, '#3b82f6')
+        ].join('');
+        const updateRgb = () => {
+          const nr = Math.max(0, Math.min(255, parseInt(document.getElementById('cp-r').value, 10) || 0));
+          const ng = Math.max(0, Math.min(255, parseInt(document.getElementById('cp-g').value, 10) || 0));
+          const nb = Math.max(0, Math.min(255, parseInt(document.getElementById('cp-b').value, 10) || 0));
+          applyPickedColor(rgbToHex(nr, ng, nb), { updateHsv: true, rebuildInputs: false });
+        };
         ['cp-r', 'cp-g', 'cp-b'].forEach(id => {
-          document.getElementById(id).oninput = () => {
-            const nr = parseInt(document.getElementById('cp-r').value, 10) || 0;
-            const ng = parseInt(document.getElementById('cp-g').value, 10) || 0;
-            const nb = parseInt(document.getElementById('cp-b').value, 10) || 0;
-            applyPickedColor(rgbToHex(nr, ng, nb));
-          };
+          const numEl = document.getElementById(id);
+          const rngEl = document.getElementById(`${id}-rng`);
+          numEl.oninput = () => { rngEl.value = numEl.value; updateRgb(); };
+          rngEl.oninput = () => { numEl.value = rngEl.value; updateRgb(); };
+        });
+      } else if (currentColorMode === 'hsl') {
+        const hsl = rgbToHsl(r, g, b);
+        container.innerHTML = [
+          makeChannelRow('H°', 'cp-h', 0, 360, hsl.h, '#6366f1'),
+          makeChannelRow('S%', 'cp-s', 0, 100, hsl.s, '#2563eb'),
+          makeChannelRow('L%', 'cp-l', 0, 100, hsl.l, '#475569')
+        ].join('');
+        const updateHsl = () => {
+          const nh = Math.max(0, Math.min(360, parseInt(document.getElementById('cp-h').value, 10) || 0));
+          const ns = Math.max(0, Math.min(100, parseInt(document.getElementById('cp-s').value, 10) || 0));
+          const nl = Math.max(0, Math.min(100, parseInt(document.getElementById('cp-l').value, 10) || 0));
+          const rgb = hslToRgb(nh, ns, nl);
+          cpHsv.h = nh;
+          applyPickedColor(rgbToHex(rgb.r, rgb.g, rgb.b), { updateHsv: true, rebuildInputs: false });
+        };
+        ['cp-h', 'cp-s', 'cp-l'].forEach(id => {
+          const numEl = document.getElementById(id);
+          const rngEl = document.getElementById(`${id}-rng`);
+          numEl.oninput = () => { rngEl.value = numEl.value; updateHsl(); };
+          rngEl.oninput = () => { numEl.value = rngEl.value; updateHsl(); };
         });
       } else {
         const { c, m, y, k } = rgbToCmyk(r, g, b);
-        container.innerHTML = `
-          <div class="grid grid-cols-4 gap-1">
-            <div><label class="text-[10px] text-slate-500">C%</label><input id="cp-c" type="number" min="0" max="100" value="${c}" class="w-full px-1 py-1 border border-slate-200 rounded font-mono" /></div>
-            <div><label class="text-[10px] text-slate-500">M%</label><input id="cp-m" type="number" min="0" max="100" value="${m}" class="w-full px-1 py-1 border border-slate-200 rounded font-mono" /></div>
-            <div><label class="text-[10px] text-slate-500">Y%</label><input id="cp-y" type="number" min="0" max="100" value="${y}" class="w-full px-1 py-1 border border-slate-200 rounded font-mono" /></div>
-            <div><label class="text-[10px] text-slate-500">K%</label><input id="cp-k" type="number" min="0" max="100" value="${k}" class="w-full px-1 py-1 border border-slate-200 rounded font-mono" /></div>
-          </div>`;
+        container.innerHTML = [
+          makeChannelRow('C%', 'cp-c', 0, 100, c, '#06b6d4'),
+          makeChannelRow('M%', 'cp-m', 0, 100, m, '#ec4899'),
+          makeChannelRow('Y%', 'cp-y', 0, 100, y, '#eab308'),
+          makeChannelRow('K%', 'cp-k', 0, 100, k, '#0f172a')
+        ].join('');
+        const updateCmyk = () => {
+          const nc = Math.max(0, Math.min(100, parseInt(document.getElementById('cp-c').value, 10) || 0));
+          const nm = Math.max(0, Math.min(100, parseInt(document.getElementById('cp-m').value, 10) || 0));
+          const ny = Math.max(0, Math.min(100, parseInt(document.getElementById('cp-y').value, 10) || 0));
+          const nk = Math.max(0, Math.min(100, parseInt(document.getElementById('cp-k').value, 10) || 0));
+          const rgb = cmykToRgb(nc, nm, ny, nk);
+          applyPickedColor(rgbToHex(rgb.r, rgb.g, rgb.b), { updateHsv: true, rebuildInputs: false });
+        };
         ['cp-c', 'cp-m', 'cp-y', 'cp-k'].forEach(id => {
-          document.getElementById(id).oninput = () => {
-            const nc = parseInt(document.getElementById('cp-c').value, 10) || 0;
-            const nm = parseInt(document.getElementById('cp-m').value, 10) || 0;
-            const ny = parseInt(document.getElementById('cp-y').value, 10) || 0;
-            const nk = parseInt(document.getElementById('cp-k').value, 10) || 0;
-            const rgb = cmykToRgb(nc, nm, ny, nk);
-            applyPickedColor(rgbToHex(rgb.r, rgb.g, rgb.b));
-          };
+          const numEl = document.getElementById(id);
+          const rngEl = document.getElementById(`${id}-rng`);
+          numEl.oninput = () => { rngEl.value = numEl.value; updateCmyk(); };
+          rngEl.oninput = () => { numEl.value = rngEl.value; updateCmyk(); };
         });
       }
     }
 
-    function pickFromWheelEvent(e) {
-      const rect = wheelCanvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const r = wheelCanvas.width / 2;
-      const dx = x - r;
-      const dy = y - r;
-      const dist = Math.min(r, Math.hypot(dx, dy));
-      const hue = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
-      const sat = dist / r;
-      const [rr, gg, bb] = hsvToRgb(hue, sat, 0.95);
-      applyPickedColor(rgbToHex(rr, gg, bb));
+    function pickSvFromEvent(e) {
+      const rect = cpSvWrap.getBoundingClientRect();
+      const s = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+      const v = Math.max(0, Math.min(1, 1 - (e.clientY - rect.top) / Math.max(1, rect.height)));
+      cpHsv.s = s;
+      cpHsv.v = v;
+      const [rr, gg, bb] = hsvToRgb(cpHsv.h, cpHsv.s, cpHsv.v);
+      applyPickedColor(rgbToHex(rr, gg, bb), { updateHsv: false, rebuildInputs: false });
     }
 
-    wheelCanvas.addEventListener('mousedown', e => {
+    function pickHueFromEvent(e) {
+      const rect = cpHueWrap.getBoundingClientRect();
+      const t = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+      cpHsv.h = t * 360;
+      const [rr, gg, bb] = hsvToRgb(cpHsv.h, cpHsv.s, cpHsv.v);
+      applyPickedColor(rgbToHex(rr, gg, bb), { updateHsv: false, rebuildInputs: false });
+    }
+
+    function closeColorPopover() {
+      if (!colorPopover.classList.contains('hidden')) {
+        if (currentColorHex && currentColorHex.toLowerCase() !== originalColorHex.toLowerCase()) {
+          recordRecentColor(currentColorHex);
+        }
+        colorPopover.classList.add('hidden');
+      }
+      cpDragMode = null;
+    }
+
+    cpSvWrap.addEventListener('mousedown', e => {
       e.stopPropagation();
-      wheelDragging = true;
-      pickFromWheelEvent(e);
+      e.preventDefault();
+      cpDragMode = 'sv';
+      pickSvFromEvent(e);
+    });
+    cpHueWrap.addEventListener('mousedown', e => {
+      e.stopPropagation();
+      e.preventDefault();
+      cpDragMode = 'hue';
+      pickHueFromEvent(e);
     });
     window.addEventListener('mousemove', e => {
-      if (wheelDragging) pickFromWheelEvent(e);
+      if (cpDragMode === 'sv') pickSvFromEvent(e);
+      else if (cpDragMode === 'hue') pickHueFromEvent(e);
     });
-    window.addEventListener('mouseup', () => { wheelDragging = false; });
+    window.addEventListener('mouseup', () => { cpDragMode = null; });
+
+    // Close popover when clicking outside or pressing Escape
+    window.addEventListener('mousedown', e => {
+      if (!colorPopover.classList.contains('hidden') && !colorPopover.contains(e.target)) {
+        closeColorPopover();
+      }
+    });
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !colorPopover.classList.contains('hidden')) {
+        closeColorPopover();
+      }
+    });
 
     colorPopover.addEventListener('mousedown', e => e.stopPropagation());
-    document.getElementById('close-color-popover').onclick = () => colorPopover.classList.add('hidden');
+    document.getElementById('close-color-popover').onclick = () => closeColorPopover();
+    cpPreviewOld.onclick = () => applyPickedColor(originalColorHex, { updateHsv: true, rebuildInputs: false });
+    document.getElementById('cp-copy-btn').onclick = () => {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(currentColorHex.toUpperCase()).catch(() => {});
+      }
+      showToast(`Kopierede ${currentColorHex.toUpperCase()}`);
+    };
+    if (cpEyedropperBtn) {
+      cpEyedropperBtn.onclick = async () => {
+        if (!('EyeDropper' in window)) return;
+        try {
+          const res = await new window.EyeDropper().open();
+          if (res && res.sRGBHex) applyPickedColor(res.sRGBHex.toLowerCase(), { updateHsv: true, rebuildInputs: false });
+        } catch (err) {}
+      };
+    }
     document.querySelectorAll('.swatch-btn').forEach(btn => {
-      btn.onclick = () => applyPickedColor(btn.dataset.swatch);
+      btn.onclick = () => {
+        applyPickedColor(btn.dataset.swatch, { updateHsv: true, rebuildInputs: false });
+        recordRecentColor(btn.dataset.swatch);
+      };
     });
     document.querySelectorAll('.cmode-btn').forEach(btn => {
       btn.onclick = () => { currentColorMode = btn.dataset.colormode; renderColorInputs(); };
@@ -8597,13 +9914,25 @@
 
     function openColorWheel(anchorEl, initialHex, onChange) {
       activeColorCallback = onChange;
-      currentColorHex = initialHex || '#0f172a';
+      currentColorHex = (initialHex || '#0f172a').toLowerCase();
+      originalColorHex = currentColorHex;
+      cpHistoryPushed = false;
+      const { r, g, b } = hexToRgb(currentColorHex);
+      cpHsv = rgbToHsv(r, g, b);
+      if (cpPreviewOld) cpPreviewOld.style.background = originalColorHex;
+      updatePickerVisuals();
       renderColorInputs();
+      renderRecentColors();
+
       const rect = anchorEl.getBoundingClientRect();
       colorPopover.classList.remove('hidden');
       const popRect = colorPopover.getBoundingClientRect();
-      const left = Math.max(12, Math.min(window.innerWidth - popRect.width - 12, rect.left - popRect.width + rect.width));
-      const top = Math.max(12, Math.min(window.innerHeight - popRect.height - 12, rect.bottom + 6));
+      // Prefer placing cleanly to the left of the sidebar button so it never covers the clicked swatch
+      let left = rect.left - popRect.width - 10;
+      if (left < 12) left = Math.max(12, Math.min(window.innerWidth - popRect.width - 12, rect.right - popRect.width));
+      let top = rect.top - 20;
+      if (top + popRect.height > window.innerHeight - 12) top = window.innerHeight - popRect.height - 12;
+      top = Math.max(12, top);
       colorPopover.style.left = `${left}px`;
       colorPopover.style.top = `${top}px`;
     }
@@ -8956,7 +10285,15 @@
           <div><label class="block font-semibold text-slate-600 mb-1">Flange tf (mm)</label><input id="cs-tf" type="number" value="10" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg font-mono" /></div>
           <div><label class="block font-semibold text-slate-600 mb-1">Krop tw (mm)</label><input id="cs-tw" type="number" value="6" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg font-mono" /></div>
         </div>
-        <div id="cs-calc-box" class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[11px] text-slate-700"></div>
+        <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-200/80 space-y-2">
+          <div class="font-bold text-blue-900 text-[11px]">Valgfri snitkræfter til spændingsdiagram σ(x) &amp; τ(x) (x = 0 i bunden)</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block font-semibold text-slate-600 mb-1">Moment M (kNm)</label><input id="cs-m" type="number" step="any" value="0" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white font-mono" /></div>
+            <div><label class="block font-semibold text-slate-600 mb-1">Normalkraft N (kN)</label><input id="cs-n" type="number" step="any" value="0" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white font-mono" /></div>
+            <div><label class="block font-semibold text-slate-600 mb-1">Forskydning V (kN)</label><input id="cs-v" type="number" step="any" value="0" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white font-mono" /></div>
+          </div>
+        </div>
+        <div id="cs-calc-box" class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[11px] text-slate-700 space-y-1"></div>
         <div class="flex justify-end pt-1">
           <button id="cs-insert-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">Indsæt tværsnit på lærred</button>
         </div>`);
@@ -8967,34 +10304,24 @@
         const h = Math.max(1, parseFloat(document.getElementById('cs-h').value) || 240);
         const tf = Math.max(1, parseFloat(document.getElementById('cs-tf').value) || 10);
         const tw = Math.max(1, parseFloat(document.getElementById('cs-tw').value) || 6);
+        const momentM = parseFloat(document.getElementById('cs-m').value) || 0;
+        const normalN = parseFloat(document.getElementById('cs-n').value) || 0;
+        const shearV = parseFloat(document.getElementById('cs-v').value) || 0;
 
-        let A = b * h;
-        let Iy = (b * Math.pow(h, 3)) / 12;
-        if (pt === 'ipe') {
-          const hw = Math.max(0, h - 2 * tf);
-          A = 2 * b * tf + hw * tw;
-          Iy = (b * Math.pow(h, 3) - (b - tw) * Math.pow(hw, 3)) / 12;
-        } else if (pt === 'rhs') {
-          const bi = Math.max(0, b - 2 * tw);
-          const hi = Math.max(0, h - 2 * tw);
-          A = b * h - bi * hi;
-          Iy = (b * Math.pow(h, 3) - bi * Math.pow(hi, 3)) / 12;
-        } else if (pt === 'pipe') {
-          const dOut = h;
-          const dIn = Math.max(0, dOut - 2 * tw);
-          A = (Math.PI / 4) * (dOut * dOut - dIn * dIn);
-          Iy = (Math.PI / 64) * (Math.pow(dOut, 4) - Math.pow(dIn, 4));
+        const c = computeCrossSectionProps({ profileType: pt, b, h, tf, tw, momentM, normalN, shearV });
+        const box = document.getElementById('cs-calc-box');
+        let html = `<div>${c.propsLine}</div>`;
+        if (Math.abs(momentM) > 1e-4 || Math.abs(normalN) > 1e-4 || Math.abs(shearV) > 1e-4) {
+          html += `<div class="text-blue-800">σ_bund (x=0) = ${c.sigmaBot >= 0 ? '+' : '−'}${formatNumberDa(Math.abs(c.sigmaBot), 2)} MPa | σ_top (x=h) = ${c.sigmaTop >= 0 ? '+' : '−'}${formatNumberDa(Math.abs(c.sigmaTop), 2)} MPa | τ_maks = ${formatNumberDa(c.tauMax, 2)} MPa</div>`;
         }
-        const Wel = Iy / (h * 0.5);
-        const line = `A = ${formatNumberDa(A / 100, 1)} cm² | I_y = ${formatNumberDa(Iy / 10000, 0)} cm⁴ | W_el = ${formatNumberDa(Wel / 1000, 1)} cm³`;
-        document.getElementById('cs-calc-box').textContent = line;
-        return { pt, b, h, tf, tw, line };
+        box.innerHTML = html;
+        return { pt, b, h, tf, tw, momentM, normalN, shearV, line: c.propsLine };
       };
 
-      ['cs-ptype', 'cs-b', 'cs-h', 'cs-tf', 'cs-tw'].forEach(id => {
+      ['cs-ptype', 'cs-b', 'cs-h', 'cs-tf', 'cs-tw', 'cs-m', 'cs-n', 'cs-v'].forEach(id => {
         document.getElementById(id).oninput = calcProps;
       });
-      const initial = calcProps();
+      calcProps();
 
       document.getElementById('cs-insert-btn').onclick = () => {
         const res = calcProps();
@@ -9010,13 +10337,16 @@
           layerId: state.activeLayerId || null,
           locked: false,
           crossSection: {
-            title: res.pt === 'ipe' ? `IPE ${res.h}` : (res.pt === 'rect' ? `Rektangel ${res.b}×${res.h}` : `Tværsnit ${res.b}×${res.h}`),
+            title: res.pt === 'ipe' ? `IPE ${res.h}` : (res.pt === 't' ? `T-profil ${res.b}×${res.h}` : (res.pt === 'rect' ? `Rektangel ${res.b}×${res.h}` : `Tværsnit ${res.b}×${res.h}`)),
             profileType: res.pt,
             material: mat,
             b: res.b,
             h: res.h,
             tf: res.tf,
             tw: res.tw,
+            momentM: res.momentM,
+            normalN: res.normalN,
+            shearV: res.shearV,
             propsLine: res.line
           }
         };
@@ -9324,10 +10654,111 @@
       };
     }
 
+    function appendEngineeringTitleBlock(clone, outX, outY, outW, outH, tbH, es) {
+      const g = createSvgElement('g', { id: 'export-title-block' });
+      const pad = 6;
+      const fx = outX + pad;
+      const fy = outY + pad;
+      const fw = outW - pad * 2;
+      const fh = outH - pad * 2;
+      const tbY = fy + fh - tbH;
+
+      // Crisp outer drawing border & title-block divider
+      g.appendChild(createSvgElement('rect', {
+        x: fx, y: fy, width: fw, height: fh,
+        fill: 'none', stroke: '#0f172a', 'stroke-width': 1.6
+      }));
+      g.appendChild(createSvgElement('rect', {
+        x: fx, y: tbY, width: fw, height: tbH,
+        fill: '#f8fafc', stroke: '#0f172a', 'stroke-width': 1.3
+      }));
+
+      // Column dividers: Left (Title/Project/Sign), Center (Scale bar), Right (Meta)
+      const colRightW = 128;
+      const colScaleW = 148;
+      const colScaleX = fx + fw - colRightW - colScaleW;
+      const colRightX = fx + fw - colRightW;
+
+      g.appendChild(createSvgElement('line', {
+        x1: colScaleX, y1: tbY, x2: colScaleX, y2: tbY + tbH,
+        stroke: '#0f172a', 'stroke-width': 1.1
+      }));
+      g.appendChild(createSvgElement('line', {
+        x1: colRightX, y1: tbY, x2: colRightX, y2: tbY + tbH,
+        stroke: '#0f172a', 'stroke-width': 1.1
+      }));
+
+      // Left cell: Title, Project & optional sign convention legend
+      g.appendChild(createRichSvgText(es.frameTitle || 'Statisk model', {
+        x: fx + 10, y: tbY + 19, fill: '#0f172a', 'font-size': 13, 'font-weight': '700'
+      }));
+      if (es.frameProject) {
+        g.appendChild(createRichSvgText(es.frameProject, {
+          x: fx + 10, y: tbY + 35, fill: '#334155', 'font-size': 10.5, 'font-weight': '600'
+        }));
+      }
+      if (es.frameShowSignNote !== false) {
+        g.appendChild(createRichSvgText('Fortegn: + = træk  |  x = 0 i bund  |  +M mod uret', {
+          x: fx + 10, y: tbY + 51, fill: '#64748b', 'font-size': 9.2, 'font-weight': '500'
+        }));
+      }
+
+      // Middle cell: Calibrated metric scale bar + scale text
+      const ppm = getPxPerMeter();
+      const targetBarPx = 96;
+      const candidates = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
+      let barMeters = 1;
+      for (const c of candidates) {
+        if (c * ppm <= targetBarPx * 1.15) barMeters = c;
+      }
+      const barPx = Math.max(36, Math.min(116, barMeters * ppm));
+      const bx0 = colScaleX + (colScaleW - barPx) * 0.5;
+      const by0 = tbY + 26;
+      const barH = 6;
+      const segs = 4;
+      const segW = barPx / segs;
+
+      g.appendChild(createRichSvgText(`Målestok ${es.frameScaleLabel || '1:50'}`, {
+        x: colScaleX + colScaleW * 0.5, y: tbY + 16, fill: '#0f172a', 'font-size': 10, 'font-weight': '700', 'text-anchor': 'middle'
+      }));
+      for (let i = 0; i < segs; i++) {
+        g.appendChild(createSvgElement('rect', {
+          x: bx0 + i * segW, y: by0, width: segW, height: barH,
+          fill: i % 2 === 0 ? '#0f172a' : '#ffffff',
+          stroke: '#0f172a', 'stroke-width': 0.9
+        }));
+      }
+      g.appendChild(createRichSvgText('0', {
+        x: bx0, y: by0 + 18, fill: '#475569', 'font-size': 8.5, 'font-weight': '600', 'text-anchor': 'middle'
+      }));
+      g.appendChild(createRichSvgText(`${formatNumberDa(barMeters * 0.5, 2)}`, {
+        x: bx0 + barPx * 0.5, y: by0 + 18, fill: '#475569', 'font-size': 8.5, 'font-weight': '600', 'text-anchor': 'middle'
+      }));
+      g.appendChild(createRichSvgText(`${formatNumberDa(barMeters, 2)} m`, {
+        x: bx0 + barPx, y: by0 + 18, fill: '#0f172a', 'font-size': 8.5, 'font-weight': '700', 'text-anchor': 'middle'
+      }));
+
+      // Right cell: Author, Date & StatikTegner stamp
+      const dateStr = new Date().toLocaleDateString('da-DK');
+      g.appendChild(createRichSvgText(`Dato: ${dateStr}`, {
+        x: colRightX + 8, y: tbY + 18, fill: '#334155', 'font-size': 9.5, 'font-weight': '600'
+      }));
+      g.appendChild(createRichSvgText(es.frameAuthor ? `Udført: ${es.frameAuthor}` : 'Enhed: ' + (state.unit === 'mm' ? 'mm' : (state.unit === 'sym' ? 'Symbolsk' : 'm')), {
+        x: colRightX + 8, y: tbY + 34, fill: '#334155', 'font-size': 9.5, 'font-weight': '500'
+      }));
+      g.appendChild(createRichSvgText('StatikTegner', {
+        x: colRightX + 8, y: tbY + 51, fill: '#64748b', 'font-size': 9, 'font-weight': '700'
+      }));
+
+      clone.appendChild(g);
+    }
+
     function generateCleanExportSvgString(regionMode = 'all', options = {}) {
       const bounds = getCleanExportBounds(regionMode);
       const { vx, vy, vw, vh, clipped } = bounds;
+      const includeFrame = Boolean(options.includeFrame);
       const clone = svgEl.cloneNode(true);
+      clone.querySelectorAll('.ui-only-helper').forEach(el => el.remove());
       const gridBg = clone.querySelector('#grid-bg');
       if (gridBg) gridBg.remove();
       const inter = clone.querySelector('#layer-interaction');
@@ -9353,26 +10784,42 @@
         clone.appendChild(clipWrapper);
       }
 
-      if (options.whiteBg) {
-        const bgRect = createSvgElement('rect', { x: vx, y: vy, width: vw, height: vh, fill: '#ffffff' });
+      let outX = vx, outY = vy, outW = vw, outH = vh;
+      const tbH = 60;
+      if (includeFrame) {
+        const margin = 18;
+        outW = Math.max(vw + margin * 2, 520);
+        const extraSide = (outW - vw) * 0.5;
+        outX = Math.floor(vx - extraSide);
+        outY = Math.floor(vy - margin);
+        outH = Math.ceil(vh + margin * 2 + tbH);
+      }
+
+      if (options.whiteBg || includeFrame) {
+        const bgRect = createSvgElement('rect', { x: outX, y: outY, width: outW, height: outH, fill: '#ffffff' });
         const defs = clone.querySelector('defs');
         if (defs && defs.nextSibling) clone.insertBefore(bgRect, defs.nextSibling);
         else clone.insertBefore(bgRect, clone.firstChild);
       }
 
-      clone.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
-      clone.setAttribute('width', vw);
-      clone.setAttribute('height', vh);
+      if (includeFrame) {
+        appendEngineeringTitleBlock(clone, outX, outY, outW, outH, tbH, state.exportSettings);
+      }
+
+      const finalBounds = { vx: outX, vy: outY, vw: outW, vh: outH, clipped };
+      clone.setAttribute('viewBox', `${outX} ${outY} ${outW} ${outH}`);
+      clone.setAttribute('width', outW);
+      clone.setAttribute('height', outH);
       clone.setAttribute('overflow', 'hidden');
       clone.style.background = '#ffffff';
 
       const serializer = new XMLSerializer();
-      return { svgStr: serializer.serializeToString(clone), width: vw, height: vh, viewBox: bounds, clone };
+      return { svgStr: serializer.serializeToString(clone), width: outW, height: outH, viewBox: finalBounds, clone };
     }
 
     function exportSvg(regionMode = null, options = {}) {
       const mode = regionMode || (state.exportRegion ? 'region' : 'all');
-      const { svgStr } = generateCleanExportSvgString(mode, options);
+      const { svgStr } = generateCleanExportSvgString(mode, { includeFrame: state.exportSettings.includeFrame, ...options });
       const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -9386,7 +10833,7 @@
 
     function exportPng(regionMode = null, scale = 3) {
       const mode = regionMode || (state.exportRegion ? 'region' : 'all');
-      const { svgStr, width, height } = generateCleanExportSvgString(mode, { whiteBg: true });
+      const { svgStr, width, height } = generateCleanExportSvgString(mode, { whiteBg: true, includeFrame: state.exportSettings.includeFrame });
       const maxDim = 8192;
       const effScale = Math.min(scale, maxDim / Math.max(1, width), maxDim / Math.max(1, height));
       const img = new Image();
@@ -9983,7 +11430,7 @@
 
     function exportPdf(regionMode = null) {
       const mode = regionMode || (state.exportRegion ? 'region' : 'all');
-      const { clone, viewBox } = generateCleanExportSvgString(mode, { whiteBg: true });
+      const { clone, viewBox } = generateCleanExportSvgString(mode, { whiteBg: true, includeFrame: state.exportSettings.includeFrame });
       const pdfBytes = buildPdfFromSvgClone(clone, viewBox);
       const blob = new Blob([pdfBytes], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
@@ -10073,6 +11520,41 @@
             </label>
           </div>
 
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <label class="flex items-center gap-2 cursor-pointer font-bold text-slate-800">
+              <input id="exp-frame-chk" type="checkbox" ${state.exportSettings.includeFrame ? 'checked' : ''} class="rounded accent-blue-600" />
+              <span>Medtag tegningsramme, titelhoved &amp; målestoksbar</span>
+            </label>
+            <div id="exp-frame-fields" class="${state.exportSettings.includeFrame ? '' : 'hidden'} space-y-2 pt-1">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10.5px] font-semibold text-slate-600 mb-0.5">Tegningstitel</label>
+                  <input id="exp-frame-title" type="text" value="${escapeAttr(state.exportSettings.frameTitle || 'Statisk model')}" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[10.5px] font-semibold text-slate-600 mb-0.5">Projekt / Fag</label>
+                  <input id="exp-frame-proj" type="text" placeholder="f.eks. Bærende konstruktioner" value="${escapeAttr(state.exportSettings.frameProject || '')}" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10.5px] font-semibold text-slate-600 mb-0.5">Forfatter / Initialer</label>
+                  <input id="exp-frame-author" type="text" placeholder="f.eks. RT" value="${escapeAttr(state.exportSettings.frameAuthor || '')}" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[10.5px] font-semibold text-slate-600 mb-0.5">Målestok-tekst</label>
+                  <select id="exp-frame-scale" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white">
+                    ${['1:20', '1:50', '1:100', '1:200', '1:500', 'Ej i mål'].map(sc => `<option value="${sc}" ${(state.exportSettings.frameScaleLabel || '1:50') === sc ? 'selected' : ''}>${sc}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <label class="flex items-center gap-2 cursor-pointer text-[11px] text-slate-600">
+                <input id="exp-frame-sign" type="checkbox" ${state.exportSettings.frameShowSignNote !== false ? 'checked' : ''} class="rounded accent-blue-600" />
+                <span>Vis fortegnsforklaring (+ = træk | x=0 i bund | +M mod uret)</span>
+              </label>
+            </div>
+          </div>
+
           <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
             <button id="exp-cancel-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50">Annuller</button>
             <button id="exp-run-btn" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm">Download ${fmt.toUpperCase()}</button>
@@ -10097,6 +11579,21 @@
       if (scaleSel) scaleSel.onchange = e => { state.exportSettings.scale = parseInt(e.target.value, 10) || 3; };
       const bgChk = document.getElementById('exp-svg-whitebg');
       if (bgChk) bgChk.onchange = e => { state.exportSettings.whiteBgSvg = e.target.checked; };
+      const frameChk = document.getElementById('exp-frame-chk');
+      if (frameChk) frameChk.onchange = e => {
+        state.exportSettings.includeFrame = e.target.checked;
+        document.getElementById('exp-frame-fields').classList.toggle('hidden', !e.target.checked);
+      };
+      const fTitle = document.getElementById('exp-frame-title');
+      if (fTitle) fTitle.oninput = e => { state.exportSettings.frameTitle = e.target.value; };
+      const fProj = document.getElementById('exp-frame-proj');
+      if (fProj) fProj.oninput = e => { state.exportSettings.frameProject = e.target.value; };
+      const fAuthor = document.getElementById('exp-frame-author');
+      if (fAuthor) fAuthor.oninput = e => { state.exportSettings.frameAuthor = e.target.value; };
+      const fScale = document.getElementById('exp-frame-scale');
+      if (fScale) fScale.onchange = e => { state.exportSettings.frameScaleLabel = e.target.value; };
+      const fSign = document.getElementById('exp-frame-sign');
+      if (fSign) fSign.onchange = e => { state.exportSettings.frameShowSignNote = e.target.checked; };
 
       document.getElementById('exp-draw-region-btn').onclick = () => {
         modalBackdrop.classList.add('hidden');
@@ -10305,12 +11802,7 @@
         const btn = document.getElementById(btnId);
         btn.onclick = () => {
           state.diagrams[propKey] = !state.diagrams[propKey];
-          const active = state.diagrams[propKey];
-          btn.classList.toggle('bg-slate-900', active);
-          btn.classList.toggle('text-white', active);
-          btn.classList.toggle('border-slate-900', active);
-          btn.classList.toggle('bg-white', !active);
-          btn.classList.toggle('text-slate-700', !active);
+          syncUiWithState();
           scheduleRender();
           if (state.activeTab === 'curves') renderCurvesTab();
         };
@@ -10319,6 +11811,7 @@
       bindDiagramToggle('toggle-V', 'showV');
       bindDiagramToggle('toggle-N', 'showN');
       bindDiagramToggle('toggle-R', 'showR');
+      bindDiagramToggle('toggle-truss-colors', 'showTrussColors');
 
       // Snap & Grid
       document.getElementById('chk-snap').onchange = e => { state.snap = e.target.checked; };
@@ -10338,6 +11831,10 @@
       });
       canvasWrapper.addEventListener('mouseleave', () => {
         emptyHintCard.style.opacity = '1';
+        if (hoverProbe) {
+          hoverProbe = null;
+          renderInteraction();
+        }
       });
 
       // Canvas & global mouse/keyboard events
