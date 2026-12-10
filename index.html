@@ -71,7 +71,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.3 • Opdateret 10-12-2026 kl. 14:17</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.3.1 • Opdateret 10-12-2026 kl. 14:31</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -96,8 +96,12 @@
             <span class="text-[10px] font-mono text-indigo-500">Ctrl+V</span>
           </button>
           <div class="border-t border-slate-100 my-1"></div>
+          <button id="btn-save-quick" class="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 flex items-center justify-between gap-2">
+            <span id="menu-save-quick-label" class="font-semibold text-blue-700 truncate">Gem i bibliotek</span>
+            <span class="text-[10px] font-mono text-blue-500 shrink-0">Ctrl+S</span>
+          </button>
           <button id="btn-save-drawing" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex items-center justify-between">
-            <span class="font-medium text-slate-700">Gem i browserens bibliotek</span>
+            <span class="font-medium text-slate-700">Gem som / overskriv i bibliotek...</span>
           </button>
           <button id="btn-open-saved" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex items-center justify-between">
             <span class="font-medium text-slate-700">Åbn fra bibliotek</span>
@@ -124,6 +128,12 @@
         <input id="statik-file-input" type="file" accept=".statik,.json,application/json" class="hidden" />
         <input id="image-file-input" type="file" accept="image/*" class="hidden" />
       </div>
+
+      <!-- Hurtig-gem i browserens bibliotek (Ctrl+S) -->
+      <button id="btn-quick-save" title="Gem i browserens bibliotek (Ctrl+S)" class="px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-200 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span id="quick-save-label" class="max-w-[125px] truncate">Gem</span>
+      </button>
 
       <!-- Builders dropdown -->
       <div class="relative shrink-0">
@@ -635,8 +645,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.3';
-    const APP_BUILD_TIME = '10-12-2026 kl. 14:17';
+    const APP_VERSION = 'v1.3.1';
+    const APP_BUILD_TIME = '10-12-2026 kl. 14:31';
 
     const state = {
       tool: 'select',
@@ -724,6 +734,8 @@
     const BASE_PX_PER_METER = 80;
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const STORAGE_KEY_SAVED = 'statiktegner_saved_drawings_v1';
+    let activeLibraryId = null;
+    let activeLibraryName = '';
 
     let undoStack = [];
     let redoStack = [];
@@ -4006,7 +4018,13 @@
     function renderLoadsAndMoments() {
       layerLoads.innerHTML = '';
 
-      // 1. POINT LOADS
+      // 1. POINT LOADS (Proportional scaling relative to max point load magnitude)
+      let maxPointLoadMag = 0;
+      state.pointLoads.forEach(pl => {
+        maxPointLoadMag = Math.max(maxPointLoadMag, Math.abs(Number(pl.magnitude) || 0));
+      });
+      if (maxPointLoadMag < 1e-5) maxPointLoadMag = 10;
+
       state.pointLoads.forEach(pl => {
         let wx = 0, wy = 0;
         let memberGeo = null;
@@ -4032,7 +4050,10 @@
         const symScale = Number(state.globalSymbolScale) || 1;
         const swBase = Number(pl.strokeWidth) || 2.2;
         const sw = swBase * symScale;
-        const lenPx = (Number(pl.arrowLengthPx) || 54) * symScale;
+        const baseLenPx = (Number(pl.arrowLengthPx) || 54) * symScale;
+        const pMag = Math.abs(Number(pl.magnitude) || 0);
+        const relScale = pMag > 1e-5 ? Math.max(0.22, pMag / maxPointLoadMag) : 1;
+        const lenPx = Math.max(16 * symScale, baseLenPx * relScale);
         const perpOffsetPx = Number(pl.perpOffsetPx) || 0;
 
         const { ux, uy, shiftX, shiftY } = getPointLoadVectors(pl, memberGeo);
@@ -7434,6 +7455,12 @@
     }
 
     function handleKeyDown(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        quickSaveToLibrary();
+        return;
+      }
+
       const tag = (e.target.tagName || '').toLowerCase();
       const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
 
@@ -8500,7 +8527,7 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block font-semibold text-slate-600 mb-1">Pilelængde: <span id="insp-pl-len-val">${pl.arrowLengthPx || 54} px</span></label>
+              <label class="block font-semibold text-slate-600 mb-1">Maks pilelængde: <span id="insp-pl-len-val">${pl.arrowLengthPx || 54} px</span></label>
               <input id="insp-pl-len" type="range" min="24" max="130" value="${pl.arrowLengthPx || 54}" class="w-full accent-blue-600" />
             </div>
             <div>
@@ -10989,6 +11016,7 @@
       if (!key) return;
       pushHistory();
       clearCanvasData();
+      setActiveLibraryDrawing(null, '');
 
       const addNode = (x, y, label, isHinge = false) => {
         const n = { id: uid('node'), x, y, label, labelOffset: { dx: 0, dy: 0 }, isHinge, layerId: null, locked: false };
@@ -11535,44 +11563,155 @@
       reader.readAsText(file, 'utf-8');
     }
 
+    function formatSavedTimestamp() {
+      const now = new Date();
+      const d = now.toLocaleDateString('da-DK');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      return `${d} kl. ${hh}:${mm}`;
+    }
+
+    function setActiveLibraryDrawing(id, name) {
+      activeLibraryId = id || null;
+      activeLibraryName = id ? (name || 'Uden navn') : '';
+      updateActiveLibraryUI();
+    }
+
+    function updateActiveLibraryUI() {
+      const btn = document.getElementById('btn-quick-save');
+      const lbl = document.getElementById('quick-save-label');
+      const menuLbl = document.getElementById('menu-save-quick-label');
+      if (activeLibraryId && activeLibraryName) {
+        if (lbl) lbl.textContent = `Gem · ${activeLibraryName}`;
+        if (btn) {
+          btn.title = `Gem i "${activeLibraryName}" (Ctrl+S)`;
+          btn.classList.remove('bg-slate-50', 'text-slate-700', 'border-slate-200');
+          btn.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+        }
+        if (menuLbl) menuLbl.textContent = `Gem i "${activeLibraryName}"`;
+      } else {
+        if (lbl) lbl.textContent = 'Gem';
+        if (btn) {
+          btn.title = 'Gem i browserens bibliotek (Ctrl+S)';
+          btn.classList.remove('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+          btn.classList.add('bg-slate-50', 'text-slate-700', 'border-slate-200');
+        }
+        if (menuLbl) menuLbl.textContent = 'Gem i bibliotek';
+      }
+    }
+
+    function overwriteLibraryDrawingById(id, newName) {
+      const list = getSavedDrawings();
+      const idx = list.findIndex(x => x.id === id);
+      if (idx === -1) return null;
+      const entry = list[idx];
+      entry.name = (newName !== undefined && newName.trim()) ? newName.trim() : entry.name;
+      entry.date = formatSavedTimestamp();
+      entry.snapshot = cloneStateSnapshot();
+      entry.settings = buildProjectFileObject().settings;
+      list.splice(idx, 1);
+      list.unshift(entry);
+      localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(list));
+      setActiveLibraryDrawing(entry.id, entry.name);
+      updateSavedBadge();
+      return entry;
+    }
+
+    function quickSaveToLibrary() {
+      if (activeLibraryId) {
+        const updated = overwriteLibraryDrawingById(activeLibraryId);
+        if (updated) {
+          showToast(`Gemt i "${updated.name}"`);
+          return;
+        }
+        setActiveLibraryDrawing(null, '');
+      }
+      saveCurrentDrawing();
+    }
+
     function saveCurrentDrawing() {
+      const list = getSavedDrawings();
+      const activeEntry = activeLibraryId ? list.find(x => x.id === activeLibraryId) : null;
+      const defaultName = activeEntry ? activeEntry.name : `Statisk model ${list.length + 1}`;
       openModal('Gem tegning i bibliotek', `
+        ${activeEntry ? `
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 mb-3">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Aktiv tegning</div>
+            <div class="font-bold text-slate-900 truncate">${escapeAttr(activeEntry.name)}</div>
+          </div>
+          <button id="overwrite-active-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shrink-0">Overskriv (Ctrl+S)</button>
+        </div>` : ''}
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Navn på statisk tegning</label>
-          <input id="save-name-inp" type="text" value="Statisk model ${getSavedDrawings().length + 1}" class="w-full px-3 py-2 border border-slate-200 rounded-xl font-semibold" />
+          <label class="block font-semibold text-slate-700 mb-1">Gem som ny tegning</label>
+          <div class="flex gap-2">
+            <input id="save-name-inp" type="text" value="${escapeAttr(defaultName)}" class="flex-1 px-3 py-2 border border-slate-200 rounded-xl font-semibold" />
+            <button id="confirm-save-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shrink-0">Gem som ny</button>
+          </div>
         </div>
-        <div class="flex justify-end gap-2">
-          <button id="confirm-save-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">Gem tegning</button>
-        </div>`);
+        ${list.length > 0 ? `
+        <div class="mt-3 pt-3 border-t border-slate-100">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Eller overskriv en eksisterende tegning</div>
+          <div class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+            ${list.map(item => `
+              <div class="flex items-center justify-between p-2 rounded-lg border ${item.id === activeLibraryId ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-slate-50/70'} gap-2">
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-900 text-xs truncate">${escapeAttr(item.name)}</div>
+                  <div class="text-[10px] text-slate-500">Gemt ${escapeAttr(item.date)}</div>
+                </div>
+                <button data-owid="${item.id}" class="ow-sav-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold text-[11px] shrink-0">Overskriv</button>
+              </div>`).join('')}
+          </div>
+        </div>` : ''}`);
       const inp = document.getElementById('save-name-inp');
       inp.focus();
       inp.select();
+      const owActiveBtn = document.getElementById('overwrite-active-btn');
+      if (owActiveBtn && activeEntry) {
+        owActiveBtn.onclick = () => {
+          const updated = overwriteLibraryDrawingById(activeEntry.id);
+          modalBackdrop.classList.add('hidden');
+          if (updated) showToast(`Gemt i "${updated.name}"`);
+        };
+      }
       document.getElementById('confirm-save-btn').onclick = () => {
-        const list = getSavedDrawings();
-        list.unshift({
+        const curList = getSavedDrawings();
+        const entry = {
           id: uid('sav'),
           name: inp.value.trim() || 'Uden navn',
-          date: new Date().toLocaleDateString('da-DK'),
+          date: formatSavedTimestamp(),
           snapshot: cloneStateSnapshot(),
           settings: buildProjectFileObject().settings
-        });
-        localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(list));
+        };
+        curList.unshift(entry);
+        localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(curList));
+        setActiveLibraryDrawing(entry.id, entry.name);
         updateSavedBadge();
         modalBackdrop.classList.add('hidden');
-        showToast('Tegning gemt');
+        showToast(`Gemt som "${entry.name}"`);
       };
+      modalBody.querySelectorAll('.ow-sav-btn').forEach(btn => {
+        btn.onclick = () => {
+          const updated = overwriteLibraryDrawingById(btn.dataset.owid);
+          modalBackdrop.classList.add('hidden');
+          if (updated) showToast(`Overskrev "${updated.name}" (aktiv for Ctrl+S)`);
+        };
+      });
     }
 
     function openSavedDrawingsModal() {
       const list = getSavedDrawings();
       openModal(`Mine gemte tegninger (${list.length})`, list.length === 0
-        ? `<p class="text-slate-600">Du har ikke gemt nogen tegninger endnu. Klik på <strong>Gem</strong> i topbaren for at gemme din nuværende model, eller brug <strong>.statik</strong> til at gemme som fil.</p>`
+        ? `<p class="text-slate-600">Du har ikke gemt nogen tegninger endnu. Klik på <strong>Gem</strong> i topbaren (eller tryk <strong>Ctrl+S</strong>) for at gemme din nuværende model, eller brug <strong>.statik</strong> til at gemme som fil.</p>`
         : `<div class="space-y-2">
             ${list.map(item => `
-              <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/70 gap-2">
+              <div class="flex items-center justify-between p-3 rounded-xl border ${item.id === activeLibraryId ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/70'} gap-2">
                 <div class="min-w-0">
-                  <div class="font-bold text-slate-900 truncate">${item.name}</div>
-                  <div class="text-[11px] text-slate-500">Gemt ${item.date}</div>
+                  <div class="font-bold text-slate-900 truncate flex items-center gap-1.5">
+                    <span class="truncate">${escapeAttr(item.name)}</span>
+                    ${item.id === activeLibraryId ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-bold shrink-0">Aktiv</span>' : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-500">Gemt ${escapeAttr(item.date)}</div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button data-loadid="${item.id}" class="load-sav-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Åbn</button>
@@ -11587,6 +11726,7 @@
           const found = getSavedDrawings().find(x => x.id === btn.dataset.loadid);
           if (found) {
             loadProjectFromData({ projectName: found.name, settings: found.settings || {}, model: found.snapshot }, found.name);
+            setActiveLibraryDrawing(found.id, found.name);
             modalBackdrop.classList.add('hidden');
           }
         };
@@ -11610,8 +11750,10 @@
       });
       modalBody.querySelectorAll('.del-sav-btn').forEach(btn => {
         btn.onclick = () => {
-          const next = getSavedDrawings().filter(x => x.id !== btn.dataset.delid);
+          const delId = btn.dataset.delid;
+          const next = getSavedDrawings().filter(x => x.id !== delId);
           localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(next));
+          if (activeLibraryId === delId) setActiveLibraryDrawing(null, '');
           updateSavedBadge();
           openSavedDrawingsModal();
         };
@@ -12841,6 +12983,7 @@
       document.getElementById('btn-clear-canvas').onclick = () => {
         pushHistory();
         clearCanvasData();
+        setActiveLibraryDrawing(null, '');
         tplSel.value = '';
         scheduleRender();
         renderRightPanel();
@@ -12866,6 +13009,10 @@
       // Undo / Redo / Save / Saved / .statik files
       document.getElementById('btn-undo').onclick = undo;
       document.getElementById('btn-redo').onclick = redo;
+      const quickSaveBtn = document.getElementById('btn-quick-save');
+      if (quickSaveBtn) quickSaveBtn.onclick = quickSaveToLibrary;
+      const menuQuickSaveBtn = document.getElementById('btn-save-quick');
+      if (menuQuickSaveBtn) menuQuickSaveBtn.onclick = quickSaveToLibrary;
       document.getElementById('btn-save-drawing').onclick = saveCurrentDrawing;
       document.getElementById('btn-open-saved').onclick = openSavedDrawingsModal;
       document.getElementById('btn-export-statik').onclick = openExportStatikModal;
@@ -12873,7 +13020,10 @@
       document.getElementById('btn-import-statik').onclick = () => statikInput.click();
       statikInput.onchange = e => {
         const file = e.target.files && e.target.files[0];
-        if (file) handleStatikFileObject(file);
+        if (file) {
+          setActiveLibraryDrawing(null, '');
+          handleStatikFileObject(file);
+        }
         statikInput.value = '';
       };
 
