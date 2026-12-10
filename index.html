@@ -71,7 +71,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.1 • Opdateret 09-12-2026 kl. 21:29</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.2 • Opdateret 10-12-2026 kl. 09:44</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -90,6 +90,10 @@
           </button>
           <button id="btn-import-statik" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex items-center justify-between">
             <span class="font-semibold text-slate-800">Åbn projektfil (.statik / .json)</span>
+          </button>
+          <button id="btn-insert-image-menu" class="w-full text-left px-3 py-2 text-xs hover:bg-indigo-50 flex items-center justify-between">
+            <span class="font-semibold text-indigo-800">Indsæt billede (PNG / JPG)</span>
+            <span class="text-[10px] font-mono text-indigo-500">Ctrl+V</span>
           </button>
           <div class="border-t border-slate-100 my-1"></div>
           <button id="btn-save-drawing" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex items-center justify-between">
@@ -118,6 +122,7 @@
           </div>
         </div>
         <input id="statik-file-input" type="file" accept=".statik,.json,application/json" class="hidden" />
+        <input id="image-file-input" type="file" accept="image/*" class="hidden" />
       </div>
 
       <!-- Builders dropdown -->
@@ -327,7 +332,7 @@
             </button>
             <button data-tool="moment" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
               <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-purple-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 12a6 6 0 1 0-6 6"/><polyline points="15 16 18 12 21 15"/></svg>
+                <svg class="w-4 h-4 text-purple-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M 12 18.5 A 6.5 6.5 0 1 0 5.5 12"/><polyline points="2.5 9.5 5.5 12.5 8.5 9.5"/></svg>
                 Moment (M)
               </span>
               <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">M</kbd>
@@ -412,6 +417,10 @@
               <svg class="w-3.5 h-3.5 text-purple-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>
               <span>Cirkel</span>
             </button>
+            <button id="btn-insert-image-tool" type="button" class="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-[11px] font-semibold text-indigo-800" title="Indsæt billede fra fil (eller indsæt direkte med Ctrl+V / træk-og-slip)">
+              <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span>Indsæt billede (el. Ctrl+V)</span>
+            </button>
           </div>
         </div>
 
@@ -472,6 +481,8 @@
           </defs>
           <rect id="grid-bg" width="100%" height="100%" fill="url(#major-grid)" />
           <g id="viewport-transform">
+            <g id="layer-images"></g>
+            <g id="bg-user-layers-container"></g>
             <g id="layer-axes"></g>
             <g id="layer-gridlines"></g>
             <g id="layer-diagrams" style="pointer-events: none;"></g>
@@ -615,8 +626,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.1';
-    const APP_BUILD_TIME = '09-12-2026 kl. 21:29';
+    const APP_VERSION = 'v1.2';
+    const APP_BUILD_TIME = '10-12-2026 kl. 09:44';
 
     const state = {
       tool: 'select',
@@ -682,6 +693,7 @@
       gridLines: [],
       arrows: [],
       shapes: [],
+      images: [],
       texts: [],
       exportRegion: null,
       exportSettings: {
@@ -728,6 +740,8 @@
     const zoomLabelEl = document.getElementById('zoom-label');
     const rightPanel = document.getElementById('right-panel-content');
 
+    const layerImages = document.getElementById('layer-images');
+    const bgUserLayersContainer = document.getElementById('bg-user-layers-container');
     const layerAxes = document.getElementById('layer-axes');
     const layerGridlines = document.getElementById('layer-gridlines');
     const layerDiagrams = document.getElementById('layer-diagrams');
@@ -1033,6 +1047,7 @@
         gridLines: state.gridLines,
         arrows: state.arrows,
         shapes: state.shapes,
+        images: state.images,
         texts: state.texts,
         coordSystem: state.coordSystem
       }));
@@ -1054,6 +1069,7 @@
       state.gridLines = snap.gridLines || [];
       state.arrows = snap.arrows || [];
       state.shapes = snap.shapes || [];
+      state.images = snap.images || [];
       state.texts = snap.texts || [];
       if (snap.coordSystem) state.coordSystem = { ...state.coordSystem, ...snap.coordSystem };
       state.selection = [];
@@ -1169,6 +1185,7 @@
         gridline: state.gridLines,
         arrow: state.arrows,
         shape: state.shapes,
+        image: state.images,
         text: state.texts
       };
       return map[type] || null;
@@ -1189,6 +1206,7 @@
         gridLines: [],
         arrows: [],
         shapes: [],
+        images: [],
         texts: []
       };
 
@@ -1279,6 +1297,10 @@
         if (isSelected('shape', shp.id)) addOnce(`shape:${shp.id}`, bundle.shapes, shp);
       });
 
+      (state.images || []).forEach(img => {
+        if (isSelected('image', img.id)) addOnce(`image:${img.id}`, bundle.images, img);
+      });
+
       state.texts.forEach(t => {
         if (isSelected('text', t.id)) addOnce(`text:${t.id}`, bundle.texts, t);
       });
@@ -1289,6 +1311,9 @@
     function copySelectionToClipboard() {
       if (state.selection.length === 0) return;
       clipboardData = buildSelectionBundle();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText('statiktegner-selection').catch(() => {});
+      }
       showToast('Kopieret til udklipsholder');
     }
 
@@ -1477,6 +1502,16 @@
         newSelection.push({ type: 'shape', id: copy.id });
       });
 
+      (bundle.images || []).forEach(img => {
+        const copy = JSON.parse(JSON.stringify(img));
+        copy.id = uid('img');
+        copy.locked = false;
+        copy.x1 += offsetX; copy.y1 += offsetY;
+        copy.x2 += offsetX; copy.y2 += offsetY;
+        state.images.push(copy);
+        newSelection.push({ type: 'image', id: copy.id });
+      });
+
       bundle.texts.forEach(t => {
         const copy = JSON.parse(JSON.stringify(t));
         copy.id = uid('txt');
@@ -1525,6 +1560,7 @@
       const delGL = new Set(unlockedSel.filter(s => s.type === 'gridline').map(s => s.id));
       const delArr = new Set(unlockedSel.filter(s => s.type === 'arrow').map(s => s.id));
       const delShp = new Set(unlockedSel.filter(s => s.type === 'shape').map(s => s.id));
+      const delImg = new Set(unlockedSel.filter(s => s.type === 'image').map(s => s.id));
       const delTxt = new Set(unlockedSel.filter(s => s.type === 'text').map(s => s.id));
 
       state.members.forEach(m => {
@@ -1557,6 +1593,7 @@
       state.gridLines = (state.gridLines || []).filter(gl => !delGL.has(gl.id));
       state.arrows = state.arrows.filter(ar => !delArr.has(ar.id));
       state.shapes = state.shapes.filter(sh => !delShp.has(sh.id));
+      state.images = (state.images || []).filter(im => !delImg.has(im.id));
       state.texts = state.texts.filter(t => !delTxt.has(t.id));
 
       state.selection = [];
@@ -2836,7 +2873,7 @@
     }
 
     function updateEmptyHintVisibility() {
-      const hasContent = state.members.length > 0 || state.nodes.length > 0 || state.lineLoads.length > 0 || state.texts.length > 0 || state.arrows.length > 0 || state.shapes.length > 0 || (state.gridLines && state.gridLines.length > 0) || (state.beamCuts && state.beamCuts.length > 0);
+      const hasContent = state.members.length > 0 || state.nodes.length > 0 || state.lineLoads.length > 0 || state.texts.length > 0 || state.arrows.length > 0 || state.shapes.length > 0 || (state.images && state.images.length > 0) || (state.gridLines && state.gridLines.length > 0) || (state.beamCuts && state.beamCuts.length > 0);
       emptyHintCard.classList.toggle('hidden', hasContent);
     }
 
@@ -2879,6 +2916,7 @@
         : { reactions: [], memberDiagrams: {}, trussForces: {}, maxM: 0, maxV: 0, maxN: 0, maxU: 0, maxUInfo: null, equilibrium: null };
       lastAnalysisCache = needsSolve ? analysis : null;
 
+      renderImages();
       renderAxes();
       renderGridLines();
       renderDiagrams(analysis);
@@ -3162,6 +3200,143 @@
       if (style === 'dotted') return `${Math.max(1.5, sw * 0.9).toFixed(1)} ${(sw * 2.2).toFixed(1)}`;
       if (style === 'dashdot') return `${(sw * 5).toFixed(1)} ${(sw * 2.2).toFixed(1)} ${(sw * 1.1).toFixed(1)} ${(sw * 2.2).toFixed(1)}`;
       return null;
+    }
+
+    function ensureImageLayer() {
+      if (!Array.isArray(state.layers)) state.layers = [];
+      let imgLayer = state.layers.find(l => l.isImageLayer || l.id === 'layer_images' || String(l.name || '').trim().toLowerCase() === 'billeder');
+      if (!imgLayer) {
+        imgLayer = {
+          id: 'layer_images',
+          name: 'Billeder',
+          color: '#6366f1',
+          visible: true,
+          locked: false,
+          isImageLayer: true
+        };
+        // Place at the bottom of the layer stack so images render behind drawings for tracing
+        state.layers.push(imgLayer);
+      } else {
+        imgLayer.isImageLayer = true;
+      }
+      return imgLayer;
+    }
+
+    function insertImageFromDataUrl(dataUrl, fileName = 'Billede', natW = 800, natH = 600, dropWorldPos = null) {
+      if (!dataUrl) return null;
+      const imgLayer = ensureImageLayer();
+      if (imgLayer.visible === false) imgLayer.visible = true;
+
+      const aspect = (natW > 0 && natH > 0) ? (natW / natH) : (4 / 3);
+      const rect = svgEl.getBoundingClientRect();
+      const center = dropWorldPos || screenToWorld(rect.width * 0.5, rect.height * 0.5);
+      // Fit neatly to ~45% of current viewport width (at least 3 m, at most 20 m)
+      const viewWidthM = Math.max(2, (rect.width || 900) / getPxPerMeter());
+      const wMeters = Number(Math.max(1.5, Math.min(20, viewWidthM * 0.45)).toFixed(3));
+      const hMeters = Number((wMeters / aspect).toFixed(3));
+
+      pushHistory();
+      const imgObj = {
+        id: uid('img'),
+        x1: Number((center.x - wMeters * 0.5).toFixed(4)),
+        y1: Number((center.y - hMeters * 0.5).toFixed(4)),
+        x2: Number((center.x + wMeters * 0.5).toFixed(4)),
+        y2: Number((center.y + hMeters * 0.5).toFixed(4)),
+        src: dataUrl,
+        natW: natW || 800,
+        natH: natH || 600,
+        name: fileName || 'Billede',
+        opacity: 1,
+        keepAspect: true,
+        inFront: false,
+        layerId: imgLayer.id,
+        locked: false
+      };
+      if (!Array.isArray(state.images)) state.images = [];
+      state.images.push(imgObj);
+      selectSingle('image', imgObj.id);
+      setTool('select');
+      showToast(`Indsatte "${imgObj.name}" på laget Billeder`);
+      return imgObj;
+    }
+
+    function handleImageFileObject(file, dropWorldPos = null) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rawDataUrl = reader.result;
+        const probe = new Image();
+        probe.onload = () => {
+          const maxDim = 2200;
+          let finalUrl = rawDataUrl;
+          let nw = probe.naturalWidth || probe.width || 800;
+          let nh = probe.naturalHeight || probe.height || 600;
+          if (nw > maxDim || nh > maxDim) {
+            const scale = maxDim / Math.max(nw, nh);
+            const cw = Math.max(1, Math.round(nw * scale));
+            const ch = Math.max(1, Math.round(nh * scale));
+            const c = document.createElement('canvas');
+            c.width = cw;
+            c.height = ch;
+            const ctx = c.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(probe, 0, 0, cw, ch);
+              try {
+                finalUrl = c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88);
+                nw = cw; nh = ch;
+              } catch (err) {}
+            }
+          }
+          insertImageFromDataUrl(finalUrl, file.name || 'Indsat billede', nw, nh, dropWorldPos);
+        };
+        probe.onerror = () => showToast('Kunne ikke indlæse billedet');
+        probe.src = rawDataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderImages() {
+      if (!layerImages) return;
+      layerImages.innerHTML = '';
+      (state.images || []).forEach(img => {
+        if (!img.src) return;
+        const p1 = worldToSvg(img.x1, img.y1);
+        const p2 = worldToSvg(img.x2, img.y2);
+        const rx = Math.min(p1.x, p2.x);
+        const ry = Math.min(p1.y, p2.y);
+        const rw = Math.max(4, Math.abs(p2.x - p1.x));
+        const rh = Math.max(4, Math.abs(p2.y - p1.y));
+        const selected = isSelected('image', img.id);
+        const locked = isItemLocked('image', img);
+
+        const grp = createSvgElement('g', {
+          style: locked ? 'pointer-events: none;' : 'cursor: move;',
+          'data-layer-id': img.layerId || '',
+          'data-img-infront': img.inFront ? '1' : '0'
+        });
+
+        const imgEl = createSvgElement('image', {
+          x: rx, y: ry, width: rw, height: rh,
+          href: img.src,
+          opacity: numOr(img.opacity, 1),
+          preserveAspectRatio: 'none'
+        });
+        imgEl.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', img.src);
+        grp.appendChild(imgEl);
+
+        if (selected) {
+          grp.appendChild(createSvgElement('rect', {
+            x: rx, y: ry, width: rw, height: rh,
+            fill: 'none', stroke: '#2563eb', 'stroke-width': 2, 'stroke-dasharray': '6 4',
+            class: 'ui-only-helper'
+          }));
+        }
+
+        if (!locked) {
+          grp.addEventListener('mousedown', e => handleElementMouseDown(e, 'image', img.id));
+        }
+        layerImages.appendChild(grp);
+      });
     }
 
     function renderShapes() {
@@ -5028,20 +5203,33 @@
 
     function applyUserLayers() {
       userLayersContainer.innerHTML = '';
+      if (bgUserLayersContainer) bgUserLayersContainer.innerHTML = '';
       if (!state.layers || state.layers.length === 0) return;
 
-      // Render layers in reverse array order so index 0 (top of list) is in front
+      // Render layers in reverse array order so index 0 (top of list) is in front.
+      // Dedicated image layers (isImageLayer) render in #bg-user-layers-container (behind unlayered beams/loads)
+      // so users can trace directly on top of images, while images marked inFront stay in #user-layers-container.
       const orderedLayers = [...state.layers].reverse();
       orderedLayers.forEach(layer => {
-        const g = createSvgElement('g', {
+        const isBg = Boolean(layer.isImageLayer && bgUserLayersContainer);
+        const gBg = isBg ? createSvgElement('g', {
+          'data-user-layer': layer.id,
+          style: layer.visible === false ? 'display: none;' : ''
+        }) : null;
+        const gFg = createSvgElement('g', {
           'data-user-layer': layer.id,
           style: layer.visible === false ? 'display: none;' : ''
         });
-        userLayersContainer.appendChild(g);
+        if (gBg) bgUserLayersContainer.appendChild(gBg);
+        userLayersContainer.appendChild(gFg);
 
         const assigned = svgEl.querySelectorAll(`[data-layer-id="${layer.id}"]`);
         assigned.forEach(el => {
-          g.appendChild(el);
+          if (gBg && el.getAttribute('data-img-infront') !== '1') {
+            gBg.appendChild(el);
+          } else {
+            gFg.appendChild(el);
+          }
         });
       });
     }
@@ -5429,6 +5617,26 @@
                 });
               });
             }
+          }
+        } else if (type === 'image') {
+          const img = (state.images || []).find(x => x.id === id);
+          if (img && !isItemLocked('image', img)) {
+            const minX = Math.min(img.x1, img.x2), maxX = Math.max(img.x1, img.x2);
+            const minY = Math.min(img.y1, img.y2), maxY = Math.max(img.y1, img.y2);
+            const aspect = Math.max(0.05, (maxX - minX) / Math.max(0.01, maxY - minY));
+            const corners = [
+              { wx: minX, wy: maxY, ax: maxX, ay: minY, cur: 'nwse-resize' },
+              { wx: maxX, wy: maxY, ax: minX, ay: minY, cur: 'nesw-resize' },
+              { wx: maxX, wy: minY, ax: minX, ay: maxY, cur: 'nwse-resize' },
+              { wx: minX, wy: minY, ax: maxX, ay: maxY, cur: 'nesw-resize' }
+            ];
+            corners.forEach(c => {
+              const sp = worldToSvg(c.wx, c.wy);
+              addHandle(sp.x, sp.y, '#4f46e5', c.cur, () => {
+                pushHistory();
+                dragState = { mode: 'resize_image_box', img, anchorX: c.ax, anchorY: c.ay, aspect };
+              });
+            });
           }
         }
       }
@@ -5978,6 +6186,7 @@
       const moveGridLines = [];
       const moveArrows = [];
       const moveShapes = [];
+      const moveImages = [];
       const moveTexts = [];
 
       state.selection.forEach(s => {
@@ -6017,6 +6226,9 @@
         } else if (s.type === 'shape') {
           const shp = (state.shapes || []).find(x => x.id === s.id);
           if (shp && !isItemLocked('shape', shp)) moveShapes.push(shp);
+        } else if (s.type === 'image') {
+          const img = (state.images || []).find(x => x.id === s.id);
+          if (img && !isItemLocked('image', img)) moveImages.push(img);
         } else if (s.type === 'text') {
           const t = state.texts.find(x => x.id === s.id);
           if (t && !isItemLocked('text', t)) moveTexts.push(t);
@@ -6044,6 +6256,7 @@
         moveGridLines: moveGridLines.map(gl => ({ item: gl, x1: gl.x1, y1: gl.y1, x2: gl.x2, y2: gl.y2 })),
         moveArrows: moveArrows.map(ar => ({ item: ar, x1: ar.x1, y1: ar.y1, x2: ar.x2, y2: ar.y2 })),
         moveShapes: moveShapes.map(sh => ({ item: sh, x1: sh.x1, y1: sh.y1, x2: sh.x2, y2: sh.y2 })),
+        moveImages: moveImages.map(im => ({ item: im, x1: im.x1, y1: im.y1, x2: im.x2, y2: im.y2 })),
         moveTexts: moveTexts.map(t => ({ item: t, x: t.x, y: t.y })),
         preDragSnapshot,
         historyPushed: false,
@@ -6813,6 +7026,29 @@
         return;
       }
 
+      if (dragState.mode === 'resize_image_box') {
+        const keepRatio = (dragState.img.keepAspect !== false) && !e.shiftKey;
+        let nx = rawWorld.x;
+        let ny = rawWorld.y;
+        if (keepRatio) {
+          const rawDx = nx - dragState.anchorX;
+          const rawDy = ny - dragState.anchorY;
+          const sgnX = rawDx >= 0 ? 1 : -1;
+          const sgnY = rawDy >= 0 ? 1 : -1;
+          const absW = Math.max(0.1, Math.abs(rawDx));
+          const absH = absW / dragState.aspect;
+          nx = dragState.anchorX + sgnX * absW;
+          ny = dragState.anchorY + sgnY * absH;
+        }
+        dragState.img.x1 = Number(dragState.anchorX.toFixed(4));
+        dragState.img.y1 = Number(dragState.anchorY.toFixed(4));
+        dragState.img.x2 = Number(nx.toFixed(4));
+        dragState.img.y2 = Number(ny.toFixed(4));
+        scheduleRender();
+        renderRightPanel();
+        return;
+      }
+
       if (dragState.mode === 'move_selection') {
         let dx = rawWorld.x - dragState.startWx;
         let dy = rawWorld.y - dragState.startWy;
@@ -6897,6 +7133,11 @@
         dragState.moveShapes.forEach(entry => {
           entry.item.x1 = entry.x1 + dx; entry.item.y1 = entry.y1 + dy;
           entry.item.x2 = entry.x2 + dx; entry.item.y2 = entry.y2 + dy;
+        });
+
+        (dragState.moveImages || []).forEach(entry => {
+          entry.item.x1 = Number((entry.x1 + dx).toFixed(4)); entry.item.y1 = Number((entry.y1 + dy).toFixed(4));
+          entry.item.x2 = Number((entry.x2 + dx).toFixed(4)); entry.item.y2 = Number((entry.y2 + dy).toFixed(4));
         });
 
         dragState.moveTexts.forEach(entry => {
@@ -7062,6 +7303,9 @@
           (state.shapes || []).forEach(sh => {
             if (inBox((sh.x1 + sh.x2) * 0.5, (sh.y1 + sh.y2) * 0.5)) newSel.push({ type: 'shape', id: sh.id });
           });
+          (state.images || []).forEach(im => {
+            if (!isItemLocked('image', im) && inBox((im.x1 + im.x2) * 0.5, (im.y1 + im.y2) * 0.5)) newSel.push({ type: 'image', id: im.id });
+          });
           state.texts.forEach(t => {
             if (inBox(t.x, t.y)) newSel.push({ type: 'text', id: t.id });
           });
@@ -7130,6 +7374,7 @@
       (state.gridLines || []).forEach(gl => pts.push({ x: gl.x1, y: gl.y1 }, { x: gl.x2, y: gl.y2 }));
       (state.beamCuts || []).forEach(bc => { if (!bc.memberId) pts.push({ x: bc.x || 0, y: bc.y || 0 }); });
       (state.shapes || []).forEach(sh => pts.push({ x: sh.x1, y: sh.y1 }, { x: sh.x2, y: sh.y2 }));
+      (state.images || []).forEach(im => pts.push({ x: im.x1, y: im.y1 }, { x: im.x2, y: im.y2 }));
       state.texts.forEach(t => pts.push({ x: t.x, y: t.y }));
 
       if (pts.length === 0) {
@@ -7191,11 +7436,6 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
         e.preventDefault();
         copySelectionToClipboard();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
-        e.preventDefault();
-        if (clipboardData) pasteBundle(clipboardData, 0.5, -0.6);
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
@@ -7260,6 +7500,7 @@
       state.moments.forEach(item => entries.push({ type: 'moment', item }));
       state.arrows.forEach(item => entries.push({ type: 'arrow', item }));
       (state.shapes || []).forEach(item => entries.push({ type: 'shape', item }));
+      (state.images || []).forEach(item => entries.push({ type: 'image', item }));
       state.sectionCuts.forEach(item => entries.push({ type: 'sectioncut', item }));
       (state.beamCuts || []).forEach(item => entries.push({ type: 'beamcut', item }));
       (state.gridLines || []).forEach(item => entries.push({ type: 'gridline', item }));
@@ -7286,7 +7527,7 @@
 
       let html = '';
       // Individual text size control for all text-bearing elements (plain text has its own dedicated slider)
-      const showIndTextSize = sel.type !== 'support' && !(sel.type === 'text' && !item.crossSection);
+      const showIndTextSize = sel.type !== 'support' && sel.type !== 'image' && !(sel.type === 'text' && !item.crossSection);
       if (showIndTextSize) {
         const defFs = getDefaultFontSizeForType(sel.type);
         const curFs = Number(item.fontSize) || defFs;
@@ -9020,6 +9261,125 @@
         document.getElementById('insp-color-btn').onclick = e => openColorWheel(e.currentTarget, t.color || '#0f172a', hex => { t.color = hex; e.currentTarget.style.background = hex; scheduleRender(); });
         bindCommonLockAndDelete();
       }
+
+      // 13. IMAGE INSPECTOR (Underlay / Reference photo)
+      if (type === 'image') {
+        const img = item;
+        const unitMul = state.unit === 'mm' ? 1000 : 1;
+        const unitStr = state.unit === 'mm' ? 'mm' : 'm';
+        const curW = Math.abs(img.x2 - img.x1);
+        const curH = Math.abs(img.y2 - img.y1);
+        const pctOp = Math.round(numOr(img.opacity, 1) * 100);
+
+        rightPanel.innerHTML = `
+          ${lockHeader('Billede / Underlag')}
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Navn</label>
+            <input id="insp-img-name" type="text" value="${escapeAttr(img.name || 'Billede')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Bredde (${unitStr})</label>
+              <input id="insp-img-w" type="number" step="any" min="0.05" value="${Number((curW * unitMul).toFixed(3))}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono font-semibold" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Højde (${unitStr})</label>
+              <input id="insp-img-h" type="number" step="any" min="0.05" value="${Number((curH * unitMul).toFixed(3))}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700">
+            <input id="insp-img-aspect" type="checkbox" ${img.keepAspect !== false ? 'checked' : ''} class="rounded accent-blue-600" />
+            <span>Bevar billedets proportioner ved skalering</span>
+          </label>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-semibold text-slate-600">Gennemsigtighed: <span id="insp-img-op-val">${pctOp}%</span></label>
+              <div class="flex gap-1">
+                ${[40, 70, 100].map(p => `<button type="button" data-imgop="${p}" class="img-op-preset px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-[10px] font-mono font-semibold">${p}%</button>`).join('')}
+              </div>
+            </div>
+            <input id="insp-img-op" type="range" min="10" max="100" step="5" value="${pctOp}" class="w-full accent-indigo-600" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Placering ift. tegning</label>
+            <select id="insp-img-z" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white">
+              <option value="back" ${!img.inFront ? 'selected' : ''}>Bag tegning (til at tegne ovenpå)</option>
+              <option value="front" ${img.inFront ? 'selected' : ''}>Forrest (over tegning)</option>
+            </select>
+          </div>
+          <button id="insp-img-lockbg" type="button" class="w-full py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-semibold border border-indigo-200">
+            🔒 Lås som baggrund (tegn ovenpå)
+          </button>
+          <div class="text-[10px] text-slate-400 leading-snug">Tip: Når et billede (eller laget <strong>Billeder</strong>) er låst, går klik lige igennem, så du frit kan tegne ovenpå. Lås op igen i fanen <strong>Lag</strong>.</div>
+          ${renderLayerSelectorForInspector()}
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button id="insp-dup-btn" class="py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold border border-blue-200">Duplikér</button>
+            <button id="insp-del-btn" class="py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold border border-rose-200">Slet billede</button>
+          </div>`;
+
+        document.getElementById('insp-img-name').oninput = e => { img.name = e.target.value; };
+        document.getElementById('insp-img-aspect').onchange = e => { img.keepAspect = e.target.checked; };
+        const resizeCentered = (newW, newH) => {
+          const cx = (img.x1 + img.x2) * 0.5;
+          const cy = (img.y1 + img.y2) * 0.5;
+          pushHistory();
+          img.x1 = Number((cx - newW * 0.5).toFixed(4));
+          img.x2 = Number((cx + newW * 0.5).toFixed(4));
+          img.y1 = Number((cy - newH * 0.5).toFixed(4));
+          img.y2 = Number((cy + newH * 0.5).toFixed(4));
+          scheduleRender();
+          renderInspectorTab();
+          bindLayerSelectorForInspector();
+        };
+        document.getElementById('insp-img-w').onchange = e => {
+          const nw = (parseFloat(e.target.value) || 0) / unitMul;
+          if (nw > 0.02) {
+            const aspect = curH > 1e-4 ? (curW / curH) : ((img.natW || 4) / (img.natH || 3));
+            const nh = img.keepAspect !== false ? nw / aspect : curH;
+            resizeCentered(nw, nh);
+          }
+        };
+        document.getElementById('insp-img-h').onchange = e => {
+          const nh = (parseFloat(e.target.value) || 0) / unitMul;
+          if (nh > 0.02) {
+            const aspect = curH > 1e-4 ? (curW / curH) : ((img.natW || 4) / (img.natH || 3));
+            const nw = img.keepAspect !== false ? nh * aspect : curW;
+            resizeCentered(nw, nh);
+          }
+        };
+        const setOpPct = pct => {
+          const clamped = Math.max(10, Math.min(100, pct));
+          img.opacity = clamped / 100;
+          const vEl = document.getElementById('insp-img-op-val');
+          if (vEl) vEl.textContent = `${clamped}%`;
+          const iEl = document.getElementById('insp-img-op');
+          if (iEl) iEl.value = clamped;
+          scheduleRender();
+        };
+        document.getElementById('insp-img-op').oninput = e => setOpPct(parseInt(e.target.value, 10) || 100);
+        rightPanel.querySelectorAll('.img-op-preset').forEach(btn => {
+          btn.onclick = () => setOpPct(parseInt(btn.dataset.imgop, 10));
+        });
+        document.getElementById('insp-img-z').onchange = e => {
+          pushHistory();
+          img.inFront = e.target.value === 'front';
+          scheduleRender();
+        };
+        document.getElementById('insp-img-lockbg').onclick = () => {
+          pushHistory();
+          const imgLayer = ensureImageLayer();
+          img.layerId = imgLayer.id;
+          img.inFront = false;
+          imgLayer.locked = true;
+          if (state.activeLayerId === imgLayer.id) state.activeLayerId = null;
+          if (numOr(img.opacity, 1) > 0.75) img.opacity = 0.65;
+          state.selection = [];
+          scheduleRender();
+          renderRightPanel();
+          showToast('Laget "Billeder" er låst som baggrund — tegn frit ovenpå (lås op i Lag)');
+        };
+        bindCommonLockAndDelete();
+      }
     }
 
     // =========================================================================
@@ -9064,8 +9424,8 @@
               </button>
               <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${layer.color || '#2563eb'}"></span>
               <div data-act="select-layer" data-lid="${layer.id}" class="flex-1 min-w-0 cursor-pointer">
-                <div class="font-semibold text-slate-800 truncate" title="Dobbeltklik for at omdøbe">${layer.name}</div>
-                <div class="text-[10px] text-slate-400">${count} objekt${count === 1 ? '' : 'er'} ${isActive ? '• Aktivt lag' : ''}</div>
+                <div class="font-semibold text-slate-800 truncate flex items-center gap-1" title="Dobbeltklik for at omdøbe">${layer.isImageLayer ? '<svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>' : ''}<span class="truncate">${layer.name}</span></div>
+                <div class="text-[10px] text-slate-400">${count} objekt${count === 1 ? '' : 'er'}${layer.isImageLayer ? ' • Baggrund' : ''} ${isActive ? '• Aktivt lag' : ''}</div>
               </div>
               <div class="flex flex-col gap-0.5 shrink-0">
                 <button data-act="move-up" data-lid="${layer.id}" ${idx === 0 ? 'disabled' : ''} class="px-1 text-[10px] text-slate-500 hover:text-slate-900 disabled:opacity-30" title="Flyt fremad">▲</button>
@@ -9134,6 +9494,9 @@
           } else if (act === 'toggle-lock') {
             pushHistory();
             state.layers[idx].locked = !state.layers[idx].locked;
+            if (!state.layers[idx].locked) {
+              (state.images || []).forEach(im => { if (im.layerId === lid) im.locked = false; });
+            }
             renderLayersTab();
             scheduleRender();
           } else if (act === 'move-up' && idx > 0) {
@@ -10112,6 +10475,7 @@
       state.gridLines = [];
       state.arrows = [];
       state.shapes = [];
+      state.images = [];
       state.texts = [];
       state.selection = [];
     }
@@ -10607,7 +10971,7 @@
         return false;
       }
       const model = rawData.model || rawData.snapshot || rawData;
-      const hasKnownArrays = ['nodes', 'members', 'supports', 'pointLoads', 'lineLoads', 'moments', 'shapes', 'texts', 'arrows', 'dimensions'].some(k => Array.isArray(model[k]));
+      const hasKnownArrays = ['nodes', 'members', 'supports', 'pointLoads', 'lineLoads', 'moments', 'shapes', 'images', 'texts', 'arrows', 'dimensions'].some(k => Array.isArray(model[k]));
       if (!hasKnownArrays) {
         showToast('Filen indeholder ingen genkendelig StatikTegner-model');
         return false;
@@ -10772,7 +11136,7 @@
       // 'all': Compute tight bounding box in 100%-scale document coordinates from visible rendered elements
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
       const vtEl = document.getElementById('viewport-transform') || svgEl;
-      const children = svgEl.querySelectorAll('#layer-axes *, #layer-gridlines *, #layer-diagrams *, #layer-shapes *, #layer-dimensions *, #layer-members *, #layer-supports *, #layer-reactions *, #layer-loads *, #layer-sections *, #layer-nodes *, #layer-texts *, #user-layers-container *');
+      const children = svgEl.querySelectorAll('#layer-images *, #bg-user-layers-container *, #layer-axes *, #layer-gridlines *, #layer-diagrams *, #layer-shapes *, #layer-dimensions *, #layer-members *, #layer-supports *, #layer-reactions *, #layer-loads *, #layer-sections *, #layer-nodes *, #layer-texts *, #user-layers-container *');
       children.forEach(el => {
         const hiddenParent = el.closest('[style*="display: none"], [style*="display:none"]');
         if (hiddenParent) return;
@@ -11961,7 +12325,41 @@
         statikInput.value = '';
       };
 
-      // Drag & drop .statik / .json files onto the drawing area
+      // Image upload (file picker, toolbar button, clipboard Ctrl+V paste, and drag & drop)
+      const imageInput = document.getElementById('image-file-input');
+      const openImagePicker = () => { if (imageInput) imageInput.click(); };
+      const imgMenuBtn = document.getElementById('btn-insert-image-menu');
+      if (imgMenuBtn) imgMenuBtn.onclick = openImagePicker;
+      const imgToolBtn = document.getElementById('btn-insert-image-tool');
+      if (imgToolBtn) imgToolBtn.onclick = openImagePicker;
+      if (imageInput) {
+        imageInput.onchange = e => {
+          const file = e.target.files && e.target.files[0];
+          if (file) handleImageFileObject(file);
+          imageInput.value = '';
+        };
+      }
+
+      window.addEventListener('paste', e => {
+        const target = e.target;
+        const tag = (target && target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
+
+        const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+        const imgItem = items.find(it => it.type && it.type.startsWith('image/'));
+        if (imgItem) {
+          e.preventDefault();
+          const blob = imgItem.getAsFile();
+          if (blob) handleImageFileObject(blob);
+          return;
+        }
+        if (clipboardData) {
+          e.preventDefault();
+          pasteBundle(clipboardData, 0.5, -0.6);
+        }
+      });
+
+      // Drag & drop .statik / .json OR image files onto the drawing area
       canvasWrapper.addEventListener('dragover', e => {
         if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
           e.preventDefault();
@@ -11969,9 +12367,15 @@
       });
       canvasWrapper.addEventListener('drop', e => {
         const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-        if (file && /\.(statik|json)$/i.test(file.name)) {
+        if (!file) return;
+        if (/\.(statik|json)$/i.test(file.name)) {
           e.preventDefault();
           handleStatikFileObject(file);
+        } else if ((file.type && file.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(file.name)) {
+          e.preventDefault();
+          const sp = getSvgPointFromEvent(e);
+          const dropWorld = svgToWorld(sp.x, sp.y);
+          handleImageFileObject(file, dropWorld);
         }
       });
 
