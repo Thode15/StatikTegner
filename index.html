@@ -71,7 +71,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.2.2 • Opdateret 10-12-2026 kl. 11:03</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.3 • Opdateret 10-12-2026 kl. 14:17</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -452,6 +452,11 @@
             <button id="btn-textscale-reset" type="button" class="px-1.5 py-0.5 text-[10.5px] font-mono font-semibold text-slate-700 hover:bg-white rounded" title="Nulstil tekststørrelse til 100%">100%</button>
             <button id="btn-textscale-up" type="button" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-white rounded" title="Større tekst (alt)">Aa+</button>
           </div>
+          <div class="flex items-center bg-slate-100 rounded-md p-0.5 border border-slate-200" title="Skalér alle understøtninger, knuder, pile og streger (godt til store konstruktioner)">
+            <button id="btn-symscale-down" type="button" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-white rounded" title="Mindre symboler &amp; streger">△−</button>
+            <button id="btn-symscale-reset" type="button" class="px-1.5 py-0.5 text-[10.5px] font-mono font-semibold text-slate-700 hover:bg-white rounded" title="Nulstil symbol- og stregstørrelse til 100%">100%</button>
+            <button id="btn-symscale-up" type="button" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-white rounded" title="Større symboler &amp; streger">△+</button>
+          </div>
           <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
             <input id="chk-snap" type="checkbox" checked class="rounded accent-blue-600" />
             <span>Snap</span>
@@ -630,8 +635,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.2.2';
-    const APP_BUILD_TIME = '10-12-2026 kl. 11:03';
+    const APP_VERSION = 'v1.3';
+    const APP_BUILD_TIME = '10-12-2026 kl. 14:17';
 
     const state = {
       tool: 'select',
@@ -643,6 +648,7 @@
       showGrid: true,
       fontFamily: "'Inter', sans-serif",
       globalTextScale: 1,
+      globalSymbolScale: 1,
       italicSymbols: true,
       activeTab: 'inspector',
       diagrams: {
@@ -1120,6 +1126,8 @@
       if (zoomLabelEl) zoomLabelEl.textContent = `${Math.round((Number(state.zoom) || 1) * 100)}%`;
       const tsBtn = document.getElementById('btn-textscale-reset');
       if (tsBtn) tsBtn.textContent = `${Math.round((Number(state.globalTextScale) || 1) * 100)}%`;
+      const ssBtn = document.getElementById('btn-symscale-reset');
+      if (ssBtn) ssBtn.textContent = `${Math.round((Number(state.globalSymbolScale) || 1) * 100)}%`;
 
       const pill = document.getElementById('export-region-pill');
       if (pill) pill.classList.toggle('hidden', !state.exportRegion);
@@ -2953,8 +2961,9 @@
         const uy = dy / len;
         const selected = isSelected('gridline', gl.id);
         const col = selected ? '#2563eb' : (gl.color || '#475569');
-        const sw = Number(gl.strokeWidth) || 1.3;
-        const r = Number(gl.bubbleRadiusPx) || 13;
+        const symScale = Number(state.globalSymbolScale) || 1;
+        const sw = (Number(gl.strokeWidth) || 1.3) * symScale;
+        const r = (Number(gl.bubbleRadiusPx) || 13) * symScale;
         const bubblePos = gl.bubblePos || 'start';
         const dashArr = getStrokeDasharray(gl.dashStyle || 'dashdot', sw);
 
@@ -3666,27 +3675,28 @@
           }
         }
 
-        const sw = Number(m.strokeWidth) || (m.kind === 'truss' ? 2.4 : 3.4);
+        const symScale = Number(state.globalSymbolScale) || 1;
+        const sw = (Number(m.strokeWidth) || (m.kind === 'truss' ? 2.4 : 3.4)) * symScale;
 
         const grp = createSvgElement('g', { style: 'cursor: pointer;', 'data-layer-id': m.layerId || '' });
 
         // Wide invisible hit area
         grp.appendChild(createSvgElement('line', {
           x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
-          stroke: 'transparent', 'stroke-width': 16
+          stroke: 'transparent', 'stroke-width': Math.max(16, sw + 10)
         }));
 
         if (m.showProfile && m.kind !== 'truss') {
           const dx = p2.x - p1.x;
           const dy = p2.y - p1.y;
           const len = Math.hypot(dx, dy) || 1;
-          const nx = (-dy / len) * 6;
-          const ny = (dx / len) * 6;
+          const nx = (-dy / len) * 6 * symScale;
+          const ny = (dx / len) * 6 * symScale;
           grp.appendChild(createSvgElement('polygon', {
             points: `${(p1.x + nx).toFixed(1)},${(p1.y + ny).toFixed(1)} ${(p2.x + nx).toFixed(1)},${(p2.y + ny).toFixed(1)} ${(p2.x - nx).toFixed(1)},${(p2.y - ny).toFixed(1)} ${(p1.x - nx).toFixed(1)},${(p1.y - ny).toFixed(1)}`,
             fill: '#e2e8f0',
             stroke: col,
-            'stroke-width': 1.8
+            'stroke-width': 1.8 * symScale
           }));
         } else {
           grp.appendChild(createSvgElement('line', {
@@ -3748,6 +3758,7 @@
 
     function renderSupports() {
       layerSupports.innerHTML = '';
+      const symScale = Number(state.globalSymbolScale) || 1;
       state.supports.forEach(sup => {
         const node = getNodeById(sup.nodeId);
         if (!node) return;
@@ -3755,9 +3766,10 @@
         const selected = isSelected('support', sup.id);
         const col = selected ? '#2563eb' : (sup.color || '#0f172a');
         const rot = Number(sup.rotationDeg) || 0;
+        const effScale = (Number(sup.scale) || 1) * symScale;
 
         const grp = createSvgElement('g', {
-          transform: `translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)}) rotate(${rot})`,
+          transform: `translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)}) rotate(${rot}) scale(${effScale.toFixed(3)})`,
           style: 'cursor: pointer;',
           'data-layer-id': sup.layerId || ''
         });
@@ -3849,6 +3861,7 @@
 
       const col = state.diagrams.colorR || '#059669';
       const rFs = Number(state.diagrams.reactionFontSize) || 12;
+      const symScale = Number(state.globalSymbolScale) || 1;
       analysis.reactions.forEach(r => {
         const node = getNodeById(r.nodeId);
         if (!node) return;
@@ -3858,23 +3871,23 @@
         // Vertical reaction Ry: centered directly underneath the support
         if (Math.abs(r.ry) > 1e-3) {
           const up = r.ry > 0;
-          const yTop = p.y + 30;
-          const yBot = p.y + 68;
+          const yTop = p.y + 30 * symScale;
+          const yBot = p.y + 68 * symScale;
           const tipY = up ? yTop : yBot;
           const tailY = up ? yBot : yTop;
           const dir = up ? -1 : 1;
 
           layerReactions.appendChild(createSvgElement('line', {
-            x1: p.x, y1: tailY, x2: p.x, y2: tipY - dir * 7,
-            stroke: col, 'stroke-width': 2.3
+            x1: p.x, y1: tailY, x2: p.x, y2: tipY - dir * 7 * symScale,
+            stroke: col, 'stroke-width': 2.3 * symScale
           }));
           layerReactions.appendChild(createSvgElement('polygon', {
-            points: `${p.x},${tipY} ${p.x - 4.5},${tipY - dir * 8} ${p.x + 4.5},${tipY - dir * 8}`,
+            points: `${p.x},${tipY} ${p.x - 4.5 * symScale},${tipY - dir * 8 * symScale} ${p.x + 4.5 * symScale},${tipY - dir * 8 * symScale}`,
             fill: col
           }));
           layerReactions.appendChild(createRichSvgText(`R_${lblName} = ${formatForce(r.ry)}`, {
             x: p.x,
-            y: yBot + 15,
+            y: yBot + 15 * symScale,
             fill: col,
             'font-size': rFs,
             'font-weight': '700',
@@ -3892,24 +3905,24 @@
             if (other && other.x < node.x) beamSide = -1;
           }
           const outerSide = -beamSide;
-          const yLine = p.y + 18;
-          const xNear = p.x + outerSide * 18;
-          const xFar = p.x + outerSide * 62;
+          const yLine = p.y + 18 * symScale;
+          const xNear = p.x + outerSide * 18 * symScale;
+          const xFar = p.x + outerSide * 62 * symScale;
           const rightForce = r.rx > 0;
           const tipX = (rightForce ? Math.max(xNear, xFar) : Math.min(xNear, xFar));
           const tailX = (rightForce ? Math.min(xNear, xFar) : Math.max(xNear, xFar));
           const dir = rightForce ? 1 : -1;
 
           layerReactions.appendChild(createSvgElement('line', {
-            x1: tailX, y1: yLine, x2: tipX - dir * 7, y2: yLine,
-            stroke: col, 'stroke-width': 2.3
+            x1: tailX, y1: yLine, x2: tipX - dir * 7 * symScale, y2: yLine,
+            stroke: col, 'stroke-width': 2.3 * symScale
           }));
           layerReactions.appendChild(createSvgElement('polygon', {
-            points: `${tipX},${yLine} ${tipX - dir * 8},${yLine - 4.5} ${tipX - dir * 8},${yLine + 4.5}`,
+            points: `${tipX},${yLine} ${tipX - dir * 8 * symScale},${yLine - 4.5 * symScale} ${tipX - dir * 8 * symScale},${yLine + 4.5 * symScale}`,
             fill: col
           }));
           layerReactions.appendChild(createRichSvgText(`H_${lblName} = ${formatForce(r.rx)}`, {
-            x: xFar + outerSide * 6,
+            x: xFar + outerSide * 6 * symScale,
             y: yLine + 4,
             fill: col,
             'font-size': rFs,
@@ -3921,7 +3934,7 @@
         // Fixing moment reaction M
         if (Math.abs(r.m) > 1e-3) {
           const ccw = r.m > 0;
-          const rad = 24;
+          const rad = 24 * symScale;
           const a0 = -135 * Math.PI / 180;
           const sweepRad = (ccw ? -1 : 1) * (95 * Math.PI / 180);
           const a1 = a0 + sweepRad;
@@ -3931,19 +3944,19 @@
           const ey = p.y + rad * Math.sin(a1);
           layerReactions.appendChild(createSvgElement('path', {
             d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${rad} ${rad} 0 0 ${ccw ? 0 : 1} ${ex.toFixed(1)} ${ey.toFixed(1)}`,
-            fill: 'none', stroke: col, 'stroke-width': 2.2, 'stroke-linecap': 'round'
+            fill: 'none', stroke: col, 'stroke-width': 2.2 * symScale, 'stroke-linecap': 'round'
           }));
           const tangAngle = a1 + (ccw ? -Math.PI / 2 : Math.PI / 2);
           const tux = Math.cos(tangAngle), tuy = Math.sin(tangAngle);
-          const headL = 8, headW = 4;
+          const headL = 8 * symScale, headW = 4 * symScale;
           const px = -tuy, py = tux;
           layerReactions.appendChild(createSvgElement('polygon', {
             points: `${ex.toFixed(1)},${ey.toFixed(1)} ${(ex - tux * headL + px * headW).toFixed(1)},${(ey - tuy * headL + py * headW).toFixed(1)} ${(ex - tux * headL - px * headW).toFixed(1)},${(ey - tuy * headL - py * headW).toFixed(1)}`,
             fill: col
           }));
           layerReactions.appendChild(createRichSvgText(`M_${lblName} = ${formatMoment(r.m)}`, {
-            x: p.x - 14,
-            y: p.y - 28,
+            x: p.x - 14 * symScale,
+            y: p.y - 28 * symScale,
             fill: col,
             'font-size': rFs,
             'font-weight': '700',
@@ -4016,18 +4029,20 @@
         const p = worldToSvg(wx, wy);
         const selected = isSelected('pointload', pl.id);
         const col = selected ? '#2563eb' : (pl.color || '#dc2626');
-        const sw = Number(pl.strokeWidth) || 2.2;
-        const lenPx = Number(pl.arrowLengthPx) || 54;
+        const symScale = Number(state.globalSymbolScale) || 1;
+        const swBase = Number(pl.strokeWidth) || 2.2;
+        const sw = swBase * symScale;
+        const lenPx = (Number(pl.arrowLengthPx) || 54) * symScale;
         const perpOffsetPx = Number(pl.perpOffsetPx) || 0;
 
         const { ux, uy, shiftX, shiftY } = getPointLoadVectors(pl, memberGeo);
 
-        const tipX = p.x - ux * 3 + shiftX * perpOffsetPx;
-        const tipY = p.y - uy * 3 + shiftY * perpOffsetPx;
+        const tipX = p.x - ux * 3 * symScale + shiftX * perpOffsetPx;
+        const tipY = p.y - uy * 3 * symScale + shiftY * perpOffsetPx;
         const tailX = tipX - ux * lenPx;
         const tailY = tipY - uy * lenPx;
-        const headL = Math.min(10, lenPx * 0.4);
-        const headW = Math.max(4, 2.5 + sw * 0.8);
+        const headL = Math.min(10 * symScale, lenPx * 0.4);
+        const headW = Math.max(4 * symScale, (2.5 + swBase * 0.8) * symScale);
         const px = -uy;
         const py = ux;
 
@@ -4165,9 +4180,10 @@
 
         const selected = isSelected('lineload', ll.id);
         const col = selected ? '#2563eb' : (ll.color || '#2563eb');
-        const sw = Number(ll.strokeWidth) || 1.7;
-        const baseHeightPx = Number(ll.arrowLengthPx) || 40;
-        const gapPx = ll.memberId ? 4 : 0;
+        const symScale = Number(state.globalSymbolScale) || 1;
+        const sw = (Number(ll.strokeWidth) || 1.7) * symScale;
+        const baseHeightPx = (Number(ll.arrowLengthPx) || 40) * symScale;
+        const gapPx = ll.memberId ? 4 * symScale : 0;
         const perpOffsetPx = Number(ll.perpOffsetPx) || 0;
         const totalBaseOffset = gapPx + perpOffsetPx;
         const arrowsOutward = Boolean(ll.arrowsOutward);
@@ -4351,8 +4367,9 @@
         const p = worldToSvg(wx, wy);
         const selected = isSelected('moment', mo.id);
         const col = selected ? '#2563eb' : (mo.color || '#7c3aed');
-        const sw = Number(mo.strokeWidth) || 2.3;
-        const r = Number(mo.radiusPx) || 26;
+        const symScale = Number(state.globalSymbolScale) || 1;
+        const sw = (Number(mo.strokeWidth) || 2.3) * symScale;
+        const r = (Number(mo.radiusPx) || 26) * symScale;
         const arcDeg = Number(mo.arcDeg) || 90;
         const startDeg = Number(mo.startAngleDeg ?? -135);
         const sweepDeg = (mo.ccw ? -1 : 1) * arcDeg;
@@ -4877,11 +4894,13 @@
 
     function renderNodes() {
       layerNodes.innerHTML = '';
+      const symScale = Number(state.globalSymbolScale) || 1;
       state.nodes.forEach(n => {
         const p = worldToSvg(n.x, n.y);
         const selected = isSelected('node', n.id);
         const hasSupport = state.supports.some(s => s.nodeId === n.id);
         const hasMoment = state.moments.some(mo => mo.nodeId === n.id);
+        const ns = (Number(n.scale) || 1) * symScale;
 
         const grp = createSvgElement('g', { style: 'cursor: pointer;', 'data-layer-id': n.layerId || '' });
 
@@ -4889,17 +4908,17 @@
         grp.appendChild(createSvgElement('circle', {
           cx: p.x,
           cy: p.y,
-          r: n.isHinge ? 5.2 : (selected ? 5.2 : 3.8),
+          r: (n.isHinge ? 5.2 : (selected ? 5.2 : 3.8)) * ns,
           fill: n.isHinge ? '#ffffff' : (selected ? '#2563eb' : '#0f172a'),
           stroke: n.isHinge ? (selected ? '#2563eb' : '#0f172a') : '#ffffff',
-          'stroke-width': n.isHinge ? 2.2 : 1.4
+          'stroke-width': (n.isHinge ? 2.2 : 1.4) * ns
         }));
 
         // Smart default offset for node label so it never collides with moment arcs or supports
         const rawLbl = (n.label || '').trim();
         if (rawLbl) {
           const lo = n.labelOffset || { dx: 0, dy: 0 };
-          const defaultDy = hasMoment ? -34 : -13;
+          const defaultDy = hasMoment ? -34 * symScale : -13 * ns;
           const lx = p.x + lo.dx;
           const ly = p.y + defaultDy + lo.dy;
 
@@ -7558,7 +7577,48 @@
       return html;
     }
 
+    function enhanceRangeInputsWithNumberFields(container) {
+      if (!container || typeof container.querySelectorAll !== 'function') return;
+      container.querySelectorAll('input[type="range"]').forEach(range => {
+        if (range.dataset.hasNumInput === '1' || !range.parentNode) return;
+        range.dataset.hasNumInput = '1';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-center gap-1.5';
+        range.parentNode.insertBefore(wrap, range);
+        wrap.appendChild(range);
+        range.classList.add('flex-1', 'min-w-0');
+
+        const num = document.createElement('input');
+        num.type = 'number';
+        num.step = range.step || 'any';
+        num.value = range.value;
+        num.className = 'w-14 shrink-0 px-1.5 py-0.5 border border-slate-200 rounded-md bg-white font-mono text-[11px] font-semibold text-slate-700 text-right focus:outline-none focus:ring-1 focus:ring-blue-500';
+        num.title = 'Skriv en talværdi direkte (også over skyderens maks)';
+        wrap.appendChild(num);
+
+        range.addEventListener('input', () => {
+          if (document.activeElement !== num) num.value = range.value;
+        });
+        num.addEventListener('input', () => {
+          const val = parseFloat(num.value);
+          if (!Number.isFinite(val)) return;
+          const curMax = parseFloat(range.max);
+          const curMin = parseFloat(range.min);
+          if (Number.isFinite(curMax) && val > curMax) range.max = String(val);
+          if (Number.isFinite(curMin) && val < curMin) range.min = String(val);
+          range.value = String(val);
+          if (typeof range.oninput === 'function') {
+            range.oninput({ target: range, currentTarget: range });
+          } else {
+            range.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        });
+      });
+    }
+
     function bindLayerSelectorForInspector() {
+      enhanceRangeInputsWithNumberFields(rightPanel);
       if (state.selection.length !== 1) return;
       const sel = state.selection[0];
       const col = getCollectionByType(sel.type);
@@ -7617,6 +7677,7 @@
       } else if (state.activeTab === 'axes') {
         renderAxesAndFontTab();
       }
+      enhanceRangeInputsWithNumberFields(rightPanel);
     }
 
     function renderInspectorTab() {
@@ -7637,43 +7698,413 @@
       }
 
       if (state.selection.length > 1) {
+        const selectedEntries = state.selection
+          .map(s => {
+            const c = getCollectionByType(s.type);
+            const it = c ? c.find(x => x.id === s.id) : null;
+            return it ? { type: s.type, item: it } : null;
+          })
+          .filter(Boolean);
+        const typesSet = new Set(selectedEntries.map(e => e.type));
+        const sameType = typesSet.size === 1 ? [...typesSet][0] : null;
+        const firstItem = selectedEntries[0] ? selectedEntries[0].item : {};
+        const typeNames = {
+          member: 'bjælker / stænger', support: 'understøtninger', pointload: 'punktlaster',
+          lineload: 'linjelaster', moment: 'momenter', node: 'knuder',
+          dimension: 'mållinjer', angle: 'vinkelmål', arrow: 'pile',
+          shape: 'figurer', gridline: 'modullinjer', text: 'tekster',
+          sectioncut: 'snitlinjer', beamcut: 'bjælkesnit', image: 'billeder'
+        };
+        const titleTxt = sameType
+          ? `${selectedEntries.length} ${typeNames[sameType] || 'elementer'} markeret`
+          : `${selectedEntries.length} elementer markeret`;
+
+        const firstColor = (selectedEntries.find(e => e.item.color) || { item: {} }).item.color || '#0f172a';
+        const hasColorable = selectedEntries.some(e => e.type !== 'node' && e.type !== 'image' && e.type !== 'beamcut');
+        const hasTextable = selectedEntries.some(e => e.type !== 'support' && e.type !== 'image');
+
+        let sameTypeHtml = '';
+        if (sameType === 'member') {
+          const sw0 = Number(firstItem.strokeWidth) || 3.4;
+          sameTypeHtml = `
+            <div class="bg-white/90 p-2.5 rounded-lg border border-blue-200/80 space-y-2">
+              <div class="font-bold text-slate-800 text-[11px]">Fælles egenskaber (stænger)</div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Elementtype</label>
+                <select id="multi-mem-kind" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white">
+                  <option value="">(Behold eksisterende)</option>
+                  <option value="beam">Bjælke</option>
+                  <option value="column">Søjle</option>
+                  <option value="truss">Gitterstang (M=0)</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Materiale</label>
+                  <input id="multi-mem-mat" list="dl-materials" type="text" placeholder="f.eks. Stål S235" value="${escapeAttr(firstItem.material || '')}" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Tværsnit</label>
+                  <input id="multi-mem-sec" list="dl-profiles" type="text" placeholder="IPE 240" value="${escapeAttr(firstItem.section || '')}" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white" />
+                </div>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Stregtykkelse: <span id="multi-sw-val">${sw0.toFixed(1)} px</span></label>
+                <input id="multi-sw-inp" type="range" min="0.5" max="20" step="0.2" value="${sw0}" class="w-full accent-blue-600" />
+              </div>
+            </div>`;
+        } else if (sameType === 'support') {
+          const sc0 = Math.round((Number(firstItem.scale) || 1) * 100);
+          const rot0 = Number(firstItem.rotationDeg) || 0;
+          sameTypeHtml = `
+            <div class="bg-white/90 p-2.5 rounded-lg border border-blue-200/80 space-y-2">
+              <div class="font-bold text-slate-800 text-[11px]">Fælles egenskaber (understøtninger)</div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Type</label>
+                <select id="multi-sup-type" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white">
+                  <option value="">(Behold eksisterende)</option>
+                  <option value="pinned">Fast understøtning (led)</option>
+                  <option value="roller">Rulleunderstøtning (hjul)</option>
+                  <option value="fixed">Fast indspænding</option>
+                  <option value="guided">Glidende indspænding</option>
+                  <option value="spring">Fjederunderstøtning</option>
+                  <option value="free">Fri ende</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Størrelse: <span id="multi-sup-sc-val">${sc0}%</span></label>
+                <input id="multi-sup-sc" type="range" min="40" max="300" step="10" value="${sc0}" class="w-full accent-blue-600" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Rotation: <span id="multi-sup-rot-val">${rot0}°</span></label>
+                <input id="multi-sup-rot" type="range" min="-180" max="180" step="5" value="${rot0}" class="w-full accent-blue-600" />
+              </div>
+            </div>`;
+        } else if (sameType === 'pointload') {
+          const sw0 = Number(firstItem.strokeWidth) || 2.2;
+          const len0 = Number(firstItem.arrowLengthPx) || 54;
+          const off0 = Number(firstItem.perpOffsetPx) || 0;
+          sameTypeHtml = `
+            <div class="bg-white/90 p-2.5 rounded-lg border border-blue-200/80 space-y-2">
+              <div class="font-bold text-slate-800 text-[11px]">Fælles egenskaber (punktlaster)</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Kraft (kN)</label>
+                  <input id="multi-pl-mag" type="number" step="any" placeholder="Skriv kN" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white font-mono" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Retning</label>
+                  <select id="multi-pl-dir" class="w-full px-1.5 py-1 border border-slate-200 rounded-lg bg-white">
+                    <option value="">(Behold)</option>
+                    <option value="down">Ned (↓)</option>
+                    <option value="up">Op (↑)</option>
+                    <option value="right">Højre (→)</option>
+                    <option value="left">Venstre (←)</option>
+                    <option value="perp">Vinkelret</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Pilelængde: <span id="multi-len-val">${len0} px</span></label>
+                <input id="multi-len-inp" type="range" min="20" max="160" value="${len0}" class="w-full accent-blue-600" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Tykkelse: <span id="multi-sw-val">${sw0.toFixed(1)} px</span></label>
+                <input id="multi-sw-inp" type="range" min="0.5" max="20" step="0.2" value="${sw0}" class="w-full accent-blue-600" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Forskydning (op/ned): <span id="multi-off-val">${off0} px</span></label>
+                <input id="multi-off-inp" type="range" min="-140" max="180" step="2" value="${off0}" class="w-full accent-blue-600" />
+              </div>
+            </div>`;
+        } else if (sameType === 'lineload') {
+          const sw0 = Number(firstItem.strokeWidth) || 1.7;
+          const len0 = Number(firstItem.arrowLengthPx) || 40;
+          const off0 = Number(firstItem.perpOffsetPx) || 0;
+          sameTypeHtml = `
+            <div class="bg-white/90 p-2.5 rounded-lg border border-blue-200/80 space-y-2">
+              <div class="font-bold text-slate-800 text-[11px]">Fælles egenskaber (linjelaster)</div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Intensitet q (kN/m)</label>
+                <input id="multi-ll-q" type="number" step="any" placeholder="Skriv q (kN/m)" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white font-mono" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Pilehøjde: <span id="multi-len-val">${len0} px</span></label>
+                <input id="multi-len-inp" type="range" min="16" max="140" value="${len0}" class="w-full accent-blue-600" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Tykkelse: <span id="multi-sw-val">${sw0.toFixed(1)} px</span></label>
+                <input id="multi-sw-inp" type="range" min="0.5" max="20" step="0.2" value="${sw0}" class="w-full accent-blue-600" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Forskydning (op/ned): <span id="multi-off-val">${off0} px</span></label>
+                <input id="multi-off-inp" type="range" min="-120" max="180" step="2" value="${off0}" class="w-full accent-blue-600" />
+              </div>
+            </div>`;
+        } else if (sameType === 'moment') {
+          const sw0 = Number(firstItem.strokeWidth) || 2.3;
+          const rad0 = Number(firstItem.radiusPx) || 26;
+          sameTypeHtml = `
+            <div class="bg-white/90 p-2.5 rounded-lg border border-blue-200/80 space-y-2">
+              <div class="font-bold text-slate-800 text-[11px]">Fælles egenskaber (momenter)</div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Moment (kNm)</label>
+                <input id="multi-mo-mag" type="number" step="any" placeholder="Skriv kNm" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white font-mono" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Radius: <span id="multi-rad-val">${rad0} px</span></label>
+                <input id="multi-rad-inp" type="range" min="12" max="90" value="${rad0}" class="w-full accent-blue-600" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Tykkelse: <span id="multi-sw-val">${sw0.toFixed(1)} px</span></label>
+                <input id="multi-sw-inp" type="range" min="0.5" max="20" step="0.2" value="${sw0}" class="w-full accent-blue-600" />
+              </div>
+            </div>`;
+        } else if (sameType === 'node') {
+          const sc0 = Math.round((Number(firstItem.scale) || 1) * 100);
+          sameTypeHtml = `
+            <div class="bg-white/90 p-2.5 rounded-lg border border-blue-200/80 space-y-2">
+              <div class="font-bold text-slate-800 text-[11px]">Fælles egenskaber (knuder)</div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Knudestørrelse: <span id="multi-node-sc-val">${sc0}%</span></label>
+                <input id="multi-node-sc" type="range" min="50" max="300" step="10" value="${sc0}" class="w-full accent-blue-600" />
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="multi-node-hinge-on" type="button" class="py-1 rounded bg-slate-100 hover:bg-blue-100 text-[11px] font-semibold">Sæt charnier</button>
+                <button id="multi-node-hinge-off" type="button" class="py-1 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold">Fjern charnier</button>
+              </div>
+            </div>`;
+        } else if (sameType === 'shape' || sameType === 'arrow' || sameType === 'gridline') {
+          const sw0 = Number(firstItem.strokeWidth) || 2;
+          sameTypeHtml = `
+            <div class="bg-white/90 p-2.5 rounded-lg border border-blue-200/80 space-y-2">
+              <div class="font-bold text-slate-800 text-[11px]">Fælles egenskaber (${typeNames[sameType]})</div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Stregtykkelse: <span id="multi-sw-val">${sw0.toFixed(1)} px</span></label>
+                <input id="multi-sw-inp" type="range" min="0.5" max="20" step="0.2" value="${sw0}" class="w-full accent-blue-600" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Stregtype</label>
+                <select id="multi-dash-sel" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white">
+                  <option value="">(Behold eksisterende)</option>
+                  <option value="solid">Fuldt optrukket</option>
+                  <option value="dashed">Stiplet</option>
+                  <option value="dotted">Prikket</option>
+                  <option value="dashdot">Streg-prik</option>
+                </select>
+              </div>
+            </div>`;
+        } else if (sameType === 'dimension') {
+          const off0 = Number(firstItem.offsetPx) || 34;
+          sameTypeHtml = `
+            <div class="bg-white/90 p-2.5 rounded-lg border border-blue-200/80 space-y-2">
+              <div class="font-bold text-slate-800 text-[11px]">Fælles egenskaber (mållinjer)</div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Afstand: <span id="multi-dim-off-val">${off0} px</span></label>
+                <input id="multi-dim-off" type="range" min="-140" max="140" value="${off0}" class="w-full accent-blue-600" />
+              </div>
+            </div>`;
+        } else if (sameType === 'text') {
+          sameTypeHtml = `
+            <div class="bg-white/90 p-2.5 rounded-lg border border-blue-200/80 space-y-2">
+              <div class="font-bold text-slate-800 text-[11px]">Fælles egenskaber (tekster)</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="multi-txt-bold" type="button" class="py-1 rounded bg-slate-100 hover:bg-blue-100 font-bold text-[11px]">Skift Fed (B)</button>
+                <button id="multi-txt-italic" type="button" class="py-1 rounded bg-slate-100 hover:bg-blue-100 italic text-[11px]">Skift Kursiv (I)</button>
+              </div>
+            </div>`;
+        }
+
         rightPanel.innerHTML = `
           <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-2.5">
-            <div class="font-bold text-blue-900">${state.selection.length} elementer markeret</div>
-            <p class="text-blue-800/80">Træk i et af elementerne for at flytte hele gruppen samlet, eller tilpas dem herunder.</p>
-            <div class="bg-white/80 p-2 rounded-lg border border-blue-200/80">
+            <div class="font-bold text-blue-900">${titleTxt}</div>
+            <p class="text-[11px] text-blue-800/80">Træk for at flytte samlet, eller redigér fælles egenskaber herunder.</p>
+            ${hasColorable ? `
+            <div class="flex items-center justify-between bg-white/90 px-2.5 py-2 rounded-lg border border-blue-200/80">
+              <span class="font-semibold text-slate-700 text-[11px]">Farve (alle markerede)</span>
+              <button id="multi-color-btn" type="button" class="w-7 h-7 rounded-lg border border-slate-300 shadow-sm" style="background:${firstColor}"></button>
+            </div>` : ''}
+            ${sameTypeHtml}
+            ${hasTextable ? `
+            <div class="bg-white/90 p-2 rounded-lg border border-blue-200/80">
               <div class="flex items-center justify-between mb-1">
                 <label class="font-semibold text-slate-700 text-[11px]">Tekststørrelse (markerede): <span id="multi-fs-val">13 px</span></label>
                 <button id="multi-fs-reset" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline">Auto</button>
               </div>
               <input id="multi-fs-inp" type="range" min="6" max="48" step="0.5" value="13" class="w-full accent-blue-600" />
-            </div>
+            </div>` : ''}
+            ${state.layers && state.layers.length > 0 ? `
+            <div class="bg-white/90 p-2 rounded-lg border border-blue-200/80">
+              <label class="block font-semibold text-slate-700 text-[11px] mb-1">Flyt markerede til lag</label>
+              <select id="multi-layer-sel" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white text-xs">
+                <option value="__keep__">(Behold nuværende lag)</option>
+                <option value="">Standard (intet brugerlag)</option>
+                ${state.layers.map(l => `<option value="${l.id}">${l.name}</option>`).join('')}
+              </select>
+            </div>` : ''}
             <div class="grid grid-cols-2 gap-1.5 pt-1">
               <button id="multi-dup-btn" class="py-1.5 px-2 rounded-lg bg-white hover:bg-blue-100 text-blue-700 font-semibold border border-blue-200">Duplikér (Ctrl+D)</button>
               <button id="multi-del-btn" class="py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold">Slet alle</button>
             </div>
           </div>`;
-        document.getElementById('multi-fs-inp').oninput = e => {
+
+        const multiColBtn = document.getElementById('multi-color-btn');
+        if (multiColBtn) {
+          multiColBtn.onclick = e => openColorWheel(e.currentTarget, firstColor, hex => {
+            selectedEntries.forEach(ent => {
+              if (ent.type !== 'node' && ent.type !== 'image' && ent.type !== 'beamcut') ent.item.color = hex;
+            });
+            e.currentTarget.style.background = hex;
+            scheduleRender();
+          });
+        }
+        const multiFsInp = document.getElementById('multi-fs-inp');
+        if (multiFsInp) {
+          multiFsInp.oninput = e => {
+            const val = parseFloat(e.target.value);
+            document.getElementById('multi-fs-val').textContent = `${val} px`;
+            selectedEntries.forEach(ent => { if (ent.type !== 'support' && ent.type !== 'image') ent.item.fontSize = val; });
+            scheduleRender();
+          };
+        }
+        const multiFsReset = document.getElementById('multi-fs-reset');
+        if (multiFsReset) {
+          multiFsReset.onclick = () => {
+            pushHistory();
+            selectedEntries.forEach(ent => { delete ent.item.fontSize; });
+            scheduleRender();
+            showToast('Nulstillede tekststørrelse for markerede');
+          };
+        }
+        const multiLayerSel = document.getElementById('multi-layer-sel');
+        if (multiLayerSel) {
+          multiLayerSel.onchange = e => {
+            if (e.target.value === '__keep__') return;
+            pushHistory();
+            const lid = e.target.value || null;
+            selectedEntries.forEach(ent => { ent.item.layerId = lid; });
+            scheduleRender();
+            showToast('Flyttede markerede til lag');
+          };
+        }
+
+        // Bind same-type controls
+        const bindEl = (elId, evt, fn) => { const el = document.getElementById(elId); if (el) el[evt] = fn; };
+        bindEl('multi-sw-inp', 'oninput', e => {
           const val = parseFloat(e.target.value);
-          document.getElementById('multi-fs-val').textContent = `${val} px`;
-          state.selection.forEach(s => {
-            if (s.type === 'support') return;
-            const c = getCollectionByType(s.type);
-            const it = c ? c.find(x => x.id === s.id) : null;
-            if (it) it.fontSize = val;
-          });
+          if (!Number.isFinite(val) || val <= 0) return;
+          document.getElementById('multi-sw-val').textContent = `${val.toFixed(1)} px`;
+          selectedEntries.forEach(ent => { ent.item.strokeWidth = val; });
           scheduleRender();
-        };
-        document.getElementById('multi-fs-reset').onclick = () => {
+        });
+        bindEl('multi-len-inp', 'oninput', e => {
+          const val = parseFloat(e.target.value);
+          if (!Number.isFinite(val)) return;
+          document.getElementById('multi-len-val').textContent = `${Math.round(val)} px`;
+          selectedEntries.forEach(ent => { ent.item.arrowLengthPx = val; });
+          scheduleRender();
+        });
+        bindEl('multi-off-inp', 'oninput', e => {
+          const val = parseFloat(e.target.value) || 0;
+          document.getElementById('multi-off-val').textContent = `${Math.round(val)} px`;
+          selectedEntries.forEach(ent => { ent.item.perpOffsetPx = val; });
+          scheduleRender();
+        });
+        bindEl('multi-mem-kind', 'onchange', e => {
+          if (!e.target.value) return;
           pushHistory();
-          state.selection.forEach(s => {
-            const c = getCollectionByType(s.type);
-            const it = c ? c.find(x => x.id === s.id) : null;
-            if (it) delete it.fontSize;
-          });
+          selectedEntries.forEach(ent => { ent.item.kind = e.target.value; });
           scheduleRender();
-          showToast('Nulstillede tekststørrelse for markerede');
-        };
+        });
+        bindEl('multi-mem-mat', 'oninput', e => {
+          selectedEntries.forEach(ent => { ent.item.material = e.target.value; });
+          scheduleRender();
+        });
+        bindEl('multi-mem-sec', 'oninput', e => {
+          selectedEntries.forEach(ent => { ent.item.section = e.target.value; });
+          scheduleRender();
+        });
+        bindEl('multi-sup-type', 'onchange', e => {
+          if (!e.target.value) return;
+          pushHistory();
+          selectedEntries.forEach(ent => { ent.item.type = e.target.value; });
+          scheduleRender();
+        });
+        bindEl('multi-sup-sc', 'oninput', e => {
+          const pct = parseFloat(e.target.value) || 100;
+          document.getElementById('multi-sup-sc-val').textContent = `${Math.round(pct)}%`;
+          selectedEntries.forEach(ent => { ent.item.scale = pct / 100; });
+          scheduleRender();
+        });
+        bindEl('multi-sup-rot', 'oninput', e => {
+          const deg = parseFloat(e.target.value) || 0;
+          document.getElementById('multi-sup-rot-val').textContent = `${Math.round(deg)}°`;
+          selectedEntries.forEach(ent => { ent.item.rotationDeg = deg; });
+          scheduleRender();
+        });
+        bindEl('multi-pl-mag', 'oninput', e => {
+          const val = parseFloat(e.target.value);
+          if (!Number.isFinite(val)) return;
+          selectedEntries.forEach(ent => { ent.item.magnitude = val; });
+          scheduleRender();
+        });
+        bindEl('multi-pl-dir', 'onchange', e => {
+          if (!e.target.value) return;
+          pushHistory();
+          selectedEntries.forEach(ent => { ent.item.direction = e.target.value; });
+          scheduleRender();
+        });
+        bindEl('multi-ll-q', 'oninput', e => {
+          const val = parseFloat(e.target.value);
+          if (!Number.isFinite(val)) return;
+          selectedEntries.forEach(ent => { ent.item.q1 = val; if (ent.item.shape === 'uniform') ent.item.q2 = val; });
+          scheduleRender();
+        });
+        bindEl('multi-mo-mag', 'oninput', e => {
+          const val = parseFloat(e.target.value);
+          if (!Number.isFinite(val)) return;
+          selectedEntries.forEach(ent => { ent.item.magnitude = val; });
+          scheduleRender();
+        });
+        bindEl('multi-rad-inp', 'oninput', e => {
+          const val = parseFloat(e.target.value) || 26;
+          document.getElementById('multi-rad-val').textContent = `${Math.round(val)} px`;
+          selectedEntries.forEach(ent => { ent.item.radiusPx = val; });
+          scheduleRender();
+        });
+        bindEl('multi-node-sc', 'oninput', e => {
+          const pct = parseFloat(e.target.value) || 100;
+          document.getElementById('multi-node-sc-val').textContent = `${Math.round(pct)}%`;
+          selectedEntries.forEach(ent => { ent.item.scale = pct / 100; });
+          scheduleRender();
+        });
+        bindEl('multi-node-hinge-on', 'onclick', () => { pushHistory(); selectedEntries.forEach(ent => { ent.item.isHinge = true; }); scheduleRender(); });
+        bindEl('multi-node-hinge-off', 'onclick', () => { pushHistory(); selectedEntries.forEach(ent => { ent.item.isHinge = false; }); scheduleRender(); });
+        bindEl('multi-dash-sel', 'onchange', e => {
+          if (!e.target.value) return;
+          pushHistory();
+          selectedEntries.forEach(ent => { ent.item.dashStyle = e.target.value; });
+          scheduleRender();
+        });
+        bindEl('multi-dim-off', 'oninput', e => {
+          const val = parseFloat(e.target.value) || 0;
+          document.getElementById('multi-dim-off-val').textContent = `${Math.round(val)} px`;
+          selectedEntries.forEach(ent => { ent.item.offsetPx = val; });
+          scheduleRender();
+        });
+        bindEl('multi-txt-bold', 'onclick', () => {
+          pushHistory();
+          const targetBold = !firstItem.bold;
+          selectedEntries.forEach(ent => { ent.item.bold = targetBold; });
+          scheduleRender();
+        });
+        bindEl('multi-txt-italic', 'onclick', () => {
+          pushHistory();
+          const targetItalic = !firstItem.italic;
+          selectedEntries.forEach(ent => { ent.item.italic = targetItalic; });
+          scheduleRender();
+        });
+
         document.getElementById('multi-dup-btn').onclick = () => duplicateSelection();
         document.getElementById('multi-del-btn').onclick = () => deleteSelection();
         return;
@@ -7742,6 +8173,13 @@
               <input id="insp-node-y" type="number" step="any" value="${Number((n.y * unitMul).toFixed(3))}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono" />
             </div>
           </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-semibold text-slate-600">Knudestørrelse: <span id="insp-node-scale-val">${Math.round((Number(n.scale) || 1) * 100)}%</span></label>
+              <button id="insp-node-scale-reset" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline">100%</button>
+            </div>
+            <input id="insp-node-scale" type="range" min="50" max="300" step="10" value="${Math.round((Number(n.scale) || 1) * 100)}" class="w-full accent-blue-600" />
+          </div>
           <button id="insp-node-resetlbl" class="w-full py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-200">Nulstil bogstavplacering</button>
           ${renderLayerSelectorForInspector()}
           <button id="insp-del-btn" class="w-full py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold border border-rose-200 mt-1">Slet knude (Backspace)</button>`;
@@ -7750,6 +8188,19 @@
         document.getElementById('insp-node-hinge').onchange = e => { pushHistory(); n.isHinge = e.target.checked; scheduleRender(); };
         document.getElementById('insp-node-x').onchange = e => { pushHistory(); n.x = (parseFloat(e.target.value) || 0) / unitMul; scheduleRender(); };
         document.getElementById('insp-node-y').onchange = e => { pushHistory(); n.y = (parseFloat(e.target.value) || 0) / unitMul; scheduleRender(); };
+        document.getElementById('insp-node-scale').oninput = e => {
+          const pct = parseInt(e.target.value, 10) || 100;
+          n.scale = pct / 100;
+          document.getElementById('insp-node-scale-val').textContent = `${pct}%`;
+          scheduleRender();
+        };
+        document.getElementById('insp-node-scale-reset').onclick = () => {
+          pushHistory();
+          n.scale = 1;
+          scheduleRender();
+          renderInspectorTab();
+          bindLayerSelectorForInspector();
+        };
         document.getElementById('insp-node-resetlbl').onclick = () => { pushHistory(); n.labelOffset = { dx: 0, dy: 0 }; scheduleRender(); };
         bindCommonLockAndDelete();
         return;
@@ -7827,7 +8278,7 @@
 
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Stregtykkelse: <span id="insp-mem-sw-val">${(Number(m.strokeWidth) || 3.4).toFixed(1)} px</span></label>
-            <input id="insp-mem-sw" type="range" min="1.5" max="7" step="0.2" value="${Number(m.strokeWidth) || 3.4}" class="w-full accent-blue-600" />
+            <input id="insp-mem-sw" type="range" min="0.5" max="20" step="0.2" value="${Number(m.strokeWidth) || 3.4}" class="w-full accent-blue-600" />
           </div>
 
           <div class="flex items-center justify-between pt-1">
@@ -7922,6 +8373,16 @@
             </select>
           </div>
           <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-semibold text-slate-600">Størrelse: <span id="insp-sup-scale-val">${Math.round((Number(sup.scale) || 1) * 100)}%</span></label>
+              <button id="insp-sup-scale-reset" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline">100%</button>
+            </div>
+            <input id="insp-sup-scale" type="range" min="40" max="300" step="10" value="${Math.round((Number(sup.scale) || 1) * 100)}" class="w-full accent-blue-600" />
+            <div class="flex gap-1 pt-1">
+              ${[75, 100, 150, 200].map(pct => `<button data-supset="${pct}" type="button" class="sup-scale-btn flex-1 py-1 rounded bg-slate-100 hover:bg-blue-100 font-mono text-[10.5px] font-semibold">${pct}%</button>`).join('')}
+            </div>
+          </div>
+          <div>
             <label class="block font-semibold text-slate-600 mb-1">Rotation: <span id="insp-sup-rot-val">${sup.rotationDeg || 0}°</span></label>
             <input id="insp-sup-rot" type="range" min="-180" max="180" step="5" value="${sup.rotationDeg || 0}" class="w-full accent-blue-600" />
             <div class="flex gap-1 pt-1">
@@ -7961,6 +8422,20 @@
           renderInspectorTab();
           bindLayerSelectorForInspector();
         };
+        const applySupScalePct = pct => {
+          const clamped = Math.max(40, Math.min(300, Math.round(pct)));
+          sup.scale = clamped / 100;
+          const vEl = document.getElementById('insp-sup-scale-val');
+          if (vEl) vEl.textContent = `${clamped}%`;
+          const iEl = document.getElementById('insp-sup-scale');
+          if (iEl) iEl.value = clamped;
+          scheduleRender();
+        };
+        document.getElementById('insp-sup-scale').oninput = e => applySupScalePct(parseInt(e.target.value, 10) || 100);
+        document.getElementById('insp-sup-scale-reset').onclick = () => { pushHistory(); applySupScalePct(100); };
+        rightPanel.querySelectorAll('.sup-scale-btn').forEach(btn => {
+          btn.onclick = () => { pushHistory(); applySupScalePct(parseInt(btn.dataset.supset, 10)); };
+        });
         document.getElementById('insp-sup-rot').oninput = e => {
           sup.rotationDeg = parseInt(e.target.value, 10);
           document.getElementById('insp-sup-rot-val').textContent = `${sup.rotationDeg}°`;
@@ -8030,7 +8505,7 @@
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Tykkelse: <span id="insp-pl-sw-val">${(Number(pl.strokeWidth) || 2.2).toFixed(1)} px</span></label>
-              <input id="insp-pl-sw" type="range" min="1.2" max="6" step="0.2" value="${Number(pl.strokeWidth) || 2.2}" class="w-full accent-blue-600" />
+              <input id="insp-pl-sw" type="range" min="0.5" max="20" step="0.2" value="${Number(pl.strokeWidth) || 2.2}" class="w-full accent-blue-600" />
             </div>
           </div>
           <div>
@@ -8240,7 +8715,7 @@
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Tykkelse: <span id="insp-ll-sw-val">${(Number(ll.strokeWidth) || 1.7).toFixed(1)} px</span></label>
-              <input id="insp-ll-sw" type="range" min="1" max="5" step="0.2" value="${Number(ll.strokeWidth) || 1.7}" class="w-full accent-blue-600" />
+              <input id="insp-ll-sw" type="range" min="0.5" max="20" step="0.2" value="${Number(ll.strokeWidth) || 1.7}" class="w-full accent-blue-600" />
             </div>
           </div>
 
@@ -8481,7 +8956,7 @@
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Tykkelse: <span id="insp-mo-sw-val">${(Number(mo.strokeWidth) || 2.3).toFixed(1)} px</span></label>
-              <input id="insp-mo-sw" type="range" min="1.2" max="5" step="0.2" value="${Number(mo.strokeWidth) || 2.3}" class="w-full accent-blue-600" />
+              <input id="insp-mo-sw" type="range" min="0.5" max="20" step="0.2" value="${Number(mo.strokeWidth) || 2.3}" class="w-full accent-blue-600" />
             </div>
           </div>
           <div>
@@ -8843,7 +9318,7 @@
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Tykkelse: <span id="insp-gl-sw-val">${(Number(gl.strokeWidth) || 1.3).toFixed(1)} px</span></label>
-              <input id="insp-gl-sw" type="range" min="0.8" max="4" step="0.1" value="${Number(gl.strokeWidth) || 1.3}" class="w-full accent-blue-600" />
+              <input id="insp-gl-sw" type="range" min="0.5" max="20" step="0.1" value="${Number(gl.strokeWidth) || 1.3}" class="w-full accent-blue-600" />
             </div>
           </div>
 
@@ -8941,7 +9416,7 @@
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Tykkelse: <span id="insp-arr-sw-val">${(Number(arr.strokeWidth) || 2.3).toFixed(1)} px</span></label>
-              <input id="insp-arr-sw" type="range" min="1.2" max="6" step="0.2" value="${Number(arr.strokeWidth) || 2.3}" class="w-full accent-blue-600" />
+              <input id="insp-arr-sw" type="range" min="0.5" max="20" step="0.2" value="${Number(arr.strokeWidth) || 2.3}" class="w-full accent-blue-600" />
             </div>
           </div>
           <label class="flex items-center gap-1.5 cursor-pointer">
@@ -9030,7 +9505,7 @@
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Tykkelse: <span id="insp-shp-sw-val">${(Number(shp.strokeWidth) || 2).toFixed(1)} px</span></label>
-              <input id="insp-shp-sw" type="range" min="1" max="8" step="0.2" value="${Number(shp.strokeWidth) || 2}" class="w-full accent-blue-600" />
+              <input id="insp-shp-sw" type="range" min="0.5" max="20" step="0.2" value="${Number(shp.strokeWidth) || 2}" class="w-full accent-blue-600" />
             </div>
           </div>
 
@@ -9932,9 +10407,19 @@
             <label class="font-semibold text-slate-600">Tekststørrelse (alt tekst): <span id="global-ts-val">${Math.round((Number(state.globalTextScale) || 1) * 100)}%</span></label>
             <button id="global-ts-reset" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline">100%</button>
           </div>
-          <input id="global-ts-inp" type="range" min="40" max="250" step="5" value="${Math.round((Number(state.globalTextScale) || 1) * 100)}" class="w-full accent-blue-600" />
-          <div class="flex gap-1 pt-1">
-            ${[75, 100, 125, 150].map(pct => `<button data-tspct="${pct}" type="button" class="global-ts-preset flex-1 py-1 rounded bg-slate-100 hover:bg-blue-100 font-mono text-[10.5px] font-semibold">${pct}%</button>`).join('')}
+          <input id="global-ts-inp" type="range" min="40" max="300" step="5" value="${Math.round((Number(state.globalTextScale) || 1) * 100)}" class="w-full accent-blue-600" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-semibold text-slate-600">Symboler &amp; streger (alt): <span id="global-sym-val">${Math.round((Number(state.globalSymbolScale) || 1) * 100)}%</span></label>
+            <button id="global-sym-reset" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline">100%</button>
+          </div>
+          <input id="global-sym-inp" type="range" min="40" max="300" step="5" value="${Math.round((Number(state.globalSymbolScale) || 1) * 100)}" class="w-full accent-indigo-600" />
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-1.5">
+          <div class="text-[10.5px] font-bold text-slate-700">Skalér ALT på én gang (tekst + symboler)</div>
+          <div class="flex gap-1">
+            ${[75, 100, 150, 200, 250].map(pct => `<button data-allpct="${pct}" type="button" class="global-all-preset flex-1 py-1 rounded bg-white hover:bg-blue-100 border border-slate-200 font-mono text-[10.5px] font-semibold">${pct}%</button>`).join('')}
           </div>
         </div>
 
@@ -9966,7 +10451,7 @@
       document.getElementById('ax-col-btn').onclick = e => openColorWheel(e.currentTarget, cs.color, hex => { cs.color = hex; e.currentTarget.style.background = hex; scheduleRender(); });
       document.getElementById('global-font-sel').onchange = e => { state.fontFamily = e.target.value; scheduleRender(); };
       const applyGlobalTextPct = pct => {
-        const clamped = Math.max(40, Math.min(250, Math.round(pct)));
+        const clamped = Math.max(40, Math.min(300, Math.round(pct)));
         state.globalTextScale = clamped / 100;
         const valEl = document.getElementById('global-ts-val');
         if (valEl) valEl.textContent = `${clamped}%`;
@@ -9975,10 +10460,26 @@
         syncUiWithState();
         scheduleRender();
       };
+      const applyGlobalSymPct = pct => {
+        const clamped = Math.max(40, Math.min(300, Math.round(pct)));
+        state.globalSymbolScale = clamped / 100;
+        const valEl = document.getElementById('global-sym-val');
+        if (valEl) valEl.textContent = `${clamped}%`;
+        const inpEl = document.getElementById('global-sym-inp');
+        if (inpEl) inpEl.value = clamped;
+        syncUiWithState();
+        scheduleRender();
+      };
       document.getElementById('global-ts-inp').oninput = e => applyGlobalTextPct(parseInt(e.target.value, 10) || 100);
       document.getElementById('global-ts-reset').onclick = () => applyGlobalTextPct(100);
-      rightPanel.querySelectorAll('.global-ts-preset').forEach(btn => {
-        btn.onclick = () => applyGlobalTextPct(parseInt(btn.dataset.tspct, 10));
+      document.getElementById('global-sym-inp').oninput = e => applyGlobalSymPct(parseInt(e.target.value, 10) || 100);
+      document.getElementById('global-sym-reset').onclick = () => applyGlobalSymPct(100);
+      rightPanel.querySelectorAll('.global-all-preset').forEach(btn => {
+        btn.onclick = () => {
+          const pct = parseInt(btn.dataset.allpct, 10);
+          applyGlobalTextPct(pct);
+          applyGlobalSymPct(pct);
+        };
       });
       document.getElementById('lock-grp-struct').onchange = e => { state.locks.structure = e.target.checked; };
       document.getElementById('lock-grp-sup').onchange = e => { state.locks.supports = e.target.checked; };
@@ -10914,6 +11415,7 @@
           showGrid: state.showGrid,
           fontFamily: state.fontFamily,
           globalTextScale: Number(state.globalTextScale) || 1,
+          globalSymbolScale: Number(state.globalSymbolScale) || 1,
           italicSymbols: state.italicSymbols,
           diagrams: JSON.parse(JSON.stringify(state.diagrams)),
           coordSystem: JSON.parse(JSON.stringify(state.coordSystem)),
@@ -10988,6 +11490,7 @@
       if (typeof s.showGrid === 'boolean') state.showGrid = s.showGrid;
       if (s.fontFamily) state.fontFamily = s.fontFamily;
       state.globalTextScale = Number.isFinite(Number(s.globalTextScale)) && Number(s.globalTextScale) > 0 ? Number(s.globalTextScale) : 1;
+      state.globalSymbolScale = Number.isFinite(Number(s.globalSymbolScale)) && Number(s.globalSymbolScale) > 0 ? Number(s.globalSymbolScale) : 1;
       if (typeof s.italicSymbols === 'boolean') state.italicSymbols = s.italicSymbols;
       if (s.diagrams && typeof s.diagrams === 'object') {
         state.diagrams = { ...state.diagrams, ...s.diagrams };
@@ -12468,10 +12971,10 @@
       const verInfoText = `StatikTegner ${APP_VERSION} • Opdateret ${APP_BUILD_TIME}`;
       const verTooltipEl = document.getElementById('app-version-tooltip');
       if (verTooltipEl) verTooltipEl.textContent = verInfoText;
-      // Global text scale quick buttons in top sub-toolbar
+      // Global text & symbol scale quick buttons in top sub-toolbar
       const adjustGlobalTextScale = (deltaPct, absolutePct = null) => {
         const curPct = Math.round((Number(state.globalTextScale) || 1) * 100);
-        const nextPct = Math.max(40, Math.min(250, absolutePct !== null ? absolutePct : curPct + deltaPct));
+        const nextPct = Math.max(40, Math.min(300, absolutePct !== null ? absolutePct : curPct + deltaPct));
         state.globalTextScale = nextPct / 100;
         syncUiWithState();
         scheduleRender();
@@ -12480,6 +12983,18 @@
       document.getElementById('btn-textscale-down').onclick = () => adjustGlobalTextScale(-10);
       document.getElementById('btn-textscale-up').onclick = () => adjustGlobalTextScale(10);
       document.getElementById('btn-textscale-reset').onclick = () => adjustGlobalTextScale(0, 100);
+
+      const adjustGlobalSymScale = (deltaPct, absolutePct = null) => {
+        const curPct = Math.round((Number(state.globalSymbolScale) || 1) * 100);
+        const nextPct = Math.max(40, Math.min(300, absolutePct !== null ? absolutePct : curPct + deltaPct));
+        state.globalSymbolScale = nextPct / 100;
+        syncUiWithState();
+        scheduleRender();
+        if (state.activeTab === 'axes') renderAxesAndFontTab();
+      };
+      document.getElementById('btn-symscale-down').onclick = () => adjustGlobalSymScale(-15);
+      document.getElementById('btn-symscale-up').onclick = () => adjustGlobalSymScale(15);
+      document.getElementById('btn-symscale-reset').onclick = () => adjustGlobalSymScale(0, 100);
 
       document.getElementById('chk-snap').onchange = e => { state.snap = e.target.checked; };
       document.getElementById('chk-grid').onchange = e => { state.showGrid = e.target.checked; scheduleRender(); };
