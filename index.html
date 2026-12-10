@@ -71,7 +71,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.2.1 • Opdateret 10-12-2026 kl. 10:49</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.2.2 • Opdateret 10-12-2026 kl. 11:03</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -191,7 +191,10 @@
       </button>
       <div class="hidden sm:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold gap-0.5">
         <button id="btn-export-svg" class="px-2 py-1 rounded-md hover:bg-white text-slate-700" title="Hurtig vektor-SVG eksport">SVG</button>
-        <button id="btn-export-png" class="px-2 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white shadow-sm" title="Hurtig PNG eksport">PNG</button>
+        <button id="btn-export-png" class="px-2 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white shadow-sm" title="Download PNG">PNG</button>
+        <button id="btn-copy-png" class="px-1.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1" title="Kopiér PNG til udklipsholder (markeret område eller hele modellen) — klar til Ctrl+V">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
         <button id="btn-export-pdf" class="px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white shadow-sm" title="Hurtig vektor-PDF eksport">PDF</button>
       </div>
     </div>
@@ -459,6 +462,7 @@
           </label>
           <div id="export-region-pill" class="hidden flex items-center gap-1.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-md px-2 py-0.5 text-[11px] font-semibold">
             <span>Eksportområde aktivt</span>
+            <button id="btn-copy-region-png" type="button" class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold" title="Kopiér markeret område som PNG til udklipsholder">Kopiér PNG</button>
             <button id="btn-clear-export-region" class="text-emerald-700 hover:text-rose-600 font-bold" title="Ryd markeret eksportområde">✕</button>
           </div>
           <div id="coord-readout" class="font-mono text-[11px] bg-slate-100 border border-slate-200 rounded-md px-2 py-0.5 text-slate-700 w-44 text-center shrink-0">
@@ -626,8 +630,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.2.1';
-    const APP_BUILD_TIME = '10-12-2026 kl. 10:49';
+    const APP_VERSION = 'v1.2.2';
+    const APP_BUILD_TIME = '10-12-2026 kl. 11:03';
 
     const state = {
       tool: 'select',
@@ -11359,35 +11363,71 @@
       showToast(`Eksporterede SVG (${modeTxt})`);
     }
 
+    function renderExportPngBlob(regionMode = null, scale = 3) {
+      return new Promise((resolve, reject) => {
+        const mode = regionMode || (state.exportRegion ? 'region' : 'all');
+        const { svgStr, width, height } = generateCleanExportSvgString(mode, { whiteBg: true, includeFrame: state.exportSettings.includeFrame });
+        const maxDim = 8192;
+        const effScale = Math.min(scale, maxDim / Math.max(1, width), maxDim / Math.max(1, height));
+        const img = new Image();
+        const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(width * effScale));
+          canvas.height = Math.max(1, Math.round(height * effScale));
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          canvas.toBlob(blob => {
+            if (blob) resolve({ blob, mode });
+            else reject(new Error('Kunne ikke danne PNG'));
+          }, 'image/png');
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Kunne ikke rendere SVG til PNG'));
+        };
+        img.src = url;
+      });
+    }
+
     function exportPng(regionMode = null, scale = 3) {
       const mode = regionMode || (state.exportRegion ? 'region' : 'all');
-      const { svgStr, width, height } = generateCleanExportSvgString(mode, { whiteBg: true, includeFrame: state.exportSettings.includeFrame });
-      const maxDim = 8192;
-      const effScale = Math.min(scale, maxDim / Math.max(1, width), maxDim / Math.max(1, height));
-      const img = new Image();
-      const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(svgBlob);
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(width * effScale));
-        canvas.height = Math.max(1, Math.round(height * effScale));
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        canvas.toBlob(blob => {
-          const pngUrl = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = pngUrl;
-          a.download = 'statik-tegning.png';
-          a.click();
-          URL.revokeObjectURL(pngUrl);
-          const modeTxt = mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen');
-          showToast(`Eksporterede PNG (${modeTxt})`);
-        }, 'image/png');
-      };
-      img.src = url;
+      renderExportPngBlob(mode, scale).then(({ blob }) => {
+        const pngUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = pngUrl;
+        a.download = 'statik-tegning.png';
+        a.click();
+        URL.revokeObjectURL(pngUrl);
+        const modeTxt = mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen');
+        showToast(`Eksporterede PNG (${modeTxt})`);
+      }).catch(() => showToast('Kunne ikke eksportere PNG'));
+    }
+
+    function copyPngToClipboard(regionMode = null, scale = 3) {
+      const mode = regionMode || (state.exportRegion ? 'region' : 'all');
+      const modeTxt = mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen');
+      if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem === 'undefined') {
+        showToast('Udklipsholder kræver HTTPS — downloader PNG i stedet');
+        exportPng(mode, scale);
+        return;
+      }
+      const blobPromise = renderExportPngBlob(mode, scale).then(res => res.blob);
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })])
+        .then(() => showToast(`Kopierede PNG (${modeTxt}) — klar til Ctrl+V!`))
+        .catch(() => {
+          blobPromise
+            .then(blob => navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]))
+            .then(() => showToast(`Kopierede PNG (${modeTxt}) — klar til Ctrl+V!`))
+            .catch(() => {
+              showToast('Kunne ikke kopiere til udklipsholder — downloader PNG i stedet');
+              exportPng(mode, scale);
+            });
+        });
     }
 
     // =========================================================================
@@ -12085,6 +12125,10 @@
 
           <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
             <button id="exp-cancel-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50">Annuller</button>
+            <button id="exp-copy-png-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm flex items-center gap-1.5" title="Kopiér valgt område som PNG direkte til udklipsholder (klar til Ctrl+V i Word)">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Kopiér PNG</span>
+            </button>
             <button id="exp-run-btn" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm">Download ${fmt.toUpperCase()}</button>
           </div>
         </div>`);
@@ -12138,6 +12182,11 @@
         };
       }
       document.getElementById('exp-cancel-btn').onclick = () => modalBackdrop.classList.add('hidden');
+      document.getElementById('exp-copy-png-btn').onclick = () => {
+        const chosenReg = state.exportSettings.region;
+        modalBackdrop.classList.add('hidden');
+        copyPngToClipboard(chosenReg, state.exportSettings.scale || 3);
+      };
       document.getElementById('exp-run-btn').onclick = () => {
         const chosenReg = state.exportSettings.region;
         const chosenFmt = state.exportSettings.format;
@@ -12393,6 +12442,10 @@
       document.getElementById('btn-open-export').onclick = () => openExportModal();
       document.getElementById('btn-export-svg').onclick = () => exportSvg(null, { whiteBg: state.exportSettings.whiteBgSvg });
       document.getElementById('btn-export-png').onclick = () => exportPng(null, state.exportSettings.scale || 3);
+      const copyPngHeaderBtn = document.getElementById('btn-copy-png');
+      if (copyPngHeaderBtn) copyPngHeaderBtn.onclick = () => copyPngToClipboard(null, state.exportSettings.scale || 3);
+      const copyRegionPngBtn = document.getElementById('btn-copy-region-png');
+      if (copyRegionPngBtn) copyRegionPngBtn.onclick = () => copyPngToClipboard('region', state.exportSettings.scale || 3);
       document.getElementById('btn-export-pdf').onclick = () => exportPdf(null);
 
       // Diagram toggles
