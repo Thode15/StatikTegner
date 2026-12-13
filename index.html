@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StatikTegner — Professionel Statisk Tegningseditor</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
@@ -71,7 +74,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.3.2 • Opdateret 11-12-2026 kl. 10:45</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.4 • Opdateret 13-12-2026 kl. 22:20</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -206,6 +209,31 @@
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
         </button>
         <button id="btn-export-pdf" class="px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white shadow-sm" title="Hurtig vektor-PDF eksport">PDF</button>
+      </div>
+      <div id="auth-header-wrap" class="relative shrink-0">
+        <button id="btn-google-auth" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 shadow-sm" title="Log ind med Google for at gemme i skyen og dele med venner">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+          <span class="hidden md:inline">Log ind</span>
+        </button>
+        <div id="auth-user-menu" class="hidden absolute right-0 top-full mt-1.5 w-56 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50 text-xs">
+          <div class="px-3 py-2 border-b border-slate-100">
+            <div id="auth-user-name" class="font-bold text-slate-900 truncate">Bruger</div>
+            <div id="auth-user-email" class="text-[10.5px] text-slate-500 truncate"></div>
+          </div>
+          <button id="auth-menu-cloud" class="w-full text-left px-3 py-2 hover:bg-blue-50 font-semibold text-blue-700 flex items-center justify-between">
+            <span>☁️ Sky-bibliotek</span>
+          </button>
+          <button id="auth-menu-shared" class="w-full text-left px-3 py-2 hover:bg-slate-50 font-medium text-slate-700 flex items-center justify-between">
+            <span>📥 Delt med mig</span>
+            <span id="auth-shared-badge" class="hidden px-1.5 py-0.2 bg-rose-100 text-rose-700 rounded-full text-[10px] font-bold">0</span>
+          </button>
+          <button id="auth-menu-friends" class="w-full text-left px-3 py-2 hover:bg-slate-50 font-medium text-slate-700 flex items-center justify-between">
+            <span>👥 Venner &amp; anmodninger</span>
+            <span id="auth-req-badge" class="hidden px-1.5 py-0.2 bg-amber-100 text-amber-700 rounded-full text-[10px] font-bold">0</span>
+          </button>
+          <div class="border-t border-slate-100 my-1"></div>
+          <button id="auth-menu-logout" class="w-full text-left px-3 py-2 hover:bg-rose-50 font-semibold text-rose-700">Log ud</button>
+        </div>
       </div>
     </div>
   </header>
@@ -654,8 +682,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.3.2';
-    const APP_BUILD_TIME = '11-12-2026 kl. 10:45';
+    const APP_VERSION = 'v1.4';
+    const APP_BUILD_TIME = '13-12-2026 kl. 22:20';
 
     const state = {
       tool: 'select',
@@ -748,6 +776,152 @@
     const STORAGE_KEY_SAVED = 'statiktegner_saved_drawings_v1';
     let activeLibraryId = null;
     let activeLibraryName = '';
+    let activeLibrarySource = 'local'; // 'local' | 'cloud'
+
+    // =========================================================================
+    // FIREBASE (Google Login, Sky-bibliotek & Venner)
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyADYuEdCtWvsyL-gavsGc7nkEteZWtiZCA",
+      authDomain: "statiktegner-e337a.firebaseapp.com",
+      projectId: "statiktegner-e337a",
+      storageBucket: "statiktegner-e337a.firebasestorage.app",
+      messagingSenderId: "108287622152",
+      appId: "1:108287622152:web:5aa58262f62d5b6af225bd",
+      measurementId: "G-8WYLQFL715"
+    };
+    let fbAuth = null;
+    let fbDb = null;
+    let currentUser = null;
+    let cloudDrawingsCache = [];
+    let friendsCache = [];
+    let incomingRequestsCache = [];
+    let sharedDrawingsCache = [];
+
+    function initFirebaseServices() {
+      if (typeof firebase === 'undefined') return;
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        fbAuth.onAuthStateChanged(async user => {
+          currentUser = user || null;
+          updateAuthHeaderUI();
+          if (currentUser) {
+            await syncUserProfileToFirestore(currentUser);
+            await refreshCloudData();
+          } else {
+            cloudDrawingsCache = [];
+            friendsCache = [];
+            incomingRequestsCache = [];
+            sharedDrawingsCache = [];
+            if (activeLibrarySource === 'cloud') setActiveLibraryDrawing(null, '', 'local');
+            updateAuthHeaderUI();
+          }
+        });
+      } catch (err) {
+        console.warn('Firebase init fejl:', err);
+      }
+    }
+
+    async function syncUserProfileToFirestore(user) {
+      if (!fbDb || !user) return;
+      try {
+        await fbDb.collection('users').doc(user.uid).set({
+          uid: user.uid,
+          email: user.email || '',
+          emailLower: String(user.email || '').toLowerCase(),
+          displayName: user.displayName || user.email || 'Bruger',
+          photoURL: user.photoURL || '',
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Kunne ikke opdatere brugerprofil:', err);
+      }
+    }
+
+    async function refreshCloudData() {
+      if (!fbDb || !currentUser) return;
+      try {
+        const [drawSnap, reqInSnap, reqOutSnap, reqAccInSnap, sharedSnap] = await Promise.all([
+          fbDb.collection('users').doc(currentUser.uid).collection('drawings').orderBy('updatedAtMs', 'desc').get(),
+          fbDb.collection('friendRequests').where('toUid', '==', currentUser.uid).where('status', '==', 'pending').get(),
+          fbDb.collection('friendRequests').where('fromUid', '==', currentUser.uid).where('status', '==', 'accepted').get(),
+          fbDb.collection('friendRequests').where('toUid', '==', currentUser.uid).where('status', '==', 'accepted').get(),
+          fbDb.collection('sharedDrawings').where('toUid', '==', currentUser.uid).orderBy('sentAtMs', 'desc').get()
+        ]);
+        cloudDrawingsCache = drawSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        incomingRequestsCache = reqInSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const friendsMap = new Map();
+        reqOutSnap.docs.forEach(d => {
+          const data = d.data();
+          friendsMap.set(data.toUid, { reqId: d.id, uid: data.toUid, name: data.toName || data.toEmail, email: data.toEmail });
+        });
+        reqAccInSnap.docs.forEach(d => {
+          const data = d.data();
+          friendsMap.set(data.fromUid, { reqId: d.id, uid: data.fromUid, name: data.fromName || data.fromEmail, email: data.fromEmail });
+        });
+        friendsCache = [...friendsMap.values()];
+        sharedDrawingsCache = sharedSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        updateAuthHeaderUI();
+      } catch (err) {
+        console.warn('Fejl ved hentning af skydata:', err);
+      }
+    }
+
+    function updateAuthHeaderUI() {
+      const btn = document.getElementById('btn-google-auth');
+      const menu = document.getElementById('auth-user-menu');
+      const nameEl = document.getElementById('auth-user-name');
+      const emailEl = document.getElementById('auth-user-email');
+      const reqBadge = document.getElementById('auth-req-badge');
+      const sharedBadge = document.getElementById('auth-shared-badge');
+      if (!btn) return;
+      if (currentUser) {
+        const firstName = String(currentUser.displayName || currentUser.email || 'Bruger').split(' ')[0];
+        const notifCount = incomingRequestsCache.length + sharedDrawingsCache.length;
+        const avatarHtml = currentUser.photoURL
+          ? `<img src="${escapeAttr(currentUser.photoURL)}" class="w-4 h-4 rounded-full object-cover shrink-0" referrerpolicy="no-referrer" />`
+          : `<span class="w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center shrink-0">${escapeAttr(firstName[0] || 'B')}</span>`;
+        btn.innerHTML = `${avatarHtml}<span class="max-w-[85px] truncate hidden sm:inline">${escapeAttr(firstName)}</span>${notifCount > 0 ? `<span class="px-1 bg-rose-500 text-white rounded-full text-[9px] font-bold">${notifCount}</span>` : ''}`;
+        btn.title = `Logget ind som ${currentUser.displayName || currentUser.email}`;
+        if (nameEl) nameEl.textContent = currentUser.displayName || 'Google-bruger';
+        if (emailEl) emailEl.textContent = currentUser.email || '';
+        if (reqBadge) {
+          reqBadge.textContent = String(incomingRequestsCache.length);
+          reqBadge.classList.toggle('hidden', incomingRequestsCache.length === 0);
+        }
+        if (sharedBadge) {
+          sharedBadge.textContent = String(sharedDrawingsCache.length);
+          sharedBadge.classList.toggle('hidden', sharedDrawingsCache.length === 0);
+        }
+      } else {
+        if (menu) menu.classList.add('hidden');
+        btn.innerHTML = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg><span class="hidden md:inline">Log ind</span>`;
+        btn.title = 'Log ind med Google for at gemme i skyen og dele med venner';
+      }
+    }
+
+    async function signInWithGoogle() {
+      if (!fbAuth) { showToast('Firebase er ikke klar endnu'); return; }
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await fbAuth.signInWithPopup(provider);
+        showToast('Logget ind med Google');
+      } catch (err) {
+        if (err && err.code === 'auth/popup-blocked') {
+          showToast('Tillad popups i browseren for at logge ind med Google');
+        } else if (err && err.code !== 'auth/popup-closed-by-user') {
+          showToast('Login fejlede: ' + (err.message || err.code));
+        }
+      }
+    }
+
+    async function signOutGoogle() {
+      if (!fbAuth) return;
+      await fbAuth.signOut();
+      showToast('Logget ud');
+    }
 
     let undoStack = [];
     let redoStack = [];
@@ -12603,9 +12777,10 @@
       return `${d} kl. ${hh}:${mm}`;
     }
 
-    function setActiveLibraryDrawing(id, name) {
+    function setActiveLibraryDrawing(id, name, source = 'local') {
       activeLibraryId = id || null;
       activeLibraryName = id ? (name || 'Uden navn') : '';
+      activeLibrarySource = id ? (source || 'local') : 'local';
       updateActiveLibraryUI();
     }
 
@@ -12614,9 +12789,10 @@
       const lbl = document.getElementById('quick-save-label');
       const menuLbl = document.getElementById('menu-save-quick-label');
       if (activeLibraryId && activeLibraryName) {
-        if (lbl) lbl.textContent = `Gem · ${activeLibraryName}`;
+        const prefix = activeLibrarySource === 'cloud' ? '☁️ ' : '';
+        if (lbl) lbl.textContent = `Gem · ${prefix}${activeLibraryName}`;
         if (btn) {
-          btn.title = `Gem i "${activeLibraryName}" (Ctrl+S)`;
+          btn.title = `Gem i "${activeLibraryName}" (${activeLibrarySource === 'cloud' ? 'Sky' : 'Lokal'}) (Ctrl+S)`;
           btn.classList.remove('bg-slate-50', 'text-slate-700', 'border-slate-200');
           btn.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
         }
@@ -12624,12 +12800,133 @@
       } else {
         if (lbl) lbl.textContent = 'Gem';
         if (btn) {
-          btn.title = 'Gem i browserens bibliotek (Ctrl+S)';
+          btn.title = currentUser ? 'Gem i skyen eller bibliotek (Ctrl+S)' : 'Gem i browserens bibliotek (Ctrl+S)';
           btn.classList.remove('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
           btn.classList.add('bg-slate-50', 'text-slate-700', 'border-slate-200');
         }
-        if (menuLbl) menuLbl.textContent = 'Gem i bibliotek';
+        if (menuLbl) menuLbl.textContent = currentUser ? 'Gem i skyen / bibliotek' : 'Gem i bibliotek';
       }
+    }
+
+    async function saveDrawingToCloud(name, existingDocId = null) {
+      if (!fbDb || !currentUser) {
+        showToast('Log ind med Google for at gemme i skyen');
+        return null;
+      }
+      const payload = {
+        name: (name || 'Uden navn').trim() || 'Uden navn',
+        date: formatSavedTimestamp(),
+        updatedAtMs: Date.now(),
+        ownerUid: currentUser.uid,
+        ownerName: currentUser.displayName || currentUser.email || 'Bruger',
+        snapshot: cloneStateSnapshot(),
+        settings: buildProjectFileObject().settings
+      };
+      const approxBytes = new Blob([JSON.stringify(payload)]).size;
+      if (approxBytes > 950000) {
+        showToast('Tegningen er over 950 KB (typisk pga. stort billede) og kan ikke gemmes i Firestore');
+        return null;
+      }
+      const colRef = fbDb.collection('users').doc(currentUser.uid).collection('drawings');
+      let docId = existingDocId;
+      if (docId) {
+        await colRef.doc(docId).set(payload, { merge: true });
+      } else {
+        const ref = await colRef.add(payload);
+        docId = ref.id;
+      }
+      setActiveLibraryDrawing(docId, payload.name, 'cloud');
+      await refreshCloudData();
+      return { id: docId, ...payload };
+    }
+
+    async function sendFriendRequestByEmail(emailInput) {
+      if (!fbDb || !currentUser) return;
+      const emailLower = String(emailInput || '').trim().toLowerCase();
+      if (!emailLower) return;
+      if (emailLower === String(currentUser.email || '').toLowerCase()) {
+        showToast('Du kan ikke tilføje dig selv');
+        return;
+      }
+      const uSnap = await fbDb.collection('users').where('emailLower', '==', emailLower).limit(1).get();
+      if (uSnap.empty) {
+        showToast('Ingen bruger fundet med den e-mail (de skal have logget ind i StatikTegner mindst én gang)');
+        return;
+      }
+      const target = uSnap.docs[0].data();
+      if (friendsCache.some(f => f.uid === target.uid)) {
+        showToast(`${target.displayName || target.email} er allerede din ven`);
+        return;
+      }
+      await fbDb.collection('friendRequests').add({
+        fromUid: currentUser.uid,
+        fromName: currentUser.displayName || currentUser.email,
+        fromEmail: currentUser.email,
+        toUid: target.uid,
+        toName: target.displayName || target.email,
+        toEmail: target.email,
+        status: 'pending',
+        createdAtMs: Date.now()
+      });
+      showToast(`Venneanmodning sendt til ${target.displayName || target.email}`);
+      await refreshCloudData();
+    }
+
+    async function respondFriendRequest(reqId, accept) {
+      if (!fbDb || !currentUser) return;
+      await fbDb.collection('friendRequests').doc(reqId).update({
+        status: accept ? 'accepted' : 'declined',
+        respondedAtMs: Date.now()
+      });
+      showToast(accept ? 'Venneanmodning accepteret' : 'Venneanmodning afvist');
+      await refreshCloudData();
+    }
+
+    function openSendToFriendModal(drawingItem) {
+      if (!currentUser) { showToast('Log ind med Google først'); return; }
+      if (friendsCache.length === 0) {
+        showToast('Tilføj først en ven under fanen Venner');
+        openSavedDrawingsModal('friends');
+        return;
+      }
+      openModal(`Send "${escapeAttr(drawingItem.name)}" til ven`, `
+        <p class="text-xs text-slate-600 mb-2">Vælg hvilken ven der skal modtage en kopi af tegningen:</p>
+        <div class="space-y-1.5 max-h-60 overflow-y-auto">
+          ${friendsCache.map(f => `
+            <button data-fuid="${f.uid}" class="send-friend-pick w-full text-left p-2.5 rounded-xl border border-slate-200 hover:bg-blue-50 hover:border-blue-300 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-900 text-xs truncate">${escapeAttr(f.name)}</div>
+                <div class="text-[10.5px] text-slate-500 truncate">${escapeAttr(f.email)}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold shrink-0">Send</span>
+            </button>`).join('')}
+        </div>`);
+      modalBody.querySelectorAll('.send-friend-pick').forEach(btn => {
+        btn.onclick = async () => {
+          const friend = friendsCache.find(f => f.uid === btn.dataset.fuid);
+          if (!friend) return;
+          btn.disabled = true;
+          try {
+            await fbDb.collection('sharedDrawings').add({
+              fromUid: currentUser.uid,
+              fromName: currentUser.displayName || currentUser.email,
+              fromEmail: currentUser.email,
+              toUid: friend.uid,
+              toEmail: friend.email,
+              name: drawingItem.name,
+              sentDate: formatSavedTimestamp(),
+              sentAtMs: Date.now(),
+              snapshot: drawingItem.snapshot,
+              settings: drawingItem.settings || buildProjectFileObject().settings
+            });
+            modalBackdrop.classList.add('hidden');
+            showToast(`Sendte "${drawingItem.name}" til ${friend.name}`);
+          } catch (err) {
+            showToast('Kunne ikke sende tegning: ' + (err.message || err));
+            btn.disabled = false;
+          }
+        };
+      });
     }
 
     function overwriteLibraryDrawingById(id, newName) {
@@ -12649,27 +12946,42 @@
       return entry;
     }
 
-    function quickSaveToLibrary() {
+    async function quickSaveToLibrary() {
       if (activeLibraryId) {
-        const updated = overwriteLibraryDrawingById(activeLibraryId);
-        if (updated) {
-          showToast(`Gemt i "${updated.name}"`);
-          return;
+        if (activeLibrarySource === 'cloud' && currentUser) {
+          try {
+            const updated = await saveDrawingToCloud(activeLibraryName, activeLibraryId);
+            if (updated) { showToast(`Gemt i skyen: "${updated.name}"`); return; }
+          } catch (err) {
+            showToast('Sky-gemning fejlede: ' + (err.message || err));
+            return;
+          }
+        } else {
+          const updated = overwriteLibraryDrawingById(activeLibraryId);
+          if (updated) {
+            showToast(`Gemt i "${updated.name}"`);
+            return;
+          }
         }
-        setActiveLibraryDrawing(null, '');
+        setActiveLibraryDrawing(null, '', 'local');
       }
       saveCurrentDrawing();
     }
 
     function saveCurrentDrawing() {
       const list = getSavedDrawings();
-      const activeEntry = activeLibraryId ? list.find(x => x.id === activeLibraryId) : null;
-      const defaultName = activeEntry ? activeEntry.name : `Statisk model ${list.length + 1}`;
+      const cloudList = currentUser ? cloudDrawingsCache : [];
+      const activeEntry = activeLibraryId
+        ? (activeLibrarySource === 'cloud'
+          ? cloudList.find(x => x.id === activeLibraryId)
+          : list.find(x => x.id === activeLibraryId))
+        : null;
+      const defaultName = activeEntry ? activeEntry.name : `Statisk model ${(currentUser ? cloudList.length : list.length) + 1}`;
       openModal('Gem tegning i bibliotek', `
         ${activeEntry ? `
         <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 mb-3">
           <div class="min-w-0">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Aktiv tegning</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Aktiv tegning (${activeLibrarySource === 'cloud' ? '☁️ Sky' : '💻 Lokal'})</div>
             <div class="font-bold text-slate-900 truncate">${escapeAttr(activeEntry.name)}</div>
           </div>
           <button id="overwrite-active-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shrink-0">Overskriv (Ctrl+S)</button>
@@ -12678,15 +12990,30 @@
           <label class="block font-semibold text-slate-700 mb-1">Gem som ny tegning</label>
           <div class="flex gap-2">
             <input id="save-name-inp" type="text" value="${escapeAttr(defaultName)}" class="flex-1 px-3 py-2 border border-slate-200 rounded-xl font-semibold" />
-            <button id="confirm-save-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shrink-0">Gem som ny</button>
+            ${currentUser ? `<button id="confirm-save-cloud-btn" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shrink-0">☁️ Gem i sky</button>` : ''}
+            <button id="confirm-save-btn" class="px-3.5 py-2 rounded-xl ${currentUser ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200' : 'bg-blue-600 hover:bg-blue-700 text-white'} font-semibold shrink-0">${currentUser ? 'Gem lokalt' : 'Gem som ny'}</button>
           </div>
         </div>
+        ${(currentUser && cloudList.length > 0) ? `
+        <div class="mt-3 pt-3 border-t border-slate-100">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-blue-600 mb-2">☁️ Overskriv i skyen</div>
+          <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+            ${cloudList.map(item => `
+              <div class="flex items-center justify-between p-2 rounded-lg border ${item.id === activeLibraryId && activeLibrarySource === 'cloud' ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-slate-50/70'} gap-2">
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-900 text-xs truncate">${escapeAttr(item.name)}</div>
+                  <div class="text-[10px] text-slate-500">Gemt ${escapeAttr(item.date || '')}</div>
+                </div>
+                <button data-owcloudid="${item.id}" data-owcloudname="${escapeAttr(item.name)}" class="ow-cloud-btn px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] shrink-0">Overskriv</button>
+              </div>`).join('')}
+          </div>
+        </div>` : ''}
         ${list.length > 0 ? `
         <div class="mt-3 pt-3 border-t border-slate-100">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Eller overskriv en eksisterende tegning</div>
-          <div class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">💻 Overskriv i lokalt bibliotek</div>
+          <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
             ${list.map(item => `
-              <div class="flex items-center justify-between p-2 rounded-lg border ${item.id === activeLibraryId ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-slate-50/70'} gap-2">
+              <div class="flex items-center justify-between p-2 rounded-lg border ${item.id === activeLibraryId && activeLibrarySource === 'local' ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-slate-50/70'} gap-2">
                 <div class="min-w-0">
                   <div class="font-semibold text-slate-900 text-xs truncate">${escapeAttr(item.name)}</div>
                   <div class="text-[10px] text-slate-500">Gemt ${escapeAttr(item.date)}</div>
@@ -12700,10 +13027,26 @@
       inp.select();
       const owActiveBtn = document.getElementById('overwrite-active-btn');
       if (owActiveBtn && activeEntry) {
-        owActiveBtn.onclick = () => {
-          const updated = overwriteLibraryDrawingById(activeEntry.id);
+        owActiveBtn.onclick = async () => {
           modalBackdrop.classList.add('hidden');
-          if (updated) showToast(`Gemt i "${updated.name}"`);
+          await quickSaveToLibrary();
+        };
+      }
+      const cloudSaveBtn = document.getElementById('confirm-save-cloud-btn');
+      if (cloudSaveBtn) {
+        cloudSaveBtn.onclick = async () => {
+          cloudSaveBtn.disabled = true;
+          try {
+            const saved = await saveDrawingToCloud(inp.value.trim() || 'Uden navn');
+            if (saved) {
+              modalBackdrop.classList.add('hidden');
+              showToast(`Gemt i skyen som "${saved.name}"`);
+            }
+          } catch (err) {
+            showToast('Kunne ikke gemme i skyen: ' + (err.message || err));
+          } finally {
+            cloudSaveBtn.disabled = false;
+          }
         };
       }
       document.getElementById('confirm-save-btn').onclick = () => {
@@ -12717,11 +13060,24 @@
         };
         curList.unshift(entry);
         localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(curList));
-        setActiveLibraryDrawing(entry.id, entry.name);
+        setActiveLibraryDrawing(entry.id, entry.name, 'local');
         updateSavedBadge();
         modalBackdrop.classList.add('hidden');
-        showToast(`Gemt som "${entry.name}"`);
+        showToast(`Gemt lokalt som "${entry.name}"`);
       };
+      modalBody.querySelectorAll('.ow-cloud-btn').forEach(btn => {
+        btn.onclick = async () => {
+          btn.disabled = true;
+          try {
+            const updated = await saveDrawingToCloud(btn.dataset.owcloudname, btn.dataset.owcloudid);
+            modalBackdrop.classList.add('hidden');
+            if (updated) showToast(`Overskrev "${updated.name}" i skyen (aktiv for Ctrl+S)`);
+          } catch (err) {
+            showToast('Fejl: ' + (err.message || err));
+            btn.disabled = false;
+          }
+        };
+      });
       modalBody.querySelectorAll('.ow-sav-btn').forEach(btn => {
         btn.onclick = () => {
           const updated = overwriteLibraryDrawingById(btn.dataset.owid);
@@ -12731,35 +13087,242 @@
       });
     }
 
-    function openSavedDrawingsModal() {
-      const list = getSavedDrawings();
-      openModal(`Mine gemte tegninger (${list.length})`, list.length === 0
-        ? `<p class="text-slate-600">Du har ikke gemt nogen tegninger endnu. Klik på <strong>Gem</strong> i topbaren (eller tryk <strong>Ctrl+S</strong>) for at gemme din nuværende model, eller brug <strong>.statik</strong> til at gemme som fil.</p>`
-        : `<div class="space-y-2">
-            ${list.map(item => `
-              <div class="flex items-center justify-between p-3 rounded-xl border ${item.id === activeLibraryId ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/70'} gap-2">
+    function openSavedDrawingsModal(initialTab = null) {
+      const tab = initialTab || (currentUser ? 'cloud' : 'local');
+      const localList = getSavedDrawings();
+      const tabBtnCls = t => `lib-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${tab === t ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+
+      let bodyHtml = '';
+      if (tab === 'cloud') {
+        if (!currentUser) {
+          bodyHtml = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2.5">
+            <p class="text-xs text-slate-600">Log ind med Google for at gemme dine tegninger i skyen og tilgå dem fra alle computere.</p>
+            <button id="modal-google-login-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Log ind med Google</button>
+          </div>`;
+        } else if (cloudDrawingsCache.length === 0) {
+          bodyHtml = `<p class="text-xs text-slate-600">Du har ingen tegninger i skyen endnu. Klik på <strong>Gem</strong> (eller tryk <strong>Ctrl+S</strong>) for at gemme i skyen, eller upload en lokal tegning.</p>`;
+        } else {
+          bodyHtml = `<div class="space-y-2">
+            ${cloudDrawingsCache.map(item => `
+              <div class="flex items-center justify-between p-3 rounded-xl border ${item.id === activeLibraryId && activeLibrarySource === 'cloud' ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/70'} gap-2">
                 <div class="min-w-0">
                   <div class="font-bold text-slate-900 truncate flex items-center gap-1.5">
                     <span class="truncate">${escapeAttr(item.name)}</span>
-                    ${item.id === activeLibraryId ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-bold shrink-0">Aktiv</span>' : ''}
+                    ${item.id === activeLibraryId && activeLibrarySource === 'cloud' ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-bold shrink-0">Aktiv</span>' : ''}
                   </div>
-                  <div class="text-[11px] text-slate-500">Gemt ${escapeAttr(item.date)}</div>
+                  <div class="text-[11px] text-slate-500">☁️ Gemt ${escapeAttr(item.date || '')}</div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button data-loadid="${item.id}" class="load-sav-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Åbn</button>
-                  <button data-dlid="${item.id}" class="dl-sav-btn px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold" title="Download som .statik-fil">.statik</button>
-                  <button data-delid="${item.id}" class="del-sav-btn px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Slet</button>
+                  <button data-cloadid="${item.id}" class="load-cloud-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Åbn</button>
+                  <button data-csendid="${item.id}" class="send-cloud-btn px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold" title="Send kopi til en ven">Send</button>
+                  <button data-cdlid="${item.id}" class="dl-cloud-btn px-2 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold" title="Download som .statik-fil">.statik</button>
+                  <button data-cdelid="${item.id}" class="del-cloud-btn px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Slet</button>
                 </div>
               </div>`).join('')}
-          </div>`);
+          </div>`;
+        }
+      } else if (tab === 'shared') {
+        if (!currentUser) {
+          bodyHtml = `<p class="text-xs text-slate-600">Log ind med Google for at se tegninger, som venner har sendt til dig.</p>`;
+        } else if (sharedDrawingsCache.length === 0) {
+          bodyHtml = `<p class="text-xs text-slate-600">Ingen delte tegninger endnu. Når en ven sender en tegning til dig, dukker den op her.</p>`;
+        } else {
+          bodyHtml = `<div class="space-y-2">
+            ${sharedDrawingsCache.map(item => `
+              <div class="flex items-center justify-between p-3 rounded-xl border border-indigo-200 bg-indigo-50/40 gap-2">
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 truncate">${escapeAttr(item.name)}</div>
+                  <div class="text-[11px] text-slate-600">Fra <strong>${escapeAttr(item.fromName || item.fromEmail)}</strong> · ${escapeAttr(item.sentDate || '')}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button data-sloadid="${item.id}" class="load-shared-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Åbn</button>
+                  <button data-sdelid="${item.id}" class="del-shared-btn px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Fjern</button>
+                </div>
+              </div>`).join('')}
+          </div>`;
+        }
+      } else if (tab === 'friends') {
+        if (!currentUser) {
+          bodyHtml = `<p class="text-xs text-slate-600">Log ind med Google for at tilføje venner og dele tegninger.</p>`;
+        } else {
+          bodyHtml = `<div class="space-y-3">
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <label class="block text-[11px] font-bold text-slate-700">Tilføj ven via Google e-mail</label>
+              <div class="flex gap-1.5">
+                <input id="friend-email-inp" type="email" placeholder="ven@eksempel.dk" class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-xs" />
+                <button id="friend-add-btn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shrink-0">Send anmodning</button>
+              </div>
+            </div>
+            ${incomingRequestsCache.length > 0 ? `
+            <div class="space-y-1.5">
+              <div class="text-[10.5px] font-bold uppercase tracking-wider text-amber-700">Venneanmodninger (${incomingRequestsCache.length})</div>
+              ${incomingRequestsCache.map(req => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl border border-amber-200 bg-amber-50/60 gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-900 text-xs truncate">${escapeAttr(req.fromName || req.fromEmail)}</div>
+                    <div class="text-[10.5px] text-slate-500 truncate">${escapeAttr(req.fromEmail)}</div>
+                  </div>
+                  <div class="flex gap-1 shrink-0">
+                    <button data-reqid="${req.id}" class="acc-req-btn px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold">Acceptér</button>
+                    <button data-reqid="${req.id}" class="dec-req-btn px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">Afvis</button>
+                  </div>
+                </div>`).join('')}
+            </div>` : ''}
+            <div class="space-y-1.5">
+              <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Mine venner (${friendsCache.length})</div>
+              ${friendsCache.length === 0 ? `<p class="text-xs text-slate-500">Ingen venner endnu.</p>` : friendsCache.map(f => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-white gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-900 text-xs truncate">${escapeAttr(f.name)}</div>
+                    <div class="text-[10.5px] text-slate-500 truncate">${escapeAttr(f.email)}</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">Ven</span>
+                </div>`).join('')}
+            </div>
+          </div>`;
+        }
+      } else {
+        bodyHtml = localList.length === 0
+          ? `<p class="text-xs text-slate-600">Du har ikke gemt nogen tegninger lokalt endnu. Klik på <strong>Gem</strong> i topbaren (eller tryk <strong>Ctrl+S</strong>).</p>`
+          : `<div class="space-y-2">
+              ${localList.map(item => `
+                <div class="flex items-center justify-between p-3 rounded-xl border ${item.id === activeLibraryId && activeLibrarySource === 'local' ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/70'} gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-900 truncate flex items-center gap-1.5">
+                      <span class="truncate">${escapeAttr(item.name)}</span>
+                      ${item.id === activeLibraryId && activeLibrarySource === 'local' ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-bold shrink-0">Aktiv</span>' : ''}
+                    </div>
+                    <div class="text-[11px] text-slate-500">Gemt ${escapeAttr(item.date)}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button data-loadid="${item.id}" class="load-sav-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Åbn</button>
+                    ${currentUser ? `<button data-uplid="${item.id}" class="upl-sav-btn px-2 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold" title="Upload til dit sky-bibliotek">☁️ Upload</button>` : ''}
+                    <button data-dlid="${item.id}" class="dl-sav-btn px-2 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold" title="Download som .statik-fil">.statik</button>
+                    <button data-delid="${item.id}" class="del-sav-btn px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Slet</button>
+                  </div>
+                </div>`).join('')}
+            </div>`;
+      }
 
+      openModal('Tegningsbibliotek &amp; Deling', `
+        <div class="flex flex-wrap gap-1.5 pb-2.5 mb-2.5 border-b border-slate-200">
+          <button data-ltab="cloud" class="${tabBtnCls('cloud')}">☁️ Sky (${cloudDrawingsCache.length})</button>
+          <button data-ltab="local" class="${tabBtnCls('local')}">💻 Lokal (${localList.length})</button>
+          <button data-ltab="shared" class="${tabBtnCls('shared')}">📥 Delt (${sharedDrawingsCache.length})</button>
+          <button data-ltab="friends" class="${tabBtnCls('friends')}">👥 Venner (${friendsCache.length})</button>
+        </div>
+        <div class="max-h-[55vh] overflow-y-auto pr-0.5">${bodyHtml}</div>`);
+
+      modalBody.querySelectorAll('.lib-tab-btn').forEach(b => {
+        b.onclick = () => openSavedDrawingsModal(b.dataset.ltab);
+      });
+      const loginModalBtn = document.getElementById('modal-google-login-btn');
+      if (loginModalBtn) loginModalBtn.onclick = async () => { await signInWithGoogle(); openSavedDrawingsModal('cloud'); };
+
+      // Cloud tab handlers
+      modalBody.querySelectorAll('.load-cloud-btn').forEach(btn => {
+        btn.onclick = () => {
+          const found = cloudDrawingsCache.find(x => x.id === btn.dataset.cloadid);
+          if (found) {
+            loadProjectFromData({ projectName: found.name, settings: found.settings || {}, model: found.snapshot }, found.name);
+            setActiveLibraryDrawing(found.id, found.name, 'cloud');
+            modalBackdrop.classList.add('hidden');
+          }
+        };
+      });
+      modalBody.querySelectorAll('.send-cloud-btn').forEach(btn => {
+        btn.onclick = () => {
+          const found = cloudDrawingsCache.find(x => x.id === btn.dataset.csendid);
+          if (found) openSendToFriendModal(found);
+        };
+      });
+      modalBody.querySelectorAll('.dl-cloud-btn').forEach(btn => {
+        btn.onclick = () => {
+          const found = cloudDrawingsCache.find(x => x.id === btn.dataset.cdlid);
+          if (found) {
+            downloadStatikProjectFile({
+              format: 'statiktegner-project', version: 1, app: 'StatikTegner',
+              exportedAt: new Date().toISOString(), projectName: found.name,
+              settings: found.settings || buildProjectFileObject().settings, model: found.snapshot
+            }, found.name);
+          }
+        };
+      });
+      modalBody.querySelectorAll('.del-cloud-btn').forEach(btn => {
+        btn.onclick = async () => {
+          const delId = btn.dataset.cdelid;
+          await fbDb.collection('users').doc(currentUser.uid).collection('drawings').doc(delId).delete();
+          if (activeLibraryId === delId && activeLibrarySource === 'cloud') setActiveLibraryDrawing(null, '', 'local');
+          await refreshCloudData();
+          openSavedDrawingsModal('cloud');
+        };
+      });
+
+      // Shared tab handlers
+      modalBody.querySelectorAll('.load-shared-btn').forEach(btn => {
+        btn.onclick = () => {
+          const found = sharedDrawingsCache.find(x => x.id === btn.dataset.sloadid);
+          if (found) {
+            loadProjectFromData({ projectName: found.name, settings: found.settings || {}, model: found.snapshot }, found.name);
+            setActiveLibraryDrawing(null, '', 'local');
+            modalBackdrop.classList.add('hidden');
+            showToast(`Åbnede "${found.name}" — tryk Gem for at gemme din egen kopi`);
+          }
+        };
+      });
+      modalBody.querySelectorAll('.del-shared-btn').forEach(btn => {
+        btn.onclick = async () => {
+          await fbDb.collection('sharedDrawings').doc(btn.dataset.sdelid).delete();
+          await refreshCloudData();
+          openSavedDrawingsModal('shared');
+        };
+      });
+
+      // Friends tab handlers
+      const addFriendBtn = document.getElementById('friend-add-btn');
+      const addFriendInp = document.getElementById('friend-email-inp');
+      if (addFriendBtn && addFriendInp) {
+        addFriendBtn.onclick = async () => {
+          addFriendBtn.disabled = true;
+          try { await sendFriendRequestByEmail(addFriendInp.value); } finally { addFriendBtn.disabled = false; }
+          openSavedDrawingsModal('friends');
+        };
+      }
+      modalBody.querySelectorAll('.acc-req-btn').forEach(b => {
+        b.onclick = async () => { await respondFriendRequest(b.dataset.reqid, true); openSavedDrawingsModal('friends'); };
+      });
+      modalBody.querySelectorAll('.dec-req-btn').forEach(b => {
+        b.onclick = async () => { await respondFriendRequest(b.dataset.reqid, false); openSavedDrawingsModal('friends'); };
+      });
+
+      // Local tab handlers
       modalBody.querySelectorAll('.load-sav-btn').forEach(btn => {
         btn.onclick = () => {
           const found = getSavedDrawings().find(x => x.id === btn.dataset.loadid);
           if (found) {
             loadProjectFromData({ projectName: found.name, settings: found.settings || {}, model: found.snapshot }, found.name);
-            setActiveLibraryDrawing(found.id, found.name);
+            setActiveLibraryDrawing(found.id, found.name, 'local');
             modalBackdrop.classList.add('hidden');
+          }
+        };
+      });
+      modalBody.querySelectorAll('.upl-sav-btn').forEach(btn => {
+        btn.onclick = async () => {
+          const found = getSavedDrawings().find(x => x.id === btn.dataset.uplid);
+          if (!found || !fbDb || !currentUser) return;
+          btn.disabled = true;
+          try {
+            await fbDb.collection('users').doc(currentUser.uid).collection('drawings').add({
+              name: found.name, date: found.date || formatSavedTimestamp(), updatedAtMs: Date.now(),
+              ownerUid: currentUser.uid, ownerName: currentUser.displayName || currentUser.email || 'Bruger',
+              snapshot: found.snapshot, settings: found.settings || buildProjectFileObject().settings
+            });
+            await refreshCloudData();
+            showToast(`Uploadede "${found.name}" til skyen`);
+            openSavedDrawingsModal('cloud');
+          } catch (err) {
+            showToast('Upload fejlede: ' + (err.message || err));
+            btn.disabled = false;
           }
         };
       });
@@ -12785,9 +13348,9 @@
           const delId = btn.dataset.delid;
           const next = getSavedDrawings().filter(x => x.id !== delId);
           localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(next));
-          if (activeLibraryId === delId) setActiveLibraryDrawing(null, '');
+          if (activeLibraryId === delId && activeLibrarySource === 'local') setActiveLibraryDrawing(null, '', 'local');
           updateSavedBadge();
-          openSavedDrawingsModal();
+          openSavedDrawingsModal('local');
         };
       });
     }
@@ -14038,7 +14601,30 @@
         };
       });
 
-      // Undo / Redo / Save / Saved / .statik files
+      // Undo / Redo / Save / Saved / .statik files / Google Auth
+      const authBtn = document.getElementById('btn-google-auth');
+      const authMenu = document.getElementById('auth-user-menu');
+      if (authBtn) {
+        authBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          if (!currentUser) {
+            signInWithGoogle();
+          } else if (authMenu) {
+            authMenu.classList.toggle('hidden');
+          }
+        });
+      }
+      if (authMenu) {
+        window.addEventListener('click', () => authMenu.classList.add('hidden'));
+        const mCloud = document.getElementById('auth-menu-cloud');
+        const mShared = document.getElementById('auth-menu-shared');
+        const mFriends = document.getElementById('auth-menu-friends');
+        const mLogout = document.getElementById('auth-menu-logout');
+        if (mCloud) mCloud.onclick = () => { authMenu.classList.add('hidden'); openSavedDrawingsModal('cloud'); };
+        if (mShared) mShared.onclick = () => { authMenu.classList.add('hidden'); openSavedDrawingsModal('shared'); };
+        if (mFriends) mFriends.onclick = () => { authMenu.classList.add('hidden'); openSavedDrawingsModal('friends'); };
+        if (mLogout) mLogout.onclick = () => { authMenu.classList.add('hidden'); signOutGoogle(); };
+      }
       document.getElementById('btn-undo').onclick = undo;
       document.getElementById('btn-redo').onclick = redo;
       const quickSaveBtn = document.getElementById('btn-quick-save');
@@ -14219,6 +14805,7 @@
     window.onload = function () {
       initPanelResizers();
       initEventListeners();
+      initFirebaseServices();
       updateSavedBadge();
       renderRightPanel();
       scheduleRender();
