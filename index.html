@@ -74,7 +74,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.4 • Opdateret 13-12-2026 kl. 22:20</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.4.1 • Opdateret 13-12-2026 kl. 22:26</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -682,8 +682,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.4';
-    const APP_BUILD_TIME = '13-12-2026 kl. 22:20';
+    const APP_VERSION = 'v1.4.1';
+    const APP_BUILD_TIME = '13-12-2026 kl. 22:26';
 
     const state = {
       tool: 'select',
@@ -842,31 +842,56 @@
 
     async function refreshCloudData() {
       if (!fbDb || !currentUser) return;
-      try {
-        const [drawSnap, reqInSnap, reqOutSnap, reqAccInSnap, sharedSnap] = await Promise.all([
-          fbDb.collection('users').doc(currentUser.uid).collection('drawings').orderBy('updatedAtMs', 'desc').get(),
-          fbDb.collection('friendRequests').where('toUid', '==', currentUser.uid).where('status', '==', 'pending').get(),
-          fbDb.collection('friendRequests').where('fromUid', '==', currentUser.uid).where('status', '==', 'accepted').get(),
-          fbDb.collection('friendRequests').where('toUid', '==', currentUser.uid).where('status', '==', 'accepted').get(),
-          fbDb.collection('sharedDrawings').where('toUid', '==', currentUser.uid).orderBy('sentAtMs', 'desc').get()
-        ]);
-        cloudDrawingsCache = drawSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        incomingRequestsCache = reqInSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        const friendsMap = new Map();
-        reqOutSnap.docs.forEach(d => {
-          const data = d.data();
-          friendsMap.set(data.toUid, { reqId: d.id, uid: data.toUid, name: data.toName || data.toEmail, email: data.toEmail });
-        });
-        reqAccInSnap.docs.forEach(d => {
-          const data = d.data();
-          friendsMap.set(data.fromUid, { reqId: d.id, uid: data.fromUid, name: data.fromName || data.fromEmail, email: data.fromEmail });
-        });
-        friendsCache = [...friendsMap.values()];
-        sharedDrawingsCache = sharedSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        updateAuthHeaderUI();
-      } catch (err) {
-        console.warn('Fejl ved hentning af skydata:', err);
+      const uid = currentUser.uid;
+      // Single-field queries only (zero composite Firestore indexes needed) + isolated Promise.allSettled
+      const [drawRes, reqToRes, reqFromRes, sharedRes] = await Promise.allSettled([
+        fbDb.collection('users').doc(uid).collection('drawings').get(),
+        fbDb.collection('friendRequests').where('toUid', '==', uid).get(),
+        fbDb.collection('friendRequests').where('fromUid', '==', uid).get(),
+        fbDb.collection('sharedDrawings').where('toUid', '==', uid).get()
+      ]);
+
+      if (drawRes.status === 'fulfilled') {
+        cloudDrawingsCache = drawRes.value.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (Number(b.updatedAtMs) || 0) - (Number(a.updatedAtMs) || 0));
+      } else {
+        console.warn('Fejl ved hentning af sky-tegninger:', drawRes.reason);
       }
+
+      const friendsMap = new Map();
+      if (reqToRes.status === 'fulfilled') {
+        const docs = reqToRes.value.docs.map(d => ({ id: d.id, ...d.data() }));
+        incomingRequestsCache = docs.filter(d => d.status === 'pending');
+        docs.filter(d => d.status === 'accepted').forEach(data => {
+          friendsMap.set(data.fromUid, { reqId: data.id, uid: data.fromUid, name: data.fromName || data.fromEmail, email: data.fromEmail });
+        });
+      } else {
+        console.warn('Fejl ved hentning af indgående venneanmodninger:', reqToRes.reason);
+      }
+
+      if (reqFromRes.status === 'fulfilled') {
+        reqFromRes.value.docs.forEach(d => {
+          const data = d.data();
+          if (data.status === 'accepted') {
+            friendsMap.set(data.toUid, { reqId: d.id, uid: data.toUid, name: data.toName || data.toEmail, email: data.toEmail });
+          }
+        });
+      } else {
+        console.warn('Fejl ved hentning af udgående venner:', reqFromRes.reason);
+      }
+      friendsCache = [...friendsMap.values()];
+
+      if (sharedRes.status === 'fulfilled') {
+        sharedDrawingsCache = sharedRes.value.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (Number(b.sentAtMs) || 0) - (Number(a.sentAtMs) || 0));
+      } else {
+        console.warn('Fejl ved hentning af delte tegninger:', sharedRes.reason);
+      }
+
+      updateAuthHeaderUI();
+      updateSavedBadge();
     }
 
     function updateAuthHeaderUI() {
@@ -12628,7 +12653,8 @@
     }
 
     function updateSavedBadge() {
-      document.getElementById('saved-count-badge').textContent = getSavedDrawings().length;
+      const el = document.getElementById('saved-count-badge');
+      if (el) el.textContent = getSavedDrawings().length + (cloudDrawingsCache ? cloudDrawingsCache.length : 0);
     }
 
     function buildProjectFileObject(projectName = 'Statisk model') {
@@ -12813,7 +12839,8 @@
         showToast('Log ind med Google for at gemme i skyen');
         return null;
       }
-      const payload = {
+      // Deep JSON clone strips undefined/NaN values that Firestore rejects
+      const payload = JSON.parse(JSON.stringify({
         name: (name || 'Uden navn').trim() || 'Uden navn',
         date: formatSavedTimestamp(),
         updatedAtMs: Date.now(),
@@ -12821,7 +12848,7 @@
         ownerName: currentUser.displayName || currentUser.email || 'Bruger',
         snapshot: cloneStateSnapshot(),
         settings: buildProjectFileObject().settings
-      };
+      }));
       const approxBytes = new Blob([JSON.stringify(payload)]).size;
       if (approxBytes > 950000) {
         showToast('Tegningen er over 950 KB (typisk pga. stort billede) og kan ikke gemmes i Firestore');
@@ -12907,7 +12934,7 @@
           if (!friend) return;
           btn.disabled = true;
           try {
-            await fbDb.collection('sharedDrawings').add({
+            await fbDb.collection('sharedDrawings').add(JSON.parse(JSON.stringify({
               fromUid: currentUser.uid,
               fromName: currentUser.displayName || currentUser.email,
               fromEmail: currentUser.email,
@@ -12918,7 +12945,7 @@
               sentAtMs: Date.now(),
               snapshot: drawingItem.snapshot,
               settings: drawingItem.settings || buildProjectFileObject().settings
-            });
+            })));
             modalBackdrop.classList.add('hidden');
             showToast(`Sendte "${drawingItem.name}" til ${friend.name}`);
           } catch (err) {
@@ -13312,11 +13339,11 @@
           if (!found || !fbDb || !currentUser) return;
           btn.disabled = true;
           try {
-            await fbDb.collection('users').doc(currentUser.uid).collection('drawings').add({
+            await fbDb.collection('users').doc(currentUser.uid).collection('drawings').add(JSON.parse(JSON.stringify({
               name: found.name, date: found.date || formatSavedTimestamp(), updatedAtMs: Date.now(),
               ownerUid: currentUser.uid, ownerName: currentUser.displayName || currentUser.email || 'Bruger',
               snapshot: found.snapshot, settings: found.settings || buildProjectFileObject().settings
-            });
+            })));
             await refreshCloudData();
             showToast(`Uploadede "${found.name}" til skyen`);
             openSavedDrawingsModal('cloud');
