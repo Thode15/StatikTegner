@@ -10,7 +10,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
     body {
@@ -74,7 +74,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.4.1 • Opdateret 13-12-2026 kl. 22:26</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.4.2 • Opdateret 14-12-2026 kl. 09:40</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -109,6 +109,13 @@
           <button id="btn-open-saved" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex items-center justify-between">
             <span class="font-medium text-slate-700">Åbn fra bibliotek</span>
           </button>
+          <label class="w-full px-3 py-1.5 text-xs hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer" onclick="event.stopPropagation()">
+            <span class="flex items-center gap-1.5 font-medium text-slate-700">
+              <input id="chk-autosave" type="checkbox" checked class="rounded accent-emerald-600" />
+              <span>Autosave</span>
+            </span>
+            <span id="autosave-status-text" class="text-[10px] text-slate-400 font-mono">Til</span>
+          </label>
           <div class="border-t border-slate-100 my-1 px-3 py-1.5">
             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Indlæs skabelon</label>
             <select id="template-select" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -682,8 +689,30 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.4.1';
-    const APP_BUILD_TIME = '13-12-2026 kl. 22:26';
+    const APP_VERSION = 'v1.4.2';
+    const APP_BUILD_TIME = '14-12-2026 kl. 09:40';
+
+    const FONT_OPTIONS = [
+      { value: "'Inter', sans-serif", label: 'Inter (Moderne teknisk)' },
+      { value: "'Source Serif 4', Georgia, serif", label: 'Source Serif 4 (LaTeX / rapport)' },
+      { value: "'JetBrains Mono', monospace", label: 'JetBrains Mono (Ingeniør-mono)' },
+      { value: "'IBM Plex Sans', sans-serif", label: 'IBM Plex Sans (Teknisk standard)' },
+      { value: "'Roboto', sans-serif", label: 'Roboto (Klassisk sans-serif)' },
+      { value: "'Montserrat', sans-serif", label: 'Montserrat (Arkitekt / overskrift)' },
+      { value: "'Space Grotesk', sans-serif", label: 'Space Grotesk (Geometrisk design)' },
+      { value: "'Playfair Display', Georgia, serif", label: 'Playfair Display (Klassisk serif)' },
+      { value: "'Caveat', cursive", label: 'Caveat (Håndskrift / skitse)' }
+    ];
+
+    function renderFontOptionsHtml(selectedVal = '', includeDefault = false) {
+      const sel = String(selectedVal || '');
+      let html = includeDefault ? `<option value="" ${!sel ? 'selected' : ''}>Standard (tegningens font)</option>` : '';
+      html += FONT_OPTIONS.map(f => {
+        const isSel = sel && (sel === f.value || sel.includes(f.label.split(' (')[0]));
+        return `<option value="${escapeAttr(f.value)}" style="font-family:${escapeAttr(f.value)}" ${isSel ? 'selected' : ''}>${escapeAttr(f.label)}</option>`;
+      }).join('');
+      return html;
+    }
 
     const state = {
       tool: 'select',
@@ -774,9 +803,114 @@
     const BASE_PX_PER_METER = 80;
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const STORAGE_KEY_SAVED = 'statiktegner_saved_drawings_v1';
+    const STORAGE_KEY_AUTOSAVE_PREF = 'statiktegner_autosave_enabled_v1';
+    const STORAGE_KEY_AUTOSAVE_DRAFT = 'statiktegner_autosave_draft_v1';
     let activeLibraryId = null;
     let activeLibraryName = '';
     let activeLibrarySource = 'local'; // 'local' | 'cloud'
+    let autosaveEnabled = true;
+    let autosaveTimer = null;
+    let lastSavedFingerprint = '';
+    let isAppBooted = false;
+    let isRestoringState = false;
+
+    function getExportFileBaseName(fallback = 'statik-tegning') {
+      const raw = (activeLibraryName && String(activeLibraryName).trim()) ? String(activeLibraryName).trim() : fallback;
+      return raw
+        .replace(/\.(statik|svg|png|pdf|json)$/i, '')
+        .replace(/[\\/:*?"<>|]+/g, '_')
+        .trim() || fallback;
+    }
+
+    function setAutosaveStatus(text) {
+      const el = document.getElementById('autosave-status-text');
+      if (el) el.textContent = text;
+    }
+
+    function markCurrentStateAsSaved() {
+      try { lastSavedFingerprint = JSON.stringify(cloneStateSnapshot()); } catch (_) {}
+    }
+
+    function scheduleAutosave() {
+      if (!isAppBooted || isRestoringState || !autosaveEnabled) return;
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(() => { runAutosaveNow(); }, 2800);
+    }
+
+    async function runAutosaveNow() {
+      if (!autosaveEnabled || isRestoringState) return;
+      let snapStr = '';
+      try { snapStr = JSON.stringify(cloneStateSnapshot()); } catch (_) { return; }
+      if (snapStr === lastSavedFingerprint) return;
+
+      const hhmm = () => {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      };
+
+      if (activeLibraryId) {
+        if (activeLibrarySource === 'cloud' && currentUser && fbDb) {
+          setAutosaveStatus('Gemmer...');
+          try {
+            const saved = await saveDrawingToCloud(activeLibraryName, activeLibraryId, { silent: true });
+            if (saved) {
+              lastSavedFingerprint = snapStr;
+              setAutosaveStatus(`☁️ ${hhmm()}`);
+            }
+          } catch (err) {
+            setAutosaveStatus('Fejl');
+          }
+          return;
+        }
+        if (activeLibrarySource === 'local') {
+          const updated = overwriteLibraryDrawingById(activeLibraryId);
+          if (updated) {
+            lastSavedFingerprint = snapStr;
+            setAutosaveStatus(`✓ ${hhmm()}`);
+            return;
+          }
+        }
+      }
+
+      // Unnamed / unsaved drawing: save local recovery draft so reload never loses work
+      const hasContent = state.members.length > 0 || state.nodes.length > 0 || state.lineLoads.length > 0 || state.texts.length > 0 || state.arrows.length > 0 || state.shapes.length > 0 || (state.images && state.images.length > 0) || (state.gridLines && state.gridLines.length > 0) || (state.beamCuts && state.beamCuts.length > 0) || (state.compasses && state.compasses.length > 0) || (state.tables && state.tables.length > 0);
+      if (!hasContent) {
+        try { localStorage.removeItem(STORAGE_KEY_AUTOSAVE_DRAFT); } catch (_) {}
+        lastSavedFingerprint = snapStr;
+        return;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY_AUTOSAVE_DRAFT, JSON.stringify({
+          savedAt: formatSavedTimestamp(),
+          snapshot: JSON.parse(snapStr),
+          settings: buildProjectFileObject().settings
+        }));
+        lastSavedFingerprint = snapStr;
+        setAutosaveStatus(`Kladde ${hhmm()}`);
+      } catch (_) {}
+    }
+
+    function restoreAutosaveDraftIfPresent() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_AUTOSAVE_DRAFT);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.snapshot) return false;
+        const m = parsed.snapshot;
+        const hasAny = ['nodes', 'members', 'lineLoads', 'texts', 'arrows', 'shapes', 'images', 'gridLines', 'beamCuts', 'compasses', 'tables'].some(k => Array.isArray(m[k]) && m[k].length > 0);
+        if (!hasAny) return false;
+        isRestoringState = true;
+        loadProjectFromData({ projectName: 'Autosave-kladde', settings: parsed.settings || {}, model: m }, 'Autosave');
+        isRestoringState = false;
+        markCurrentStateAsSaved();
+        setAutosaveStatus('Gendannet');
+        showToast('Gendannede seneste autosave-kladde');
+        return true;
+      } catch (_) {
+        isRestoringState = false;
+        return false;
+      }
+    }
 
     // =========================================================================
     // FIREBASE (Google Login, Sky-bibliotek & Venner)
@@ -1447,6 +1581,7 @@
       if (undoStack.length > 60) undoStack.shift();
       redoStack = [];
       updateUndoRedoButtons();
+      scheduleAutosave();
     }
 
     function undo() {
@@ -3221,6 +3356,7 @@
     // 7. RENDERING ENGINE (SVG)
     // =========================================================================
     function scheduleRender() {
+      scheduleAutosave();
       if (renderScheduled) return;
       renderScheduled = true;
       requestAnimationFrame(() => {
@@ -5347,6 +5483,7 @@
               x: pos.x,
               y: pos.y + idx * (fs * 1.28),
               fill: col,
+              'font-family': t.fontFamily || state.fontFamily,
               'font-size': fs,
               'font-weight': t.bold ? '700' : '500',
               'font-style': t.italic ? 'italic' : 'normal'
@@ -5671,6 +5808,7 @@
             x: pos.x + padX,
             y: pos.y + titleH * 0.5 + effFs * 0.35,
             fill: textColor,
+            'font-family': tbl.fontFamily || state.fontFamily,
             'font-size': fs * 1.06,
             'font-weight': '700'
           }));
@@ -5710,6 +5848,7 @@
                 x: cx + padX,
                 y: ry + rowH * 0.5 + effFs * 0.34,
                 fill: textColor,
+                'font-family': tbl.fontFamily || state.fontFamily,
                 'font-size': fs,
                 'font-weight': isHeader ? '700' : '500'
               }));
@@ -8737,6 +8876,12 @@
           sameTypeHtml = `
             <div class="bg-white/90 p-2.5 rounded-lg border border-blue-200/80 space-y-2">
               <div class="font-bold text-slate-800 text-[11px]">Fælles egenskaber (tekster)</div>
+              <div>
+                <label class="block text-[10.5px] font-semibold text-slate-600 mb-0.5">Skrifttype (markerede)</label>
+                <select id="multi-txt-font" class="w-full px-2 py-1 border border-slate-200 rounded bg-white text-xs">
+                  ${renderFontOptionsHtml(firstItem.fontFamily || '', true)}
+                </select>
+              </div>
               <div class="grid grid-cols-2 gap-1.5">
                 <button id="multi-txt-bold" type="button" class="py-1 rounded bg-slate-100 hover:bg-blue-100 font-bold text-[11px]">Skift Fed (B)</button>
                 <button id="multi-txt-italic" type="button" class="py-1 rounded bg-slate-100 hover:bg-blue-100 italic text-[11px]">Skift Kursiv (I)</button>
@@ -8919,6 +9064,12 @@
           const val = parseFloat(e.target.value) || 0;
           document.getElementById('multi-dim-off-val').textContent = `${Math.round(val)} px`;
           selectedEntries.forEach(ent => { ent.item.offsetPx = val; });
+          scheduleRender();
+        });
+        bindEl('multi-txt-font', 'onchange', e => {
+          pushHistory();
+          const val = e.target.value || '';
+          selectedEntries.forEach(ent => { ent.item.fontFamily = val; });
           scheduleRender();
         });
         bindEl('multi-txt-bold', 'onclick', () => {
@@ -10498,6 +10649,12 @@
             <label class="block font-semibold text-slate-600 mb-1">Tekst (understøtter ^2, _A og \\lambda)</label>
             <textarea id="insp-txt-val" rows="2" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-medium">${t.text || ''}</textarea>
           </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Skrifttype (kun denne tekst)</label>
+            <select id="insp-txt-font" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-xs">
+              ${renderFontOptionsHtml(t.fontFamily || '', true)}
+            </select>
+          </div>
           <div class="grid grid-cols-2 gap-2 items-center">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Skriftstørrelse: <span id="insp-txt-fs-val">${t.fontSize || 14} px</span></label>
@@ -10558,6 +10715,8 @@
         if (!t.crossSection) {
           const ta = document.getElementById('insp-txt-val');
           ta.oninput = e => { t.text = e.target.value; scheduleRender(); };
+          const txtFontSel = document.getElementById('insp-txt-font');
+          if (txtFontSel) txtFontSel.onchange = e => { pushHistory(); t.fontFamily = e.target.value || ''; scheduleRender(); };
           document.getElementById('insp-txt-fs').oninput = e => {
             t.fontSize = parseFloat(e.target.value);
             document.getElementById('insp-txt-fs-val').textContent = `${t.fontSize} px`;
@@ -10789,6 +10948,12 @@
             </div>
           </div>
 
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Skrifttype (kun denne tabel)</label>
+            <select id="insp-tbl-font" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-xs">
+              ${renderFontOptionsHtml(tbl.fontFamily || '', true)}
+            </select>
+          </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Skrift: <span id="insp-tbl-fs-val">${tbl.fontSize || 12} px</span></label>
@@ -10905,6 +11070,8 @@
           ];
           renderInspectorTab(); bindLayerSelectorForInspector(); scheduleRender();
         };
+        const tblFontSel = document.getElementById('insp-tbl-font');
+        if (tblFontSel) tblFontSel.onchange = e => { pushHistory(); tbl.fontFamily = e.target.value || ''; scheduleRender(); };
         document.getElementById('insp-tbl-fs').oninput = e => {
           tbl.fontSize = parseFloat(e.target.value) || 12;
           document.getElementById('insp-tbl-fs-val').textContent = `${tbl.fontSize} px`;
@@ -11623,9 +11790,7 @@
         <div>
           <label class="block font-semibold text-slate-600 mb-1">Tegningens skrifttype</label>
           <select id="global-font-sel" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white">
-            <option value="'Inter', sans-serif" ${state.fontFamily.includes('Inter') ? 'selected' : ''}>Inter (Moderne teknisk)</option>
-            <option value="'Source Serif 4', Georgia, serif" ${state.fontFamily.includes('Source Serif') ? 'selected' : ''}>Source Serif / LaTeX-stil</option>
-            <option value="'JetBrains Mono', monospace" ${state.fontFamily.includes('JetBrains') ? 'selected' : ''}>JetBrains Mono (Ingeniør-mono)</option>
+            ${renderFontOptionsHtml(state.fontFamily, false)}
           </select>
         </div>
         <div>
@@ -12711,7 +12876,7 @@
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Filnavn</label>
           <div class="flex items-center gap-1.5">
-            <input id="statik-filename-inp" type="text" value="statiktegner-projekt" class="flex-1 px-3 py-2 border border-slate-200 rounded-xl font-semibold" />
+            <input id="statik-filename-inp" type="text" value="${escapeAttr(getExportFileBaseName('statik-tegning'))}" class="flex-1 px-3 py-2 border border-slate-200 rounded-xl font-semibold" />
             <span class="px-2.5 py-2 bg-slate-100 border border-slate-200 rounded-xl font-mono text-slate-600">.statik</span>
           </div>
         </div>
@@ -12722,7 +12887,7 @@
       inp.focus();
       inp.select();
       const doSave = () => {
-        const name = inp.value.trim() || 'statiktegner-projekt';
+        const name = inp.value.trim() || getExportFileBaseName('statik-tegning');
         downloadStatikProjectFile(buildProjectFileObject(name), name);
         modalBackdrop.classList.add('hidden');
       };
@@ -12834,9 +12999,9 @@
       }
     }
 
-    async function saveDrawingToCloud(name, existingDocId = null) {
+    async function saveDrawingToCloud(name, existingDocId = null, opts = {}) {
       if (!fbDb || !currentUser) {
-        showToast('Log ind med Google for at gemme i skyen');
+        if (!opts.silent) showToast('Log ind med Google for at gemme i skyen');
         return null;
       }
       // Deep JSON clone strips undefined/NaN values that Firestore rejects
@@ -12851,7 +13016,7 @@
       }));
       const approxBytes = new Blob([JSON.stringify(payload)]).size;
       if (approxBytes > 950000) {
-        showToast('Tegningen er over 950 KB (typisk pga. stort billede) og kan ikke gemmes i Firestore');
+        if (!opts.silent) showToast('Tegningen er over 950 KB (typisk pga. stort billede) og kan ikke gemmes i Firestore');
         return null;
       }
       const colRef = fbDb.collection('users').doc(currentUser.uid).collection('drawings');
@@ -12863,7 +13028,16 @@
         docId = ref.id;
       }
       setActiveLibraryDrawing(docId, payload.name, 'cloud');
-      await refreshCloudData();
+      try { localStorage.removeItem(STORAGE_KEY_AUTOSAVE_DRAFT); } catch (_) {}
+      markCurrentStateAsSaved();
+      if (!opts.silent) await refreshCloudData();
+      else {
+        const idx = cloudDrawingsCache.findIndex(x => x.id === docId);
+        const item = { id: docId, ...payload };
+        if (idx >= 0) cloudDrawingsCache.splice(idx, 1);
+        cloudDrawingsCache.unshift(item);
+        updateSavedBadge();
+      }
       return { id: docId, ...payload };
     }
 
@@ -12968,7 +13142,9 @@
       list.splice(idx, 1);
       list.unshift(entry);
       localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(list));
-      setActiveLibraryDrawing(entry.id, entry.name);
+      try { localStorage.removeItem(STORAGE_KEY_AUTOSAVE_DRAFT); } catch (_) {}
+      setActiveLibraryDrawing(entry.id, entry.name, 'local');
+      markCurrentStateAsSaved();
       updateSavedBadge();
       return entry;
     }
@@ -13253,6 +13429,7 @@
           if (found) {
             loadProjectFromData({ projectName: found.name, settings: found.settings || {}, model: found.snapshot }, found.name);
             setActiveLibraryDrawing(found.id, found.name, 'cloud');
+            markCurrentStateAsSaved();
             modalBackdrop.classList.add('hidden');
           }
         };
@@ -13329,6 +13506,7 @@
           if (found) {
             loadProjectFromData({ projectName: found.name, settings: found.settings || {}, model: found.snapshot }, found.name);
             setActiveLibraryDrawing(found.id, found.name, 'local');
+            markCurrentStateAsSaved();
             modalBackdrop.classList.add('hidden');
           }
         };
@@ -13623,7 +13801,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'statik-tegning.svg';
+      a.download = `${getExportFileBaseName('statik-tegning')}.svg`;
       a.click();
       URL.revokeObjectURL(url);
       const modeTxt = mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen');
@@ -13667,7 +13845,7 @@
         const pngUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = pngUrl;
-        a.download = 'statik-tegning.png';
+        a.download = `${getExportFileBaseName('statik-tegning')}.png`;
         a.click();
         URL.revokeObjectURL(pngUrl);
         const modeTxt = mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen');
@@ -14271,7 +14449,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'statik-tegning.pdf';
+      a.download = `${getExportFileBaseName('statik-tegning')}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
       const modeTxt = mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen');
@@ -14606,11 +14784,31 @@
         pushHistory();
         clearCanvasData();
         setActiveLibraryDrawing(null, '');
+        try { localStorage.removeItem(STORAGE_KEY_AUTOSAVE_DRAFT); } catch (_) {}
+        markCurrentStateAsSaved();
         tplSel.value = '';
         scheduleRender();
         renderRightPanel();
         showToast('Lærred ryddet');
       };
+
+      // Autosave toggle
+      const chkAuto = document.getElementById('chk-autosave');
+      if (chkAuto) {
+        try {
+          const pref = localStorage.getItem(STORAGE_KEY_AUTOSAVE_PREF);
+          if (pref === '0') autosaveEnabled = false;
+        } catch (_) {}
+        chkAuto.checked = autosaveEnabled;
+        setAutosaveStatus(autosaveEnabled ? 'Til' : 'Fra');
+        chkAuto.onchange = e => {
+          autosaveEnabled = e.target.checked;
+          try { localStorage.setItem(STORAGE_KEY_AUTOSAVE_PREF, autosaveEnabled ? '1' : '0'); } catch (_) {}
+          setAutosaveStatus(autosaveEnabled ? 'Til' : 'Fra');
+          showToast(autosaveEnabled ? 'Autosave slået til' : 'Autosave slået fra');
+          if (autosaveEnabled) scheduleAutosave();
+        };
+      }
 
       // Unit buttons
       document.querySelectorAll('.unit-btn').forEach(btn => {
@@ -14833,9 +15031,12 @@
       initPanelResizers();
       initEventListeners();
       initFirebaseServices();
+      restoreAutosaveDraftIfPresent();
       updateSavedBadge();
       renderRightPanel();
       scheduleRender();
+      markCurrentStateAsSaved();
+      isAppBooted = true;
     };
   </script>
 </body>
