@@ -75,7 +75,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.1 • Opdateret 14-12-2026 kl. 13:25</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.2 • Opdateret 14-12-2026 kl. 15:32</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -704,8 +704,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.5.1';
-    const APP_BUILD_TIME = '14-12-2026 kl. 13:25';
+    const APP_VERSION = 'v1.5.2';
+    const APP_BUILD_TIME = '14-12-2026 kl. 15:32';
 
     const FONT_OPTIONS = [
       { value: "'Inter', sans-serif", label: 'Inter (Moderne teknisk)' },
@@ -1058,13 +1058,17 @@
         const snap = await offloadImagesToFirebaseStorage(cloneStateSnapshot());
         const fp = JSON.stringify(snap);
         if (fp === liveLastRemoteFingerprint) return;
+        const liveSettings = { ...buildProjectFileObject().settings };
+        delete liveSettings.zoom;
+        delete liveSettings.panX;
+        delete liveSettings.panY;
         const payload = JSON.parse(JSON.stringify({
           name: activeLibraryName || 'Live-tegning',
           updatedAtMs: Date.now(),
           lastEditorClientId: liveClientId,
           lastEditorName: currentUser ? (currentUser.displayName || currentUser.email) : 'Gæst',
           snapshot: snap,
-          settings: buildProjectFileObject().settings
+          settings: liveSettings
         }));
         if (new Blob([JSON.stringify(payload)]).size > CLOUD_MAX_DOC_BYTES) return;
         liveLastRemoteFingerprint = fp;
@@ -1081,6 +1085,10 @@
       }
       const code = 'ST-' + Math.random().toString(36).slice(2, 6).toUpperCase();
       const snap = await offloadImagesToFirebaseStorage(cloneStateSnapshot());
+      const initSettings = { ...buildProjectFileObject().settings };
+      delete initSettings.zoom;
+      delete initSettings.panX;
+      delete initSettings.panY;
       const payload = JSON.parse(JSON.stringify({
         name: activeLibraryName || 'Live-tegning',
         hostUid: currentUser.uid,
@@ -1090,7 +1098,7 @@
         lastEditorClientId: liveClientId,
         lastEditorName: currentUser.displayName || currentUser.email,
         snapshot: snap,
-        settings: buildProjectFileObject().settings
+        settings: initSettings
       }));
       await fbDb.collection('liveRooms').doc(code).set(payload);
       await joinLiveSession(code, true);
@@ -1113,6 +1121,7 @@
       }
       liveRoomId = cleanCode;
       updateLivePillUI();
+      let isFirstRemoteSnapshot = !skipInitialLoad;
       liveUnsubscribe = docRef.onSnapshot(doc => {
         if (!doc.exists) return;
         const data = doc.data();
@@ -1121,9 +1130,24 @@
         const fp = JSON.stringify(data.snapshot);
         if (fp === liveLastRemoteFingerprint) return;
         liveLastRemoteFingerprint = fp;
+        const keepView = !isFirstRemoteSnapshot;
+        isFirstRemoteSnapshot = false;
+        const savedView = { zoom: state.zoom, panX: state.panX, panY: state.panY };
+        const remoteSettings = { ...(data.settings || {}) };
+        delete remoteSettings.zoom;
+        delete remoteSettings.panX;
+        delete remoteSettings.panY;
         isRestoringState = true;
         try {
-          loadProjectFromData({ projectName: data.name || 'Live-tegning', settings: data.settings || {}, model: data.snapshot }, data.name || 'Live');
+          loadProjectFromData({ projectName: data.name || 'Live-tegning', settings: remoteSettings, model: data.snapshot }, data.name || 'Live');
+          if (keepView) {
+            state.zoom = savedView.zoom;
+            state.panX = savedView.panX;
+            state.panY = savedView.panY;
+            zoomLabelEl.textContent = `${Math.round(state.zoom * 100)}%`;
+            applyViewportTransform();
+            renderGrid();
+          }
           markCurrentStateAsSaved();
         } finally {
           isRestoringState = false;
