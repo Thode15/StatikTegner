@@ -8,6 +8,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -74,7 +75,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.4.2 • Opdateret 14-12-2026 kl. 09:40</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5 • Opdateret 14-12-2026 kl. 10:00</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -116,6 +117,13 @@
             </span>
             <span id="autosave-status-text" class="text-[10px] text-slate-400 font-mono">Til</span>
           </label>
+          <div class="border-t border-slate-100 my-1"></div>
+          <button id="btn-share-link-menu" class="w-full text-left px-3 py-2 text-xs hover:bg-indigo-50 flex items-center justify-between">
+            <span class="font-semibold text-indigo-700">🔗 Del tegning via link</span>
+          </button>
+          <button id="btn-live-collab-menu" class="w-full text-left px-3 py-2 text-xs hover:bg-emerald-50 flex items-center justify-between">
+            <span class="font-semibold text-emerald-700">🤝 Live-samarbejde</span>
+          </button>
           <div class="border-t border-slate-100 my-1 px-3 py-1.5">
             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Indlæs skabelon</label>
             <select id="template-select" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -217,6 +225,10 @@
         </button>
         <button id="btn-export-pdf" class="px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white shadow-sm" title="Hurtig vektor-PDF eksport">PDF</button>
       </div>
+      <button id="live-session-pill" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow-sm" title="Aktiv live-session — klik for link eller afslut">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span id="live-session-pill-label" class="font-mono">Live</span>
+      </button>
       <div id="auth-header-wrap" class="relative shrink-0">
         <button id="btn-google-auth" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 shadow-sm" title="Log ind med Google for at gemme i skyen og dele med venner">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
@@ -237,6 +249,9 @@
           <button id="auth-menu-friends" class="w-full text-left px-3 py-2 hover:bg-slate-50 font-medium text-slate-700 flex items-center justify-between">
             <span>👥 Venner &amp; anmodninger</span>
             <span id="auth-req-badge" class="hidden px-1.5 py-0.2 bg-amber-100 text-amber-700 rounded-full text-[10px] font-bold">0</span>
+          </button>
+          <button id="auth-menu-live" class="w-full text-left px-3 py-2 hover:bg-emerald-50 font-medium text-emerald-700 flex items-center justify-between">
+            <span>🤝 Live-samarbejde</span>
           </button>
           <div class="border-t border-slate-100 my-1"></div>
           <button id="auth-menu-logout" class="w-full text-left px-3 py-2 hover:bg-rose-50 font-semibold text-rose-700">Log ud</button>
@@ -689,8 +704,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.4.2';
-    const APP_BUILD_TIME = '14-12-2026 kl. 09:40';
+    const APP_VERSION = 'v1.5';
+    const APP_BUILD_TIME = '14-12-2026 kl. 10:00';
 
     const FONT_OPTIONS = [
       { value: "'Inter', sans-serif", label: 'Inter (Moderne teknisk)' },
@@ -832,6 +847,7 @@
     }
 
     function scheduleAutosave() {
+      scheduleLivePush();
       if (!isAppBooted || isRestoringState || !autosaveEnabled) return;
       clearTimeout(autosaveTimer);
       autosaveTimer = setTimeout(() => { runAutosaveNow(); }, 2800);
@@ -926,11 +942,339 @@
     };
     let fbAuth = null;
     let fbDb = null;
+    let fbStorage = null;
+    let fbAnalytics = null;
     let currentUser = null;
     let cloudDrawingsCache = [];
     let friendsCache = [];
     let incomingRequestsCache = [];
     let sharedDrawingsCache = [];
+    let activeCloudFolderFilter = '__ALL__';
+    let activeLibraryFolder = '';
+    let liveRoomId = null;
+    let liveUnsubscribe = null;
+    let livePushTimer = null;
+    let liveLastRemoteFingerprint = '';
+    const liveClientId = 'cli_' + Math.random().toString(36).slice(2, 10);
+
+    function trackEvent(eventName, params = {}) {
+      try {
+        if (fbAnalytics && typeof fbAnalytics.logEvent === 'function') {
+          fbAnalytics.logEvent(eventName, params);
+        }
+      } catch (_) {}
+    }
+
+    const CLOUD_MAX_DOC_BYTES = 750000; // 750 KB maks pr. sky-tegning for at spare Firestore-plads
+
+    async function offloadImagesToFirebaseStorage(snapshotObj) {
+      return snapshotObj ? JSON.parse(JSON.stringify(snapshotObj)) : snapshotObj;
+    }
+
+    function getCloudFolderNames() {
+      const set = new Set();
+      (cloudDrawingsCache || []).forEach(d => {
+        const f = String(d.folder || '').trim();
+        if (f) set.add(f);
+      });
+      return [...set].sort((a, b) => a.localeCompare(b, 'da'));
+    }
+
+    function buildAppShareUrl(paramName, code) {
+      try {
+        const base = window.location.origin + window.location.pathname;
+        return `${base}?${paramName}=${encodeURIComponent(code)}`;
+      } catch (_) {
+        return `?${paramName}=${encodeURIComponent(code)}`;
+      }
+    }
+
+    async function createPublicShareLink(nameArg = null, snapArg = null, settingsArg = null) {
+      if (!fbDb || !currentUser) {
+        showToast('Log ind med Google for at oprette et delingslink');
+        return null;
+      }
+      const rawSnap = snapArg || cloneStateSnapshot();
+      const processedSnap = await offloadImagesToFirebaseStorage(rawSnap);
+      const docName = (nameArg || activeLibraryName || 'Statisk tegning').trim() || 'Statisk tegning';
+      const payload = JSON.parse(JSON.stringify({
+        name: docName,
+        ownerUid: currentUser.uid,
+        ownerName: currentUser.displayName || currentUser.email || 'Bruger',
+        date: formatSavedTimestamp(),
+        createdAtMs: Date.now(),
+        snapshot: processedSnap,
+        settings: settingsArg || buildProjectFileObject().settings
+      }));
+      const approxBytes = new Blob([JSON.stringify(payload)]).size;
+      if (approxBytes > CLOUD_MAX_DOC_BYTES) {
+        showToast('Filen er for stor til skyen (maks 750 KB — typisk pga. billeder). Gem den lokalt eller som .statik-fil.');
+        return null;
+      }
+      const ref = await fbDb.collection('publicLinks').add(payload);
+      const shareUrl = buildAppShareUrl('share', ref.id);
+      trackEvent('create_share_link', { name: docName });
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).catch(() => {});
+      }
+      openModal('🔗 Delingslink oprettet', `
+        <p class="text-xs text-slate-600">Alle med dette link kan åbne <strong>${escapeAttr(docName)}</strong> direkte i StatikTegner og gemme deres egen kopi:</p>
+        <div class="flex gap-1.5 mt-2">
+          <input id="share-link-out" type="text" readonly value="${escapeAttr(shareUrl)}" class="flex-1 px-2.5 py-2 border border-slate-200 rounded-xl bg-slate-50 font-mono text-[11px]" />
+          <button id="share-link-copy-btn" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shrink-0">Kopiér</button>
+        </div>`);
+      const outInp = document.getElementById('share-link-out');
+      if (outInp) { outInp.focus(); outInp.select(); }
+      const cpBtn = document.getElementById('share-link-copy-btn');
+      if (cpBtn) cpBtn.onclick = () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(shareUrl).catch(() => {});
+        showToast('Link kopieret til udklipsholder');
+      };
+      return shareUrl;
+    }
+
+    function updateLivePillUI() {
+      const pill = document.getElementById('live-session-pill');
+      const lbl = document.getElementById('live-session-pill-label');
+      if (!pill) return;
+      if (liveRoomId) {
+        pill.classList.remove('hidden');
+        if (lbl) lbl.textContent = `Live: ${liveRoomId}`;
+      } else {
+        pill.classList.add('hidden');
+      }
+    }
+
+    function scheduleLivePush() {
+      if (!liveRoomId || !fbDb || isRestoringState) return;
+      clearTimeout(livePushTimer);
+      livePushTimer = setTimeout(() => { pushLiveSessionState(); }, 650);
+    }
+
+    async function pushLiveSessionState() {
+      if (!liveRoomId || !fbDb || isRestoringState) return;
+      try {
+        const snap = await offloadImagesToFirebaseStorage(cloneStateSnapshot());
+        const fp = JSON.stringify(snap);
+        if (fp === liveLastRemoteFingerprint) return;
+        const payload = JSON.parse(JSON.stringify({
+          name: activeLibraryName || 'Live-tegning',
+          updatedAtMs: Date.now(),
+          lastEditorClientId: liveClientId,
+          lastEditorName: currentUser ? (currentUser.displayName || currentUser.email) : 'Gæst',
+          snapshot: snap,
+          settings: buildProjectFileObject().settings
+        }));
+        if (new Blob([JSON.stringify(payload)]).size > CLOUD_MAX_DOC_BYTES) return;
+        liveLastRemoteFingerprint = fp;
+        await fbDb.collection('liveRooms').doc(liveRoomId).set(payload, { merge: true });
+      } catch (err) {
+        console.warn('Live sync push fejl:', err);
+      }
+    }
+
+    async function startLiveSession() {
+      if (!fbDb || !currentUser) {
+        showToast('Log ind med Google for at starte live-samarbejde');
+        return null;
+      }
+      const code = 'ST-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      const snap = await offloadImagesToFirebaseStorage(cloneStateSnapshot());
+      const payload = JSON.parse(JSON.stringify({
+        name: activeLibraryName || 'Live-tegning',
+        hostUid: currentUser.uid,
+        hostName: currentUser.displayName || currentUser.email,
+        createdAtMs: Date.now(),
+        updatedAtMs: Date.now(),
+        lastEditorClientId: liveClientId,
+        lastEditorName: currentUser.displayName || currentUser.email,
+        snapshot: snap,
+        settings: buildProjectFileObject().settings
+      }));
+      await fbDb.collection('liveRooms').doc(code).set(payload);
+      await joinLiveSession(code, true);
+      trackEvent('start_live_session');
+      return code;
+    }
+
+    async function joinLiveSession(roomCode, skipInitialLoad = false) {
+      if (!fbDb) { showToast('Firebase er ikke klar endnu'); return false; }
+      const cleanCode = String(roomCode || '').trim().toUpperCase();
+      if (!cleanCode) return false;
+      leaveLiveSession(true);
+      const docRef = fbDb.collection('liveRooms').doc(cleanCode);
+      if (!skipInitialLoad) {
+        const doc = await docRef.get();
+        if (!doc.exists) {
+          showToast(`Fandt ikke live-rummet "${cleanCode}"`);
+          return false;
+        }
+      }
+      liveRoomId = cleanCode;
+      updateLivePillUI();
+      liveUnsubscribe = docRef.onSnapshot(doc => {
+        if (!doc.exists) return;
+        const data = doc.data();
+        if (!data || !data.snapshot) return;
+        if (data.lastEditorClientId === liveClientId) return;
+        const fp = JSON.stringify(data.snapshot);
+        if (fp === liveLastRemoteFingerprint) return;
+        liveLastRemoteFingerprint = fp;
+        isRestoringState = true;
+        try {
+          loadProjectFromData({ projectName: data.name || 'Live-tegning', settings: data.settings || {}, model: data.snapshot }, data.name || 'Live');
+          markCurrentStateAsSaved();
+        } finally {
+          isRestoringState = false;
+        }
+        showToast(`Opdateret live af ${data.lastEditorName || 'studiekammerat'}`);
+      }, err => {
+        console.warn('Live session lytter-fejl:', err);
+      });
+      trackEvent('join_live_session');
+      showToast(`Forbundet til live-rum ${cleanCode}`);
+      return true;
+    }
+
+    function leaveLiveSession(silent = false) {
+      if (liveUnsubscribe) { try { liveUnsubscribe(); } catch (_) {} liveUnsubscribe = null; }
+      clearTimeout(livePushTimer);
+      const wasActive = Boolean(liveRoomId);
+      liveRoomId = null;
+      liveLastRemoteFingerprint = '';
+      updateLivePillUI();
+      if (wasActive && !silent) showToast('Forlod live-samarbejde');
+    }
+
+    function openLiveSessionModal() {
+      const shareUrl = liveRoomId ? buildAppShareUrl('live', liveRoomId) : '';
+      openModal('🤝 Live-samarbejde i studiegruppen', liveRoomId ? `
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-800">🟢 Aktivt live-rum</span>
+            <span class="font-mono font-bold text-emerald-900 text-sm">${escapeAttr(liveRoomId)}</span>
+          </div>
+          <p class="text-[11px] text-emerald-800/90">Del linket eller koden med din studiegruppe — ændringer synkroniseres automatisk i realtid:</p>
+          <div class="flex gap-1.5">
+            <input id="live-link-inp" type="text" readonly value="${escapeAttr(shareUrl)}" class="flex-1 px-2.5 py-1.5 border border-emerald-200 rounded-lg bg-white font-mono text-[11px]" />
+            <button id="live-copy-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shrink-0">Kopiér link</button>
+          </div>
+        </div>
+        ${currentUser ? `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 mt-2">
+          <div class="font-bold text-slate-800 text-xs">👥 Invitér venner direkte</div>
+          ${friendsCache.length === 0
+            ? `<p class="text-[11px] text-slate-500">Ingen venner tilføjet endnu — tilføj venner under <strong>Venner</strong>-fanen.</p>`
+            : `<div class="space-y-1.5 max-h-40 overflow-y-auto">
+                ${friendsCache.map(f => `
+                  <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200 gap-2">
+                    <div class="min-w-0">
+                      <div class="font-semibold text-slate-900 text-xs truncate">${escapeAttr(f.name)}</div>
+                      <div class="text-[10px] text-slate-500 truncate">${escapeAttr(f.email)}</div>
+                    </div>
+                    <button data-invuid="${f.uid}" class="live-inv-friend-btn px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] shrink-0">Invitér</button>
+                  </div>`).join('')}
+              </div>`}
+        </div>` : ''}
+        <div class="flex justify-end pt-2">
+          <button id="live-leave-btn" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs">Forlad live-rum</button>
+        </div>` : `
+        <p class="text-xs text-slate-600">Arbejd på den samme tegning samtidig med din studiegruppe i realtid.</p>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 mt-2">
+          <div class="font-bold text-slate-800 text-xs">Start et nyt live-rum med din nuværende tegning</div>
+          <button id="live-start-btn" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs">${currentUser ? 'Start live-samarbejde' : 'Log ind med Google først'}</button>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 mt-2">
+          <div class="font-bold text-slate-800 text-xs">Eller deltag i en vens live-rum</div>
+          <div class="flex gap-1.5">
+            <input id="live-join-code" type="text" placeholder="f.eks. ST-4A9K" class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white font-mono uppercase text-xs" />
+            <button id="live-join-btn" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shrink-0">Deltag</button>
+          </div>
+        </div>`);
+
+      const cpBtn = document.getElementById('live-copy-btn');
+      if (cpBtn) cpBtn.onclick = () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(shareUrl).catch(() => {});
+        showToast('Live-link kopieret');
+      };
+      modalBody.querySelectorAll('.live-inv-friend-btn').forEach(btn => {
+        btn.onclick = async () => {
+          const friend = friendsCache.find(f => f.uid === btn.dataset.invuid);
+          if (!friend || !fbDb || !currentUser || !liveRoomId) return;
+          btn.disabled = true;
+          try {
+            await fbDb.collection('sharedDrawings').add(JSON.parse(JSON.stringify({
+              fromUid: currentUser.uid,
+              fromName: currentUser.displayName || currentUser.email,
+              fromEmail: currentUser.email,
+              toUid: friend.uid,
+              toEmail: friend.email,
+              name: `🤝 Live-rum: ${activeLibraryName || liveRoomId}`,
+              liveRoomCode: liveRoomId,
+              sentDate: formatSavedTimestamp(),
+              sentAtMs: Date.now()
+            })));
+            btn.textContent = 'Inviteret ✓';
+            showToast(`Sendte live-invitation til ${friend.name}`);
+          } catch (err) {
+            showToast('Kunne ikke invitere: ' + (err.message || err));
+            btn.disabled = false;
+          }
+        };
+      });
+      const lvBtn = document.getElementById('live-leave-btn');
+      if (lvBtn) lvBtn.onclick = () => { leaveLiveSession(); modalBackdrop.classList.add('hidden'); };
+      const stBtn = document.getElementById('live-start-btn');
+      if (stBtn) stBtn.onclick = async () => {
+        if (!currentUser) { await signInWithGoogle(); openLiveSessionModal(); return; }
+        stBtn.disabled = true;
+        try {
+          const code = await startLiveSession();
+          if (code) openLiveSessionModal();
+        } catch (err) {
+          showToast('Kunne ikke starte live-rum: ' + (err.message || err));
+          stBtn.disabled = false;
+        }
+      };
+      const jBtn = document.getElementById('live-join-btn');
+      const jInp = document.getElementById('live-join-code');
+      if (jBtn && jInp) jBtn.onclick = async () => {
+        jBtn.disabled = true;
+        const ok = await joinLiveSession(jInp.value);
+        if (ok) modalBackdrop.classList.add('hidden');
+        else jBtn.disabled = false;
+      };
+    }
+
+    async function checkUrlShareOrLiveParams() {
+      if (!fbDb || typeof window === 'undefined' || !window.location) return false;
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const shareId = params.get('share');
+        const liveCode = params.get('live');
+        if (shareId) {
+          const doc = await fbDb.collection('publicLinks').doc(shareId).get();
+          if (doc.exists) {
+            const data = doc.data();
+            isRestoringState = true;
+            loadProjectFromData({ projectName: data.name || 'Delt tegning', settings: data.settings || {}, model: data.snapshot }, data.name || 'Delt tegning');
+            setActiveLibraryDrawing(null, '', 'local');
+            markCurrentStateAsSaved();
+            isRestoringState = false;
+            showToast(`Åbnede delt tegning: "${data.name || 'Uden navn'}" — klik Gem for at gemme din egen kopi`);
+            return true;
+          } else {
+            showToast('Delingslinket blev ikke fundet');
+          }
+        } else if (liveCode) {
+          return await joinLiveSession(liveCode);
+        }
+      } catch (err) {
+        isRestoringState = false;
+        console.warn('Fejl ved indlæsning af URL-link:', err);
+      }
+      return false;
+    }
 
     function initFirebaseServices() {
       if (typeof firebase === 'undefined') return;
@@ -938,6 +1282,8 @@
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
         fbAuth = firebase.auth();
         fbDb = firebase.firestore();
+        try { if (typeof firebase.analytics === 'function') fbAnalytics = firebase.analytics(); } catch (_) {}
+        checkUrlShareOrLiveParams();
         fbAuth.onAuthStateChanged(async user => {
           currentUser = user || null;
           updateAuthHeaderUI();
@@ -1066,6 +1412,7 @@
       try {
         const provider = new firebase.auth.GoogleAuthProvider();
         await fbAuth.signInWithPopup(provider);
+        trackEvent('login_google');
         showToast('Logget ind med Google');
       } catch (err) {
         if (err && err.code === 'auth/popup-blocked') {
@@ -13004,19 +13351,22 @@
         if (!opts.silent) showToast('Log ind med Google for at gemme i skyen');
         return null;
       }
-      // Deep JSON clone strips undefined/NaN values that Firestore rejects
+      // Offload large embedded images to Firebase Storage (5 GB free) if enabled, then strip undefined/NaN
+      const processedSnap = await offloadImagesToFirebaseStorage(cloneStateSnapshot());
+      const folderName = opts.folder !== undefined ? String(opts.folder || '').trim() : String(activeLibraryFolder || '').trim();
       const payload = JSON.parse(JSON.stringify({
         name: (name || 'Uden navn').trim() || 'Uden navn',
+        folder: folderName,
         date: formatSavedTimestamp(),
         updatedAtMs: Date.now(),
         ownerUid: currentUser.uid,
         ownerName: currentUser.displayName || currentUser.email || 'Bruger',
-        snapshot: cloneStateSnapshot(),
+        snapshot: processedSnap,
         settings: buildProjectFileObject().settings
       }));
       const approxBytes = new Blob([JSON.stringify(payload)]).size;
-      if (approxBytes > 950000) {
-        if (!opts.silent) showToast('Tegningen er over 950 KB (typisk pga. stort billede) og kan ikke gemmes i Firestore');
+      if (approxBytes > CLOUD_MAX_DOC_BYTES) {
+        if (!opts.silent) showToast('Filen er for stor til skyen (maks 750 KB — typisk pga. billeder). Gem den i stedet lokalt eller som .statik-fil.');
         return null;
       }
       const colRef = fbDb.collection('users').doc(currentUser.uid).collection('drawings');
@@ -13027,11 +13377,14 @@
         const ref = await colRef.add(payload);
         docId = ref.id;
       }
+      activeLibraryFolder = folderName;
       setActiveLibraryDrawing(docId, payload.name, 'cloud');
       try { localStorage.removeItem(STORAGE_KEY_AUTOSAVE_DRAFT); } catch (_) {}
       markCurrentStateAsSaved();
-      if (!opts.silent) await refreshCloudData();
-      else {
+      if (!opts.silent) {
+        trackEvent('save_cloud', { has_folder: Boolean(folderName) });
+        await refreshCloudData();
+      } else {
         const idx = cloudDrawingsCache.findIndex(x => x.id === docId);
         const item = { id: docId, ...payload };
         if (idx >= 0) cloudDrawingsCache.splice(idx, 1);
@@ -13196,6 +13549,14 @@
             ${currentUser ? `<button id="confirm-save-cloud-btn" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shrink-0">☁️ Gem i sky</button>` : ''}
             <button id="confirm-save-btn" class="px-3.5 py-2 rounded-xl ${currentUser ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200' : 'bg-blue-600 hover:bg-blue-700 text-white'} font-semibold shrink-0">${currentUser ? 'Gem lokalt' : 'Gem som ny'}</button>
           </div>
+          ${currentUser ? `
+          <div class="mt-2">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mappe / projekt (valgfri)</label>
+            <input id="save-folder-inp" list="cloud-folders-datalist" type="text" value="${escapeAttr(activeLibraryFolder || '')}" placeholder="f.eks. Statik 1, Delprojekt 2..." class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs" />
+            <datalist id="cloud-folders-datalist">
+              ${getCloudFolderNames().map(fn => `<option value="${escapeAttr(fn)}"></option>`).join('')}
+            </datalist>
+          </div>` : ''}
         </div>
         ${(currentUser && cloudList.length > 0) ? `
         <div class="mt-3 pt-3 border-t border-slate-100">
@@ -13240,7 +13601,9 @@
         cloudSaveBtn.onclick = async () => {
           cloudSaveBtn.disabled = true;
           try {
-            const saved = await saveDrawingToCloud(inp.value.trim() || 'Uden navn');
+            const folderEl = document.getElementById('save-folder-inp');
+            const folderVal = folderEl ? folderEl.value.trim() : '';
+            const saved = await saveDrawingToCloud(inp.value.trim() || 'Uden navn', null, { folder: folderVal });
             if (saved) {
               modalBackdrop.classList.add('hidden');
               showToast(`Gemt i skyen som "${saved.name}"`);
@@ -13305,24 +13668,41 @@
         } else if (cloudDrawingsCache.length === 0) {
           bodyHtml = `<p class="text-xs text-slate-600">Du har ingen tegninger i skyen endnu. Klik på <strong>Gem</strong> (eller tryk <strong>Ctrl+S</strong>) for at gemme i skyen, eller upload en lokal tegning.</p>`;
         } else {
-          bodyHtml = `<div class="space-y-2">
-            ${cloudDrawingsCache.map(item => `
+          const folders = getCloudFolderNames();
+          const filteredCloud = cloudDrawingsCache.filter(item => {
+            const f = String(item.folder || '').trim();
+            if (activeCloudFolderFilter === '__ALL__') return true;
+            if (activeCloudFolderFilter === '__NONE__') return !f;
+            return f === activeCloudFolderFilter;
+          });
+          const fPill = (val, label) => `<button data-cfold="${escapeAttr(val)}" class="cloud-folder-pill px-2 py-1 rounded-lg text-[11px] font-semibold transition ${activeCloudFolderFilter === val ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'}">${escapeAttr(label)}</button>`;
+          bodyHtml = `
+            <div class="flex flex-wrap gap-1 mb-2.5">
+              ${fPill('__ALL__', `Alle (${cloudDrawingsCache.length})`)}
+              ${folders.map(fn => fPill(fn, `📁 ${fn}`)).join('')}
+              ${cloudDrawingsCache.some(x => !String(x.folder || '').trim()) && folders.length > 0 ? fPill('__NONE__', 'Uden mappe') : ''}
+            </div>
+            <div class="space-y-2">
+            ${filteredCloud.map(item => `
               <div class="flex items-center justify-between p-3 rounded-xl border ${item.id === activeLibraryId && activeLibrarySource === 'cloud' ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/70'} gap-2">
                 <div class="min-w-0">
                   <div class="font-bold text-slate-900 truncate flex items-center gap-1.5">
                     <span class="truncate">${escapeAttr(item.name)}</span>
+                    ${item.folder ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9.5px] font-semibold shrink-0">📁 ${escapeAttr(item.folder)}</span>` : ''}
                     ${item.id === activeLibraryId && activeLibrarySource === 'cloud' ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-bold shrink-0">Aktiv</span>' : ''}
                   </div>
                   <div class="text-[11px] text-slate-500">☁️ Gemt ${escapeAttr(item.date || '')}</div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button data-cloadid="${item.id}" class="load-cloud-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Åbn</button>
-                  <button data-csendid="${item.id}" class="send-cloud-btn px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold" title="Send kopi til en ven">Send</button>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button data-cloadid="${item.id}" class="load-cloud-btn px-2.5 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Åbn</button>
+                  <button data-clinkid="${item.id}" class="link-cloud-btn px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-indigo-700 border border-slate-200 font-semibold" title="Opret delingslink (alle med linket kan åbne)">🔗</button>
+                  <button data-cfoldeditid="${item.id}" class="fold-cloud-btn px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 border border-slate-200 font-semibold" title="Flyt til mappe">📁</button>
+                  <button data-csendid="${item.id}" class="send-cloud-btn px-2 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold" title="Send kopi til en ven">Send</button>
                   <button data-cdlid="${item.id}" class="dl-cloud-btn px-2 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold" title="Download som .statik-fil">.statik</button>
                   <button data-cdelid="${item.id}" class="del-cloud-btn px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Slet</button>
                 </div>
               </div>`).join('')}
-          </div>`;
+            </div>`;
         }
       } else if (tab === 'shared') {
         if (!currentUser) {
@@ -13338,7 +13718,9 @@
                   <div class="text-[11px] text-slate-600">Fra <strong>${escapeAttr(item.fromName || item.fromEmail)}</strong> · ${escapeAttr(item.sentDate || '')}</div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button data-sloadid="${item.id}" class="load-shared-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Åbn</button>
+                  ${item.liveRoomCode
+                    ? `<button data-slivecode="${escapeAttr(item.liveRoomCode)}" class="join-shared-live-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Deltag live</button>`
+                    : `<button data-sloadid="${item.id}" class="load-shared-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Åbn</button>`}
                   <button data-sdelid="${item.id}" class="del-shared-btn px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Fjern</button>
                 </div>
               </div>`).join('')}
@@ -13423,15 +13805,39 @@
       if (loginModalBtn) loginModalBtn.onclick = async () => { await signInWithGoogle(); openSavedDrawingsModal('cloud'); };
 
       // Cloud tab handlers
+      modalBody.querySelectorAll('.cloud-folder-pill').forEach(b => {
+        b.onclick = () => { activeCloudFolderFilter = b.dataset.cfold; openSavedDrawingsModal('cloud'); };
+      });
       modalBody.querySelectorAll('.load-cloud-btn').forEach(btn => {
         btn.onclick = () => {
           const found = cloudDrawingsCache.find(x => x.id === btn.dataset.cloadid);
           if (found) {
             loadProjectFromData({ projectName: found.name, settings: found.settings || {}, model: found.snapshot }, found.name);
+            activeLibraryFolder = String(found.folder || '').trim();
             setActiveLibraryDrawing(found.id, found.name, 'cloud');
             markCurrentStateAsSaved();
             modalBackdrop.classList.add('hidden');
           }
+        };
+      });
+      modalBody.querySelectorAll('.link-cloud-btn').forEach(btn => {
+        btn.onclick = async () => {
+          const found = cloudDrawingsCache.find(x => x.id === btn.dataset.clinkid);
+          if (found) await createPublicShareLink(found.name, found.snapshot, found.settings);
+        };
+      });
+      modalBody.querySelectorAll('.fold-cloud-btn').forEach(btn => {
+        btn.onclick = async () => {
+          const found = cloudDrawingsCache.find(x => x.id === btn.dataset.cfoldeditid);
+          if (!found || !fbDb || !currentUser) return;
+          const nextFolder = prompt('Indtast mappenavn (lad feltet være tomt for ingen mappe):', found.folder || '');
+          if (nextFolder === null) return;
+          const cleanF = nextFolder.trim();
+          await fbDb.collection('users').doc(currentUser.uid).collection('drawings').doc(found.id).set({ folder: cleanF }, { merge: true });
+          if (activeLibraryId === found.id && activeLibrarySource === 'cloud') activeLibraryFolder = cleanF;
+          await refreshCloudData();
+          openSavedDrawingsModal('cloud');
+          showToast(cleanF ? `Flyttet til mappen "${cleanF}"` : 'Fjernet fra mappe');
         };
       });
       modalBody.querySelectorAll('.send-cloud-btn').forEach(btn => {
@@ -13463,6 +13869,16 @@
       });
 
       // Shared tab handlers
+      modalBody.querySelectorAll('.join-shared-live-btn').forEach(btn => {
+        btn.onclick = async () => {
+          const code = btn.dataset.slivecode;
+          if (!code) return;
+          btn.disabled = true;
+          const ok = await joinLiveSession(code);
+          if (ok) modalBackdrop.classList.add('hidden');
+          else btn.disabled = false;
+        };
+      });
       modalBody.querySelectorAll('.load-shared-btn').forEach(btn => {
         btn.onclick = () => {
           const found = sharedDrawingsCache.find(x => x.id === btn.dataset.sloadid);
@@ -14844,12 +15260,20 @@
         const mCloud = document.getElementById('auth-menu-cloud');
         const mShared = document.getElementById('auth-menu-shared');
         const mFriends = document.getElementById('auth-menu-friends');
+        const mLive = document.getElementById('auth-menu-live');
         const mLogout = document.getElementById('auth-menu-logout');
         if (mCloud) mCloud.onclick = () => { authMenu.classList.add('hidden'); openSavedDrawingsModal('cloud'); };
         if (mShared) mShared.onclick = () => { authMenu.classList.add('hidden'); openSavedDrawingsModal('shared'); };
         if (mFriends) mFriends.onclick = () => { authMenu.classList.add('hidden'); openSavedDrawingsModal('friends'); };
+        if (mLive) mLive.onclick = () => { authMenu.classList.add('hidden'); openLiveSessionModal(); };
         if (mLogout) mLogout.onclick = () => { authMenu.classList.add('hidden'); signOutGoogle(); };
       }
+      const shareMenuBtn = document.getElementById('btn-share-link-menu');
+      if (shareMenuBtn) shareMenuBtn.onclick = () => createPublicShareLink();
+      const liveMenuBtn = document.getElementById('btn-live-collab-menu');
+      if (liveMenuBtn) liveMenuBtn.onclick = () => openLiveSessionModal();
+      const livePill = document.getElementById('live-session-pill');
+      if (livePill) livePill.onclick = () => openLiveSessionModal();
       document.getElementById('btn-undo').onclick = undo;
       document.getElementById('btn-redo').onclick = redo;
       const quickSaveBtn = document.getElementById('btn-quick-save');
