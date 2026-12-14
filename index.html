@@ -75,7 +75,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5 • Opdateret 14-12-2026 kl. 10:00</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.1 • Opdateret 14-12-2026 kl. 13:25</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -704,8 +704,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.5';
-    const APP_BUILD_TIME = '14-12-2026 kl. 10:00';
+    const APP_VERSION = 'v1.5.1';
+    const APP_BUILD_TIME = '14-12-2026 kl. 13:25';
 
     const FONT_OPTIONS = [
       { value: "'Inter', sans-serif", label: 'Inter (Moderne teknisk)' },
@@ -748,6 +748,7 @@
         showN: false,
         showU: false,
         showR: false,
+        showValues: true,
         showTrussColors: false,
         showExtrema: true,
         tensionSideDown: true,
@@ -3988,8 +3989,8 @@
             'stroke-dasharray': opts.dashed ? '6 4' : null
           }));
 
-          // Mark zero crossings on M-curve (when showExtrema is active)
-          if (kind === 'M' && d.showExtrema !== false) {
+          // Mark zero crossings on M-curve (when showExtrema and showValues are active)
+          if (kind === 'M' && d.showExtrema !== false && d.showValues !== false) {
             for (let i = 1; i < diag.pts.length; i++) {
               const v0 = diag.pts[i - 1].M;
               const v1 = diag.pts[i].M;
@@ -4011,7 +4012,7 @@
             }
           }
 
-          if (extremePt && extremeAbs > 1e-3) {
+          if (d.showValues !== false && extremePt && extremeAbs > 1e-3) {
             const pushDir = extremePt.offset >= 0 ? 1 : -1;
             let lblTxt = '';
             if (kind === 'u') {
@@ -4773,20 +4774,27 @@
         if (Math.abs(r.m) > 1e-3) {
           const ccw = r.m > 0;
           const rad = 24 * symScale;
+          const sw = 2.2 * symScale;
           const a0 = -135 * Math.PI / 180;
           const sweepRad = (ccw ? -1 : 1) * (95 * Math.PI / 180);
           const a1 = a0 + sweepRad;
+          const headL = Math.max(8.5 * symScale, sw * 3.1);
+          const headW = Math.max(4.2 * symScale, sw * 1.45);
+          const dirSign = ccw ? -1 : 1;
+          const trimRad = Math.min(Math.abs(sweepRad) * 0.45, (headL * 0.72) / Math.max(6, rad));
+          const a1Arc = a1 - dirSign * trimRad;
           const sx = p.x + rad * Math.cos(a0);
           const sy = p.y + rad * Math.sin(a0);
+          const ax = p.x + rad * Math.cos(a1Arc);
+          const ay = p.y + rad * Math.sin(a1Arc);
           const ex = p.x + rad * Math.cos(a1);
           const ey = p.y + rad * Math.sin(a1);
           layerReactions.appendChild(createSvgElement('path', {
-            d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${rad} ${rad} 0 0 ${ccw ? 0 : 1} ${ex.toFixed(1)} ${ey.toFixed(1)}`,
-            fill: 'none', stroke: col, 'stroke-width': 2.2 * symScale, 'stroke-linecap': 'round'
+            d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${rad} ${rad} 0 0 ${ccw ? 0 : 1} ${ax.toFixed(1)} ${ay.toFixed(1)}`,
+            fill: 'none', stroke: col, 'stroke-width': sw, 'stroke-linecap': 'round'
           }));
           const tangAngle = a1 + (ccw ? -Math.PI / 2 : Math.PI / 2);
           const tux = Math.cos(tangAngle), tuy = Math.sin(tangAngle);
-          const headL = 8 * symScale, headW = 4 * symScale;
           const px = -tuy, py = tux;
           layerReactions.appendChild(createSvgElement('polygon', {
             points: `${ex.toFixed(1)},${ey.toFixed(1)} ${(ex - tux * headL + px * headW).toFixed(1)},${(ey - tuy * headL + py * headW).toFixed(1)} ${(ex - tux * headL - px * headW).toFixed(1)},${(ey - tuy * headL - py * headW).toFixed(1)}`,
@@ -5222,12 +5230,21 @@
         const sweepDeg = (mo.ccw ? -1 : 1) * arcDeg;
 
         const a0 = startDeg * Math.PI / 180;
-        const a1 = (startDeg + sweepDeg) * Math.PI / 180;
+        const sweepRad = sweepDeg * Math.PI / 180;
+        const a1 = a0 + sweepRad;
+        const headL = Math.max(8.5 * symScale, sw * 3.1);
+        const headW = Math.max(4.2 * symScale, sw * 1.45);
+        const dirSign = mo.ccw ? -1 : 1;
+        const trimRad = Math.min(Math.abs(sweepRad) * 0.45, (headL * 0.72) / Math.max(6, r));
+        const a1Arc = a1 - dirSign * trimRad;
         const sx = p.x + r * Math.cos(a0);
         const sy = p.y + r * Math.sin(a0);
+        const ax = p.x + r * Math.cos(a1Arc);
+        const ay = p.y + r * Math.sin(a1Arc);
         const ex = p.x + r * Math.cos(a1);
         const ey = p.y + r * Math.sin(a1);
-        const largeArc = Math.abs(arcDeg) > 180 ? 1 : 0;
+        const arcSpanDeg = Math.abs((a1Arc - a0) * 180 / Math.PI);
+        const largeArc = arcSpanDeg > 180 ? 1 : 0;
         const sweepFlag = mo.ccw ? 0 : 1;
 
         const grp = createSvgElement('g', { style: 'cursor: pointer;', 'data-layer-id': mo.layerId || '' });
@@ -5235,19 +5252,17 @@
         grp.appendChild(createSvgElement('circle', { cx: p.x, cy: p.y, r: r + 8, fill: 'none', stroke: 'transparent', 'stroke-width': 12 }));
 
         grp.appendChild(createSvgElement('path', {
-          d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${r} ${r} 0 ${largeArc} ${sweepFlag} ${ex.toFixed(1)} ${ey.toFixed(1)}`,
+          d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${r} ${r} 0 ${largeArc} ${sweepFlag} ${ax.toFixed(1)} ${ay.toFixed(1)}`,
           fill: 'none',
           stroke: col,
           'stroke-width': sw,
           'stroke-linecap': 'round'
         }));
 
-        // Tangent arrowhead at end of arc
+        // Tangent arrowhead at end of arc (arc trimmed back into base so shaft never pokes through tip)
         const tangAngle = a1 + (mo.ccw ? -Math.PI / 2 : Math.PI / 2);
         const tux = Math.cos(tangAngle);
         const tuy = Math.sin(tangAngle);
-        const headL = 8.5;
-        const headW = Math.max(4, 2.5 + sw * 0.7);
         const px = -tuy;
         const py = tux;
         grp.appendChild(createSvgElement('polygon', {
@@ -5539,19 +5554,24 @@
         const drawMomentArc = (cx, cy, r, startDeg, endDeg, ccw, col, sw = 2.1 * sc) => {
           const a0 = startDeg * Math.PI / 180;
           const a1 = endDeg * Math.PI / 180;
+          const headL = Math.max(8 * sc, sw * 3.1);
+          const headW = Math.max(3.6 * sc, sw * 1.45);
+          const dirSign = ccw ? -1 : 1;
+          const trimRad = Math.min(Math.abs(a1 - a0) * 0.45, (headL * 0.72) / Math.max(6, r));
+          const a1Arc = a1 - dirSign * trimRad;
           const sx = cx + r * Math.cos(a0);
           const sy = cy + r * Math.sin(a0);
+          const ax = cx + r * Math.cos(a1Arc);
+          const ay = cy + r * Math.sin(a1Arc);
           const ex = cx + r * Math.cos(a1);
           const ey = cy + r * Math.sin(a1);
           const sweepFlag = ccw ? 0 : 1;
           grp.appendChild(createSvgElement('path', {
-            d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sweepFlag} ${ex.toFixed(1)} ${ey.toFixed(1)}`,
+            d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sweepFlag} ${ax.toFixed(1)} ${ay.toFixed(1)}`,
             fill: 'none', stroke: col, 'stroke-width': sw, 'stroke-linecap': 'round'
           }));
           const tangAngle = a1 + (ccw ? -Math.PI / 2 : Math.PI / 2);
           const tux = Math.cos(tangAngle), tuy = Math.sin(tangAngle);
-          const headL = 8 * sc;
-          const headW = Math.max(3.4 * sc, sw * 1.7);
           const px = -tuy, py = tux;
           grp.appendChild(createSvgElement('polygon', {
             points: `${ex.toFixed(1)},${ey.toFixed(1)} ${(ex - tux * headL + px * headW).toFixed(1)},${(ey - tuy * headL + py * headW).toFixed(1)} ${(ex - tux * headL - px * headW).toFixed(1)},${(ey - tuy * headL - py * headW).toFixed(1)}`,
@@ -11890,6 +11910,10 @@
             <span>Tegn +M på træksiden (nedad — dansk standard)</span>
           </label>
           <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+            <input id="cur-show-values" type="checkbox" ${d.showValues !== false ? 'checked' : ''} class="rounded accent-blue-600" />
+            <span>Vis talværdier på kurver (M, V, N)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
             <input id="cur-show-extrema" type="checkbox" ${d.showExtrema !== false ? 'checked' : ''} class="rounded accent-blue-600" />
             <span>Vis nulpunkter &amp; M_maks-placering</span>
           </label>
@@ -11993,6 +12017,7 @@
 
       document.getElementById('cur-tension-down').onchange = e => { d.tensionSideDown = e.target.checked; scheduleRender(); };
       document.getElementById('cur-show-extrema').onchange = e => { d.showExtrema = e.target.checked; scheduleRender(); };
+      document.getElementById('cur-show-values').onchange = e => { d.showValues = e.target.checked; scheduleRender(); };
       document.getElementById('cur-truss-colors').onchange = e => { d.showTrussColors = e.target.checked; syncUiWithState(); scheduleRender(); };
       document.getElementById('cur-scale-M').oninput = e => { d.scaleM = parseInt(e.target.value, 10); document.getElementById('cur-scale-M-val').textContent = `${d.scaleM} px`; scheduleRender(); };
       document.getElementById('cur-scale-V').oninput = e => { d.scaleV = parseInt(e.target.value, 10); document.getElementById('cur-scale-V-val').textContent = `${d.scaleV} px`; scheduleRender(); };
