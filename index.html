@@ -75,7 +75,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.2 • Opdateret 14-12-2026 kl. 15:32</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.3 • Opdateret 15-12-2026 kl. 10:43</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -689,6 +689,9 @@
     </div>
   </div>
 
+  <!-- RIGHT-CLICK CONTEXT MENU (QoL: Group/Ungroup, Duplicate, Lock, Color, Layers, Delete) -->
+  <div id="canvas-context-menu" class="hidden fixed z-[80] w-52 bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 text-xs select-none"></div>
+
   <!-- MODAL OVERLAY (Systemopstiller, Gitterbygger, Tværsnit, Mine tegninger) -->
   <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div id="modal-box" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
@@ -704,8 +707,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.5.2';
-    const APP_BUILD_TIME = '14-12-2026 kl. 15:32';
+    const APP_VERSION = 'v1.5.3';
+    const APP_BUILD_TIME = '15-12-2026 kl. 10:43';
 
     const FONT_OPTIONS = [
       { value: "'Inter', sans-serif", label: 'Inter (Moderne teknisk)' },
@@ -821,6 +824,23 @@
     const STORAGE_KEY_SAVED = 'statiktegner_saved_drawings_v1';
     const STORAGE_KEY_AUTOSAVE_PREF = 'statiktegner_autosave_enabled_v1';
     const STORAGE_KEY_AUTOSAVE_DRAFT = 'statiktegner_autosave_draft_v1';
+    const STORAGE_KEY_SEEN_SHARED = 'statiktegner_seen_shared_ms_v1';
+    let customCloudFolders = [];
+
+    function getLastSeenSharedMs() {
+      try { return Number(localStorage.getItem(STORAGE_KEY_SEEN_SHARED) || '0') || 0; } catch (_) { return 0; }
+    }
+
+    function getUnseenSharedCount() {
+      const seenMs = getLastSeenSharedMs();
+      return (sharedDrawingsCache || []).filter(item => (Number(item.sentAtMs) || 0) > seenMs).length;
+    }
+
+    function markSharedAsSeen() {
+      const maxMs = Math.max(Date.now(), ...(sharedDrawingsCache || []).map(x => Number(x.sentAtMs) || 0));
+      try { localStorage.setItem(STORAGE_KEY_SEEN_SHARED, String(maxMs)); } catch (_) {}
+      updateAuthHeaderUI();
+    }
     let activeLibraryId = null;
     let activeLibraryName = '';
     let activeLibrarySource = 'local'; // 'local' | 'cloud'
@@ -974,11 +994,23 @@
 
     function getCloudFolderNames() {
       const set = new Set();
+      (customCloudFolders || []).forEach(f => { if (String(f || '').trim()) set.add(String(f).trim()); });
       (cloudDrawingsCache || []).forEach(d => {
         const f = String(d.folder || '').trim();
         if (f) set.add(f);
       });
       return [...set].sort((a, b) => a.localeCompare(b, 'da'));
+    }
+
+    async function moveCloudDrawingToFolder(docId, targetFolder) {
+      if (!fbDb || !currentUser || !docId) return false;
+      const cleanF = String(targetFolder || '').trim();
+      await fbDb.collection('users').doc(currentUser.uid).collection('drawings').doc(docId).set({ folder: cleanF }, { merge: true });
+      const cached = cloudDrawingsCache.find(x => x.id === docId);
+      if (cached) cached.folder = cleanF;
+      if (activeLibraryId === docId && activeLibrarySource === 'cloud') activeLibraryFolder = cleanF;
+      showToast(cleanF ? `Flyttet til mappen "${cleanF}"` : 'Flyttet til roden (uden mappe)');
+      return true;
     }
 
     function buildAppShareUrl(paramName, code) {
@@ -1409,7 +1441,8 @@
       if (!btn) return;
       if (currentUser) {
         const firstName = String(currentUser.displayName || currentUser.email || 'Bruger').split(' ')[0];
-        const notifCount = incomingRequestsCache.length + sharedDrawingsCache.length;
+        const unseenShared = getUnseenSharedCount();
+        const notifCount = incomingRequestsCache.length + unseenShared;
         const avatarHtml = currentUser.photoURL
           ? `<img src="${escapeAttr(currentUser.photoURL)}" class="w-4 h-4 rounded-full object-cover shrink-0" referrerpolicy="no-referrer" />`
           : `<span class="w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center shrink-0">${escapeAttr(firstName[0] || 'B')}</span>`;
@@ -1422,8 +1455,8 @@
           reqBadge.classList.toggle('hidden', incomingRequestsCache.length === 0);
         }
         if (sharedBadge) {
-          sharedBadge.textContent = String(sharedDrawingsCache.length);
-          sharedBadge.classList.toggle('hidden', sharedDrawingsCache.length === 0);
+          sharedBadge.textContent = String(unseenShared);
+          sharedBadge.classList.toggle('hidden', unseenShared === 0);
         }
       } else {
         if (menu) menu.classList.add('hidden');
@@ -1981,21 +2014,221 @@
       return state.selection.some(s => s.type === type && s.id === id);
     }
 
-    function selectSingle(type, id) {
-      state.selection = type && id ? [{ type, id }] : [];
-      if (type && id && state.activeTab !== 'layers') {
-        state.activeTab = 'inspector';
+    function getGroupMembers(groupId) {
+      if (!groupId) return [];
+      const out = [];
+      getAllDrawableEntries().forEach(ent => {
+        if (ent.item && ent.item.groupId === groupId) {
+          out.push({ type: ent.type, id: ent.item.id });
+        }
+      });
+      return out;
+    }
+
+    function selectionHasGroup() {
+      return state.selection.some(s => {
+        const col = getCollectionByType(s.type);
+        const it = col ? col.find(x => x.id === s.id) : null;
+        return Boolean(it && it.groupId);
+      });
+    }
+
+    function groupSelection() {
+      if (state.selection.length < 2) {
+        showToast('Markér mindst 2 elementer for at gruppere');
+        return false;
+      }
+      pushHistory();
+      const gid = uid('grp');
+      let count = 0;
+      state.selection.forEach(s => {
+        const col = getCollectionByType(s.type);
+        const it = col ? col.find(x => x.id === s.id) : null;
+        if (it) { it.groupId = gid; count++; }
+      });
+      scheduleRender();
+      renderRightPanel();
+      showToast(`Grupperede ${count} elementer (Ctrl+Shift+G for at ophæve)`);
+      return true;
+    }
+
+    function ungroupSelection() {
+      const groupIds = new Set();
+      state.selection.forEach(s => {
+        const col = getCollectionByType(s.type);
+        const it = col ? col.find(x => x.id === s.id) : null;
+        if (it && it.groupId) groupIds.add(it.groupId);
+      });
+      if (groupIds.size === 0) {
+        showToast('Ingen gruppe markeret');
+        return false;
+      }
+      pushHistory();
+      let count = 0;
+      getAllDrawableEntries().forEach(ent => {
+        if (ent.item && ent.item.groupId && groupIds.has(ent.item.groupId)) {
+          delete ent.item.groupId;
+          count++;
+        }
+      });
+      scheduleRender();
+      renderRightPanel();
+      showToast(`Ophævede gruppe (${count} elementer)`);
+      return true;
+    }
+
+    function selectSingle(type, id, expandGroup = true) {
+      if (type && id) {
+        const col = getCollectionByType(type);
+        const it = col ? col.find(x => x.id === id) : null;
+        if (expandGroup && it && it.groupId) {
+          state.selection = getGroupMembers(it.groupId);
+        } else {
+          state.selection = [{ type, id }];
+        }
+        if (state.activeTab !== 'layers') {
+          state.activeTab = 'inspector';
+        }
+      } else {
+        state.selection = [];
       }
       scheduleRender();
       renderRightPanel();
     }
 
-    function toggleSelection(type, id) {
-      const idx = state.selection.findIndex(s => s.type === type && s.id === id);
-      if (idx >= 0) state.selection.splice(idx, 1);
-      else state.selection.push({ type, id });
+    function toggleSelection(type, id, expandGroup = true) {
+      const col = getCollectionByType(type);
+      const it = col ? col.find(x => x.id === id) : null;
+      const targets = (expandGroup && it && it.groupId) ? getGroupMembers(it.groupId) : [{ type, id }];
+      const alreadyAll = targets.every(t => state.selection.some(s => s.type === t.type && s.id === t.id));
+      if (alreadyAll) {
+        state.selection = state.selection.filter(s => !targets.some(t => t.type === s.type && t.id === s.id));
+      } else {
+        targets.forEach(t => {
+          if (!state.selection.some(s => s.type === t.type && s.id === t.id)) state.selection.push(t);
+        });
+      }
       scheduleRender();
       renderRightPanel();
+    }
+
+    function selectAllUnlocked() {
+      const sel = [];
+      getAllDrawableEntries().forEach(ent => {
+        if (ent.item && !isItemLocked(ent.type, ent.item)) {
+          sel.push({ type: ent.type, id: ent.item.id });
+        }
+      });
+      state.selection = sel;
+      scheduleRender();
+      renderRightPanel();
+      if (sel.length > 0) showToast(`Markerede ${sel.length} elementer`);
+    }
+
+    function hideCanvasContextMenu() {
+      const m = document.getElementById('canvas-context-menu');
+      if (m) m.classList.add('hidden');
+    }
+
+    function openCanvasContextMenu(clientX, clientY) {
+      const menu = document.getElementById('canvas-context-menu');
+      if (!menu) return;
+      const selCount = state.selection.length;
+      const hasGrp = selectionHasGroup();
+      const selItems = state.selection.map(s => {
+        const col = getCollectionByType(s.type);
+        const it = col ? col.find(x => x.id === s.id) : null;
+        return it ? { type: s.type, item: it } : null;
+      }).filter(Boolean);
+      const anyLocked = selItems.some(e => Boolean(e.item.locked));
+      const hasColorable = selItems.some(e => e.type !== 'image');
+
+      const rowBtn = (id, label, shortcut = '', cls = 'text-slate-700 hover:bg-slate-50') =>
+        `<button id="${id}" type="button" class="w-full text-left px-3 py-1.5 flex items-center justify-between gap-2 font-medium ${cls}"><span>${label}</span>${shortcut ? `<span class="text-[10px] font-mono text-slate-400">${shortcut}</span>` : ''}</button>`;
+
+      if (selCount > 0) {
+        menu.innerHTML = `
+          <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 mb-1">
+            ${selCount === 1 ? '1 element markeret' : `${selCount} elementer markeret`}${hasGrp ? ' · Gruppe' : ''}
+          </div>
+          ${selCount >= 2 ? rowBtn('ctx-group', '📦 Gruppér', 'Ctrl+G', 'text-blue-700 hover:bg-blue-50 font-semibold') : ''}
+          ${hasGrp ? rowBtn('ctx-ungroup', '📂 Ophæv gruppe', 'Ctrl+Shift+G', 'text-amber-700 hover:bg-amber-50 font-semibold') : ''}
+          ${(selCount >= 2 || hasGrp) ? '<div class="border-t border-slate-100 my-1"></div>' : ''}
+          ${rowBtn('ctx-dup', 'Duplikér', 'Ctrl+D')}
+          ${rowBtn('ctx-copy', 'Kopiér', 'Ctrl+C')}
+          ${clipboardData ? rowBtn('ctx-paste', 'Indsæt', 'Ctrl+V') : ''}
+          ${hasColorable ? rowBtn('ctx-color', '🎨 Skift farve...') : ''}
+          ${rowBtn('ctx-lock', anyLocked ? '🔓 Lås op' : '🔒 Lås')}
+          ${state.layers && state.layers.length > 0 ? `
+            <div class="border-t border-slate-100 my-1 px-3 py-1">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Flyt til lag</label>
+              <select id="ctx-layer-sel" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-slate-50 text-[11px]">
+                <option value="__PICK__">Vælg lag...</option>
+                <option value="">Intet lag</option>
+                ${state.layers.map(l => `<option value="${escapeAttr(l.id)}">${escapeAttr(l.name)}</option>`).join('')}
+              </select>
+            </div>` : ''}
+          <div class="border-t border-slate-100 my-1"></div>
+          ${rowBtn('ctx-del', 'Slet', 'Del', 'text-rose-700 hover:bg-rose-50 font-semibold')}`;
+      } else {
+        menu.innerHTML = `
+          <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 mb-1">Lærred</div>
+          ${clipboardData ? rowBtn('ctx-paste', 'Indsæt', 'Ctrl+V') : ''}
+          ${rowBtn('ctx-selall', 'Markér alt', 'Ctrl+A')}
+          ${rowBtn('ctx-zoomfit', 'Tilpas zoom til model')}
+          ${rowBtn('ctx-grid', state.showGrid ? 'Skjul baggrundsgitter' : 'Vis baggrundsgitter')}`;
+      }
+
+      menu.classList.remove('hidden');
+      const mw = 216, mh = 280;
+      const x = Math.max(8, Math.min((window.innerWidth || 1200) - mw - 8, clientX));
+      const y = Math.max(8, Math.min((window.innerHeight || 800) - mh - 8, clientY));
+      menu.style.left = `${x}px`;
+      menu.style.top = `${y}px`;
+
+      const bindCtx = (id, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.onclick = ev => { ev.stopPropagation(); hideCanvasContextMenu(); fn(el); };
+      };
+      bindCtx('ctx-group', () => groupSelection());
+      bindCtx('ctx-ungroup', () => ungroupSelection());
+      bindCtx('ctx-dup', () => duplicateSelection());
+      bindCtx('ctx-copy', () => copySelectionToClipboard());
+      bindCtx('ctx-paste', () => { if (clipboardData) pasteBundle(clipboardData, 0.4, -0.6); });
+      bindCtx('ctx-lock', () => {
+        pushHistory();
+        const nextLock = !anyLocked;
+        selItems.forEach(e => { e.item.locked = nextLock; });
+        scheduleRender();
+        renderRightPanel();
+        showToast(nextLock ? 'Låst' : 'Låst op');
+      });
+      bindCtx('ctx-color', btnEl => {
+        const firstCol = (selItems[0] && selItems[0].item.color) || '#0f172a';
+        openColorWheel(btnEl, firstCol, hex => {
+          selItems.forEach(e => { if (e.type !== 'image') e.item.color = hex; });
+          scheduleRender();
+          renderRightPanel();
+        });
+      });
+      bindCtx('ctx-del', () => deleteSelection());
+      bindCtx('ctx-selall', () => selectAllUnlocked());
+      bindCtx('ctx-zoomfit', () => zoomToFit());
+      bindCtx('ctx-grid', () => { state.showGrid = !state.showGrid; syncUiWithState(); scheduleRender(); });
+      const lSel = document.getElementById('ctx-layer-sel');
+      if (lSel) {
+        lSel.onclick = ev => ev.stopPropagation();
+        lSel.onchange = ev => {
+          const val = ev.target.value;
+          if (val === '__PICK__') return;
+          pushHistory();
+          selItems.forEach(e => { e.item.layerId = val || null; });
+          hideCanvasContextMenu();
+          scheduleRender();
+          renderRightPanel();
+          showToast('Flyttede markerede til lag');
+        };
+      }
     }
 
     function getCollectionByType(type) {
@@ -2157,7 +2390,7 @@
       showToast('Kopieret til udklipsholder');
     }
 
-    function pasteBundle(bundle, offsetX = 0.5, offsetY = -0.6) {
+    function pasteBundle(bundle, offsetX = 0.5, offsetY = -0.6, opts = {}) {
       if (!bundle) return;
       pushHistory();
       const nodeIdMap = {};
@@ -2385,7 +2618,7 @@
       state.selection = newSelection;
       scheduleRender();
       renderRightPanel();
-      showToast('Indsat kopi');
+      if (!opts.silent) showToast('Indsat kopi');
     }
 
     function duplicateSelection() {
@@ -4360,67 +4593,104 @@
 
         const p1 = worldToSvg(dim.x1, dim.y1);
         const p2 = worldToSvg(dim.x2, dim.y2);
-        const dx = p2.x - p1.x;
-        const dy = p2.y - p1.y;
-        const len = Math.hypot(dx, dy);
-        if (len < 2) return;
+        const mode = dim.measureMode || 'aligned';
+        const dxRaw = p2.x - p1.x;
+        const dyRaw = p2.y - p1.y;
+        const lenRaw = Math.hypot(dxRaw, dyRaw);
+        if (lenRaw < 2) return;
 
-        const ux = dx / len;
-        const uy = dy / len;
-        const nx = -uy;
-        const ny = ux;
         const off = Number(dim.offsetPx) || 34;
-
-        const d1 = { x: p1.x + nx * off, y: p1.y + ny * off };
-        const d2 = { x: p2.x + nx * off, y: p2.y + ny * off };
         const sign = off >= 0 ? 1 : -1;
+        let d1, d2, ux, uy, nx, ny, distMeters;
+
+        if (mode === 'horizontal') {
+          const dimY = off >= 0 ? Math.max(p1.y, p2.y) + off : Math.min(p1.y, p2.y) + off;
+          d1 = { x: p1.x, y: dimY };
+          d2 = { x: p2.x, y: dimY };
+          ux = d2.x >= d1.x ? 1 : -1;
+          uy = 0;
+          nx = 0;
+          ny = sign;
+          distMeters = Math.abs(dim.x2 - dim.x1);
+        } else if (mode === 'vertical') {
+          const dimX = off >= 0 ? Math.max(p1.x, p2.x) + off : Math.min(p1.x, p2.x) + off;
+          d1 = { x: dimX, y: p1.y };
+          d2 = { x: dimX, y: p2.y };
+          ux = 0;
+          uy = d2.y >= d1.y ? 1 : -1;
+          nx = sign;
+          ny = 0;
+          distMeters = Math.abs(dim.y2 - dim.y1);
+        } else {
+          ux = dxRaw / lenRaw;
+          uy = dyRaw / lenRaw;
+          nx = -uy;
+          ny = ux;
+          d1 = { x: p1.x + nx * off, y: p1.y + ny * off };
+          d2 = { x: p2.x + nx * off, y: p2.y + ny * off };
+          distMeters = Math.hypot(dim.x2 - dim.x1, dim.y2 - dim.y1);
+        }
 
         const selected = isSelected('dimension', dim.id);
         const col = selected ? '#2563eb' : (dim.color || '#334155');
+        const symScale = Number(state.globalSymbolScale) || 1;
+        const dimSw = dim.strokeWidth !== undefined ? Number(dim.strokeWidth) : 1.3;
+        const extSwRaw = dim.extStrokeWidth !== undefined ? Number(dim.extStrokeWidth) : Math.max(0.5, dimSw * 0.85);
+        const showLines = dim.showLines !== false && dimSw > 0.01;
+        const showExtLines = dim.showExtLines !== false && extSwRaw > 0.01;
+        const sw = dimSw * symScale;
+        const extSw = extSwRaw * symScale;
         const grp = createSvgElement('g', { style: 'cursor: pointer;', 'data-layer-id': dim.layerId || '' });
 
-        // Hit box
+        // Hit box (always clickable even when lines are hidden)
         grp.appendChild(createSvgElement('line', {
           x1: d1.x, y1: d1.y, x2: d2.x, y2: d2.y,
           stroke: 'transparent', 'stroke-width': 14
         }));
 
-        // Extension lines
-        grp.appendChild(createSvgElement('line', {
-          x1: p1.x + nx * 4 * sign, y1: p1.y + ny * 4 * sign,
-          x2: d1.x + nx * 5 * sign, y2: d1.y + ny * 5 * sign,
-          stroke: col, 'stroke-width': 1.1, 'stroke-opacity': 0.75
-        }));
-        grp.appendChild(createSvgElement('line', {
-          x1: p2.x + nx * 4 * sign, y1: p2.y + ny * 4 * sign,
-          x2: d2.x + nx * 5 * sign, y2: d2.y + ny * 5 * sign,
-          stroke: col, 'stroke-width': 1.1, 'stroke-opacity': 0.75
-        }));
+        // Extension lines (run all the way from actual points p1 & p2 to the dimension line)
+        if (showExtLines) {
+          const drawExtLine = (pt, dpt) => {
+            const edx = dpt.x - pt.x, edy = dpt.y - pt.y;
+            const elen = Math.hypot(edx, edy);
+            if (elen < 1) return;
+            const eux = edx / elen, euy = edy / elen;
+            const gap = Math.min(4, elen * 0.25);
+            grp.appendChild(createSvgElement('line', {
+              x1: pt.x + eux * gap, y1: pt.y + euy * gap,
+              x2: dpt.x + eux * (4 + Math.max(sw, extSw) * 0.8), y2: dpt.y + euy * (4 + Math.max(sw, extSw) * 0.8),
+              stroke: col, 'stroke-width': extSw, 'stroke-opacity': 0.75
+            }));
+          };
+          drawExtLine(p1, d1);
+          drawExtLine(p2, d2);
+        }
 
-        // Main dimension line
-        grp.appendChild(createSvgElement('line', {
-          x1: d1.x, y1: d1.y, x2: d2.x, y2: d2.y,
-          stroke: col, 'stroke-width': 1.3
-        }));
+        if (showLines) {
+          // Main dimension line
+          grp.appendChild(createSvgElement('line', {
+            x1: d1.x, y1: d1.y, x2: d2.x, y2: d2.y,
+            stroke: col, 'stroke-width': sw
+          }));
 
-        // Architectural 45-deg tick marks
-        const tick = 5;
-        const tx = (ux + nx) * 0.707 * tick;
-        const ty = (uy + ny) * 0.707 * tick;
-        grp.appendChild(createSvgElement('line', {
-          x1: d1.x - tx, y1: d1.y - ty, x2: d1.x + tx, y2: d1.y + ty,
-          stroke: col, 'stroke-width': 1.6
-        }));
-        grp.appendChild(createSvgElement('line', {
-          x1: d2.x - tx, y1: d2.y - ty, x2: d2.x + tx, y2: d2.y + ty,
-          stroke: col, 'stroke-width': 1.6
-        }));
+          // Architectural 45-deg tick marks
+          const tick = Math.max(4, 3.6 + sw * 1.1);
+          const tx = (ux + nx) * 0.707 * tick;
+          const ty = (uy + ny) * 0.707 * tick;
+          grp.appendChild(createSvgElement('line', {
+            x1: d1.x - tx, y1: d1.y - ty, x2: d1.x + tx, y2: d1.y + ty,
+            stroke: col, 'stroke-width': sw * 1.22
+          }));
+          grp.appendChild(createSvgElement('line', {
+            x1: d2.x - tx, y1: d2.y - ty, x2: d2.x + tx, y2: d2.y + ty,
+            stroke: col, 'stroke-width': sw * 1.22
+          }));
+        }
 
-        const distMeters = Math.hypot(dim.x2 - dim.x1, dim.y2 - dim.y1);
         const textStr = dim.label ? convertLatexTokens(dim.label) : formatLength(distMeters, 'L');
         const lo = dim.labelOffset || { dx: 0, dy: 0 };
-        const mx = (d1.x + d2.x) * 0.5 + nx * 13 * sign + lo.dx;
-        const my = (d1.y + d2.y) * 0.5 + ny * 13 * sign + 4 + lo.dy;
+        const mx = (d1.x + d2.x) * 0.5 + nx * (mode === 'vertical' ? 22 : 13) * (mode === 'aligned' ? sign : 1) + lo.dx;
+        const my = (d1.y + d2.y) * 0.5 + ny * 13 * (mode === 'aligned' ? sign : 1) + 4 + lo.dy;
 
         const lblEl = createRichSvgText(textStr, {
           x: mx,
@@ -4920,8 +5190,8 @@
         const tipY = p.y - uy * 3 * symScale + shiftY * perpOffsetPx;
         const tailX = tipX - ux * lenPx;
         const tailY = tipY - uy * lenPx;
-        const headL = Math.min(10 * symScale, lenPx * 0.4);
-        const headW = Math.max(4 * symScale, (2.5 + swBase * 0.8) * symScale);
+        const headL = Math.min(Math.max(10 * symScale, sw * 3.2), lenPx * 0.45);
+        const headW = Math.max(4.2 * symScale, sw * 1.45, headL * 0.46);
         const px = -uy;
         const py = ux;
 
@@ -4947,9 +5217,10 @@
           stroke: 'transparent', 'stroke-width': 14
         }));
 
+        const shaftTrim = Math.min(lenPx * 0.9, headL * 0.82);
         grp.appendChild(createSvgElement('line', {
-          x1: tailX, y1: tailY, x2: tipX - ux * (headL - 1), y2: tipY - uy * (headL - 1),
-          stroke: col, 'stroke-width': sw, 'stroke-linecap': 'round'
+          x1: tailX, y1: tailY, x2: tipX - ux * shaftTrim, y2: tipY - uy * shaftTrim,
+          stroke: col, 'stroke-width': sw, 'stroke-linecap': 'butt'
         }));
 
         grp.appendChild(createSvgElement('polygon', {
@@ -5134,12 +5405,13 @@
               const alen = Math.hypot(adx, ady) || 1;
               const aux = adx / alen;
               const auy = ady / alen;
-              const headL = Math.min(7.5, alen * 0.45);
-              const headW = Math.max(2.6, 1.8 + sw * 0.65);
+              const headL = Math.min(Math.max(7.5 * symScale, sw * 3.0), alen * 0.46);
+              const headW = Math.max(3.0 * symScale, sw * 1.38, headL * 0.44);
+              const llTrim = Math.min(alen * 0.9, headL * 0.82);
 
               grp.appendChild(createSvgElement('line', {
-                x1: ax1, y1: ay1, x2: ax2 - aux * (headL - 1), y2: ay2 - auy * (headL - 1),
-                stroke: col, 'stroke-width': sw
+                x1: ax1, y1: ay1, x2: ax2 - aux * llTrim, y2: ay2 - auy * llTrim,
+                stroke: col, 'stroke-width': sw, 'stroke-linecap': 'butt'
               }));
               const px = -auy;
               const py = aux;
@@ -5339,9 +5611,11 @@
         const py = ux;
         const selected = isSelected('arrow', arr.id);
         const col = selected ? '#2563eb' : (arr.color || '#059669');
-        const sw = Number(arr.strokeWidth) || 2.3;
-        const headLen = Math.min(10, len * 0.45);
-        const headW = Math.max(4.2, 2.8 + sw * 0.85);
+        const symScale = Number(state.globalSymbolScale) || 1;
+        const sw = (Number(arr.strokeWidth) || 2.3) * symScale;
+        const maxHead = arr.doubleHeaded ? len * 0.38 : len * 0.46;
+        const headLen = Math.min(Math.max(10 * symScale, sw * 3.2), maxHead);
+        const headW = Math.max(4.4 * symScale, sw * 1.45, headLen * 0.46);
         const dashStyle = arr.dashStyle || (arr.dashed ? 'dashed' : 'solid');
 
         const grp = createSvgElement('g', { style: 'cursor: pointer;', 'data-layer-id': arr.layerId || '' });
@@ -5349,20 +5623,21 @@
         // Hit line
         grp.appendChild(createSvgElement('line', {
           x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
-          stroke: 'transparent', 'stroke-width': 14
+          stroke: 'transparent', 'stroke-width': Math.max(14, sw + 10)
         }));
 
-        const sx1 = arr.doubleHeaded ? p1.x + ux * (headLen - 1) : p1.x;
-        const sy1 = arr.doubleHeaded ? p1.y + uy * (headLen - 1) : p1.y;
-        const sx2 = p2.x - ux * (headLen - 1);
-        const sy2 = p2.y - uy * (headLen - 1);
+        const shaftTrim = Math.min(len * 0.45, headLen * 0.82);
+        const sx1 = arr.doubleHeaded ? p1.x + ux * shaftTrim : p1.x;
+        const sy1 = arr.doubleHeaded ? p1.y + uy * shaftTrim : p1.y;
+        const sx2 = p2.x - ux * shaftTrim;
+        const sy2 = p2.y - uy * shaftTrim;
 
         grp.appendChild(createSvgElement('line', {
           x1: sx1, y1: sy1, x2: sx2, y2: sy2,
           stroke: col,
           'stroke-width': sw,
           'stroke-dasharray': getStrokeDasharray(dashStyle, sw),
-          'stroke-linecap': 'round'
+          'stroke-linecap': 'butt'
         }));
 
         // End arrowhead
@@ -5855,7 +6130,10 @@
         const col = selected ? '#2563eb' : (t.color || '#0f172a');
         const fs = Number(t.fontSize) || 14;
 
-        const grp = createSvgElement('g', { style: 'cursor: move;', 'data-layer-id': t.layerId || '' });
+        const rot = Number(t.rotationDeg) || 0;
+        const grpAttrs = { style: 'cursor: move;', 'data-layer-id': t.layerId || '' };
+        if (Math.abs(rot) > 0.01) grpAttrs.transform = `rotate(${rot} ${pos.x.toFixed(1)} ${pos.y.toFixed(1)})`;
+        const grp = createSvgElement('g', grpAttrs);
 
         if (t.crossSection) {
           renderCrossSectionGraphic(grp, pos, t.crossSection, col, selected);
@@ -7084,6 +7362,12 @@
     }
 
     function handleElementMouseDown(e, type, id) {
+      hideCanvasContextMenu();
+      if (e.button === 2) {
+        e.stopPropagation();
+        if (!isSelected(type, id)) selectSingle(type, id, !e.altKey);
+        return;
+      }
       if (e.button !== 0 || spacePanning) return;
 
       // If a drawing/placement/selection-box tool is active, delegate click to canvas coordinate handler
@@ -7383,17 +7667,29 @@
         return;
       }
 
-      // Default: Select / Drag
+      // Default: Select / Drag (Alt+Drag duplicates selection in place and drags the copy!)
       e.stopPropagation();
       if (e.shiftKey) {
-        toggleSelection(type, id);
+        toggleSelection(type, id, true);
       } else if (!isSelected(type, id)) {
-        selectSingle(type, id);
+        selectSingle(type, id, true);
       }
 
-      const col = getCollectionByType(type);
-      const item = col ? col.find(x => x.id === id) : null;
+      let col = getCollectionByType(type);
+      let item = col ? col.find(x => x.id === id) : null;
       if (!item || isItemLocked(type, item)) return;
+
+      if (e.altKey && !e.shiftKey && state.selection.length > 0) {
+        const bundle = buildSelectionBundle();
+        pasteBundle(bundle, 0, 0, { silent: true });
+        if (state.selection.length > 0) {
+          type = state.selection[0].type;
+          id = state.selection[0].id;
+          col = getCollectionByType(type);
+          item = col ? col.find(x => x.id === id) : item;
+        }
+        showToast('Duplikerede (Alt+træk)');
+      }
 
       const sp = getSvgPointFromEvent(e);
       const w = svgToWorld(sp.x, sp.y);
@@ -8820,6 +9116,17 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         duplicateSelection();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        if (e.shiftKey) ungroupSelection();
+        else groupSelection();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        selectAllUnlocked();
         return;
       }
 
@@ -10396,6 +10703,32 @@
             </div>
           </div>
           <div>
+            <label class="block font-semibold text-slate-600 mb-1">Måleretning (90° projektion)</label>
+            <div class="grid grid-cols-3 gap-1">
+              ${[['aligned', 'Skrå'], ['horizontal', 'Vandret (Δx)'], ['vertical', 'Lodret (Δy)']].map(([mVal, mLbl]) => `<button data-dmode="${mVal}" type="button" class="dim-mode-btn py-1 px-1.5 rounded-lg border text-[11px] font-semibold ${(dim.measureMode || 'aligned') === mVal ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${mLbl}</button>`).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Mållinje: <span id="insp-dim-sw-val">${(dim.strokeWidth !== undefined ? Number(dim.strokeWidth) : 1.3).toFixed(1)} px</span></label>
+              <input id="insp-dim-sw" type="range" min="0" max="10" step="0.1" value="${dim.strokeWidth !== undefined ? Number(dim.strokeWidth) : 1.3}" class="w-full accent-blue-600" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Hjælpelinjer: <span id="insp-dim-extsw-val">${(dim.extStrokeWidth !== undefined ? Number(dim.extStrokeWidth) : 1.1).toFixed(1)} px</span></label>
+              <input id="insp-dim-extsw" type="range" min="0" max="10" step="0.1" value="${dim.extStrokeWidth !== undefined ? Number(dim.extStrokeWidth) : 1.1}" class="w-full accent-blue-600" />
+            </div>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-700">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="insp-dim-showlines" type="checkbox" ${dim.showLines !== false ? 'checked' : ''} class="rounded accent-blue-600" />
+              <span>Vis mållinje</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="insp-dim-showext" type="checkbox" ${dim.showExtLines !== false ? 'checked' : ''} class="rounded accent-blue-600" />
+              <span>Vis hjælpelinjer</span>
+            </label>
+          </div>
+          <div>
             <label class="block font-semibold text-slate-600 mb-1">Tekst (tom = automatisk mål — kan trækkes frit)</label>
             <input id="insp-dim-lbl" type="text" placeholder="f.eks. L eller a = 2,5 m" value="${escapeAttr(dim.label || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
           </div>
@@ -10418,6 +10751,29 @@
           }
         };
         document.getElementById('insp-dim-off').oninput = e => { dim.offsetPx = parseFloat(e.target.value) || 0; scheduleRender(); };
+        rightPanel.querySelectorAll('.dim-mode-btn').forEach(btn => {
+          btn.onclick = () => { pushHistory(); dim.measureMode = btn.dataset.dmode; renderInspectorTab(); bindLayerSelectorForInspector(); scheduleRender(); };
+        });
+        const dimSwInp = document.getElementById('insp-dim-sw');
+        if (dimSwInp) {
+          dimSwInp.oninput = e => {
+            dim.strokeWidth = Math.max(0, parseFloat(e.target.value) || 0);
+            document.getElementById('insp-dim-sw-val').textContent = `${dim.strokeWidth.toFixed(1)} px`;
+            scheduleRender();
+          };
+        }
+        const dimExtSwInp = document.getElementById('insp-dim-extsw');
+        if (dimExtSwInp) {
+          dimExtSwInp.oninput = e => {
+            dim.extStrokeWidth = Math.max(0, parseFloat(e.target.value) || 0);
+            document.getElementById('insp-dim-extsw-val').textContent = `${dim.extStrokeWidth.toFixed(1)} px`;
+            scheduleRender();
+          };
+        }
+        const dimShowLines = document.getElementById('insp-dim-showlines');
+        if (dimShowLines) dimShowLines.onchange = e => { pushHistory(); dim.showLines = e.target.checked; scheduleRender(); };
+        const dimShowExt = document.getElementById('insp-dim-showext');
+        if (dimShowExt) dimShowExt.onchange = e => { pushHistory(); dim.showExtLines = e.target.checked; scheduleRender(); };
         document.getElementById('insp-dim-lbl').oninput = e => { dim.label = e.target.value; scheduleRender(); };
         document.getElementById('insp-dim-resetlbl').onclick = () => { pushHistory(); dim.labelOffset = { dx: 0, dy: 0 }; scheduleRender(); };
         document.getElementById('insp-color-btn').onclick = e => openColorWheel(e.currentTarget, dim.color || '#334155', hex => { dim.color = hex; e.currentTarget.style.background = hex; scheduleRender(); });
@@ -11055,6 +11411,13 @@
               <button id="insp-txt-bold" class="flex-1 py-1 rounded border ${t.bold ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-700 border-slate-200'} font-bold">B</button>
               <button id="insp-txt-italic" class="flex-1 py-1 rounded border ${t.italic ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-700 border-slate-200'} italic font-serif">I</button>
             </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Rotation: <span id="insp-txt-rot-val">${Math.round(Number(t.rotationDeg) || 0)}°</span></label>
+            <input id="insp-txt-rot" type="range" min="-180" max="180" step="1" value="${Math.round(Number(t.rotationDeg) || 0)}" class="w-full accent-blue-600" />
+            <div class="flex gap-1 mt-1">
+              ${[-90, -45, 0, 45, 90].map(a => `<button data-trot="${a}" type="button" class="txt-rot-preset flex-1 py-0.5 rounded bg-slate-50 hover:bg-blue-50 border border-slate-200 font-mono text-[10px]">${a}°</button>`).join('')}
+            </div>
           </div>` : `
           <div class="space-y-2">
             <div>
@@ -11115,6 +11478,21 @@
           };
           document.getElementById('insp-txt-bold').onclick = () => { pushHistory(); t.bold = !t.bold; renderInspectorTab(); bindLayerSelectorForInspector(); scheduleRender(); };
           document.getElementById('insp-txt-italic').onclick = () => { pushHistory(); t.italic = !t.italic; renderInspectorTab(); bindLayerSelectorForInspector(); scheduleRender(); };
+          const rotInp = document.getElementById('insp-txt-rot');
+          if (rotInp) {
+            rotInp.oninput = e => {
+              t.rotationDeg = parseFloat(e.target.value) || 0;
+              document.getElementById('insp-txt-rot-val').textContent = `${Math.round(t.rotationDeg)}°`;
+              scheduleRender();
+            };
+          }
+          rightPanel.querySelectorAll('.txt-rot-preset').forEach(btn => {
+            btn.onclick = () => {
+              pushHistory();
+              t.rotationDeg = parseInt(btn.dataset.trot, 10) || 0;
+              renderInspectorTab(); bindLayerSelectorForInspector(); scheduleRender();
+            };
+          });
 
           rightPanel.querySelectorAll('.sym-ins-btn').forEach(btn => {
             btn.onclick = () => {
@@ -13718,52 +14096,92 @@
           bodyHtml = `<p class="text-xs text-slate-600">Du har ingen tegninger i skyen endnu. Klik på <strong>Gem</strong> (eller tryk <strong>Ctrl+S</strong>) for at gemme i skyen, eller upload en lokal tegning.</p>`;
         } else {
           const folders = getCloudFolderNames();
+          const rootCount = cloudDrawingsCache.filter(x => !String(x.folder || '').trim()).length;
           const filteredCloud = cloudDrawingsCache.filter(item => {
             const f = String(item.folder || '').trim();
             if (activeCloudFolderFilter === '__ALL__') return true;
             if (activeCloudFolderFilter === '__NONE__') return !f;
             return f === activeCloudFolderFilter;
           });
-          const fPill = (val, label) => `<button data-cfold="${escapeAttr(val)}" class="cloud-folder-pill px-2 py-1 rounded-lg text-[11px] font-semibold transition ${activeCloudFolderFilter === val ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'}">${escapeAttr(label)}</button>`;
+          const curPathLabel = activeCloudFolderFilter === '__ALL__'
+            ? '☁️ Sky / Alle filer'
+            : (activeCloudFolderFilter === '__NONE__' ? '☁️ Sky / Rod (uden mappe)' : `☁️ Sky / 📁 ${activeCloudFolderFilter}`);
+          const fNavItem = (val, label, cnt, droppable = false) => `
+            <button data-cfold="${escapeAttr(val)}" ${droppable ? `data-dropfolder="${escapeAttr(val === '__NONE__' ? '' : val)}"` : ''} class="cloud-folder-pill w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center justify-between gap-1.5 transition ${activeCloudFolderFilter === val ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-200/70'}">
+              <span class="truncate">${escapeAttr(label)}</span>
+              <span class="text-[10px] px-1.5 rounded-full ${activeCloudFolderFilter === val ? 'bg-blue-500 text-white' : 'bg-slate-200 text-slate-600'}">${cnt}</span>
+            </button>`;
           bodyHtml = `
-            <div class="flex flex-wrap gap-1 mb-2.5">
-              ${fPill('__ALL__', `Alle (${cloudDrawingsCache.length})`)}
-              ${folders.map(fn => fPill(fn, `📁 ${fn}`)).join('')}
-              ${cloudDrawingsCache.some(x => !String(x.folder || '').trim()) && folders.length > 0 ? fPill('__NONE__', 'Uden mappe') : ''}
-            </div>
-            <div class="space-y-2">
-            ${filteredCloud.map(item => `
-              <div class="flex items-center justify-between p-3 rounded-xl border ${item.id === activeLibraryId && activeLibrarySource === 'cloud' ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/70'} gap-2">
-                <div class="min-w-0">
-                  <div class="font-bold text-slate-900 truncate flex items-center gap-1.5">
-                    <span class="truncate">${escapeAttr(item.name)}</span>
-                    ${item.folder ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9.5px] font-semibold shrink-0">📁 ${escapeAttr(item.folder)}</span>` : ''}
-                    ${item.id === activeLibraryId && activeLibrarySource === 'cloud' ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-bold shrink-0">Aktiv</span>' : ''}
-                  </div>
-                  <div class="text-[11px] text-slate-500">☁️ Gemt ${escapeAttr(item.date || '')}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-[155px_1fr] gap-2.5">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1">
+                <div class="flex items-center justify-between px-1 pb-1 border-b border-slate-200/70">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Mapper</span>
+                  <button id="cloud-new-folder-btn" type="button" class="text-[10.5px] font-bold text-blue-600 hover:underline">+ Ny</button>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button data-cloadid="${item.id}" class="load-cloud-btn px-2.5 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Åbn</button>
-                  <button data-clinkid="${item.id}" class="link-cloud-btn px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-indigo-700 border border-slate-200 font-semibold" title="Opret delingslink (alle med linket kan åbne)">🔗</button>
-                  <button data-cfoldeditid="${item.id}" class="fold-cloud-btn px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 border border-slate-200 font-semibold" title="Flyt til mappe">📁</button>
-                  <button data-csendid="${item.id}" class="send-cloud-btn px-2 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold" title="Send kopi til en ven">Send</button>
-                  <button data-cdlid="${item.id}" class="dl-cloud-btn px-2 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold" title="Download som .statik-fil">.statik</button>
-                  <button data-cdelid="${item.id}" class="del-cloud-btn px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Slet</button>
+                ${fNavItem('__ALL__', '☁️ Alle filer', cloudDrawingsCache.length, false)}
+                ${fNavItem('__NONE__', '📄 Rod (uden mappe)', rootCount, true)}
+                ${folders.map(fn => fNavItem(fn, `📁 ${fn}`, cloudDrawingsCache.filter(x => String(x.folder || '').trim() === fn).length, true)).join('')}
+                <div class="text-[9.5px] text-slate-400 px-1 pt-1 leading-snug">Tip: Træk en fil direkte over på en mappe for at flytte den.</div>
+              </div>
+              <div class="min-w-0 space-y-2">
+                <div class="flex items-center justify-between px-2 py-1 rounded-lg bg-slate-100/80 text-[11px] font-semibold text-slate-700">
+                  <span class="truncate">${escapeAttr(curPathLabel)}</span>
+                  <span class="text-[10px] text-slate-500 shrink-0">${filteredCloud.length} fil${filteredCloud.length === 1 ? '' : 'er'}</span>
                 </div>
-              </div>`).join('')}
+                ${filteredCloud.length === 0 ? `<p class="text-xs text-slate-500 p-2">Ingen filer i denne mappe endnu — træk en fil hertil eller gem en ny i mappen.</p>` : ''}
+                ${filteredCloud.map(item => `
+                  <div draggable="true" data-dragdocid="${item.id}" class="cloud-file-card p-2.5 rounded-xl border ${item.id === activeLibraryId && activeLibrarySource === 'cloud' ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-white'} space-y-1.5 cursor-grab active:cursor-grabbing">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="font-bold text-slate-900 truncate flex items-center gap-1.5 text-xs">
+                          <span class="truncate">${escapeAttr(item.name)}</span>
+                          ${item.id === activeLibraryId && activeLibrarySource === 'cloud' ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-bold shrink-0">Aktiv</span>' : ''}
+                        </div>
+                        <div class="text-[10.5px] text-slate-500 flex items-center gap-1.5 flex-wrap">
+                          <span>${item.folder ? `📁 ${escapeAttr(item.folder)}` : '📄 Rod'}</span>
+                          <span>·</span>
+                          <span>Gemt ${escapeAttr(item.date || '')}</span>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button data-cloadid="${item.id}" class="load-cloud-btn px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold text-[11px]">Åbn</button>
+                        <button data-crenameid="${item.id}" class="rename-cloud-btn px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px]" title="Omdøb tegning">✎</button>
+                        <button data-clinkid="${item.id}" class="link-cloud-btn px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-indigo-700 border border-slate-200 text-[11px]" title="Opret delingslink">🔗</button>
+                        <button data-csendid="${item.id}" class="send-cloud-btn px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-[11px]" title="Send kopi til en ven">Send</button>
+                        <button data-cdlid="${item.id}" class="dl-cloud-btn px-1.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold text-[10.5px]" title="Download .statik">.statik</button>
+                        <button data-cdelid="${item.id}" class="del-cloud-btn px-1.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-[11px]">Slet</button>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 pt-1 border-t border-slate-100">
+                      <span class="text-[10px] font-semibold text-slate-400">Placering:</span>
+                      <select data-moveid="${item.id}" class="cloud-move-sel flex-1 px-2 py-0.5 border border-slate-200 rounded bg-slate-50 text-[10.5px] text-slate-700">
+                        <option value="" ${!item.folder ? 'selected' : ''}>📄 Rod (uden mappe)</option>
+                        ${folders.map(fn => `<option value="${escapeAttr(fn)}" ${item.folder === fn ? 'selected' : ''}>📁 ${escapeAttr(fn)}</option>`).join('')}
+                        <option value="__NEW__">+ Opret ny mappe...</option>
+                      </select>
+                    </div>
+                  </div>`).join('')}
+              </div>
             </div>`;
         }
       } else if (tab === 'shared') {
+        const seenBeforeMs = getLastSeenSharedMs();
+        markSharedAsSeen();
         if (!currentUser) {
           bodyHtml = `<p class="text-xs text-slate-600">Log ind med Google for at se tegninger, som venner har sendt til dig.</p>`;
         } else if (sharedDrawingsCache.length === 0) {
           bodyHtml = `<p class="text-xs text-slate-600">Ingen delte tegninger endnu. Når en ven sender en tegning til dig, dukker den op her.</p>`;
         } else {
           bodyHtml = `<div class="space-y-2">
-            ${sharedDrawingsCache.map(item => `
-              <div class="flex items-center justify-between p-3 rounded-xl border border-indigo-200 bg-indigo-50/40 gap-2">
+            ${sharedDrawingsCache.map(item => {
+              const isNew = (Number(item.sentAtMs) || 0) > seenBeforeMs;
+              return `
+              <div class="flex items-center justify-between p-3 rounded-xl border ${isNew ? 'border-rose-300 bg-rose-50/40' : 'border-indigo-200 bg-indigo-50/40'} gap-2">
                 <div class="min-w-0">
-                  <div class="font-bold text-slate-900 truncate">${escapeAttr(item.name)}</div>
+                  <div class="font-bold text-slate-900 truncate flex items-center gap-1.5">
+                    <span class="truncate">${escapeAttr(item.name)}</span>
+                    ${isNew ? '<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[9px] font-bold shrink-0">NY</span>' : ''}
+                  </div>
                   <div class="text-[11px] text-slate-600">Fra <strong>${escapeAttr(item.fromName || item.fromEmail)}</strong> · ${escapeAttr(item.sentDate || '')}</div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -13772,7 +14190,8 @@
                     : `<button data-sloadid="${item.id}" class="load-shared-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Åbn</button>`}
                   <button data-sdelid="${item.id}" class="del-shared-btn px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Fjern</button>
                 </div>
-              </div>`).join('')}
+              </div>`;
+            }).join('')}
           </div>`;
         }
       } else if (tab === 'friends') {
@@ -13854,8 +14273,65 @@
       if (loginModalBtn) loginModalBtn.onclick = async () => { await signInWithGoogle(); openSavedDrawingsModal('cloud'); };
 
       // Cloud tab handlers
+      const newFoldBtn = document.getElementById('cloud-new-folder-btn');
+      if (newFoldBtn) {
+        newFoldBtn.onclick = () => {
+          const fn = prompt('Navn på ny mappe:');
+          if (fn && fn.trim()) {
+            const clean = fn.trim();
+            if (!customCloudFolders.includes(clean)) customCloudFolders.push(clean);
+            activeCloudFolderFilter = clean;
+            openSavedDrawingsModal('cloud');
+          }
+        };
+      }
       modalBody.querySelectorAll('.cloud-folder-pill').forEach(b => {
         b.onclick = () => { activeCloudFolderFilter = b.dataset.cfold; openSavedDrawingsModal('cloud'); };
+        if (b.dataset.dropfolder !== undefined) {
+          b.addEventListener('dragover', ev => { ev.preventDefault(); b.classList.add('ring-2', 'ring-blue-400'); });
+          b.addEventListener('dragleave', () => { b.classList.remove('ring-2', 'ring-blue-400'); });
+          b.addEventListener('drop', async ev => {
+            ev.preventDefault();
+            b.classList.remove('ring-2', 'ring-blue-400');
+            const docId = ev.dataTransfer && ev.dataTransfer.getData('text/plain');
+            if (docId) {
+              await moveCloudDrawingToFolder(docId, b.dataset.dropfolder);
+              openSavedDrawingsModal('cloud');
+            }
+          });
+        }
+      });
+      modalBody.querySelectorAll('.cloud-file-card').forEach(card => {
+        card.addEventListener('dragstart', ev => {
+          if (ev.dataTransfer) ev.dataTransfer.setData('text/plain', card.dataset.dragdocid || '');
+        });
+      });
+      modalBody.querySelectorAll('.cloud-move-sel').forEach(sel => {
+        sel.onchange = async () => {
+          let targetF = sel.value;
+          if (targetF === '__NEW__') {
+            const fn = prompt('Navn på ny mappe:');
+            if (!fn || !fn.trim()) { openSavedDrawingsModal('cloud'); return; }
+            targetF = fn.trim();
+            if (!customCloudFolders.includes(targetF)) customCloudFolders.push(targetF);
+          }
+          await moveCloudDrawingToFolder(sel.dataset.moveid, targetF);
+          openSavedDrawingsModal('cloud');
+        };
+      });
+      modalBody.querySelectorAll('.rename-cloud-btn').forEach(btn => {
+        btn.onclick = async () => {
+          const found = cloudDrawingsCache.find(x => x.id === btn.dataset.crenameid);
+          if (!found || !fbDb || !currentUser) return;
+          const nextName = prompt('Nyt navn til tegningen:', found.name || '');
+          if (!nextName || !nextName.trim()) return;
+          const cleanN = nextName.trim();
+          await fbDb.collection('users').doc(currentUser.uid).collection('drawings').doc(found.id).set({ name: cleanN }, { merge: true });
+          found.name = cleanN;
+          if (activeLibraryId === found.id && activeLibrarySource === 'cloud') setActiveLibraryDrawing(found.id, cleanN, 'cloud');
+          openSavedDrawingsModal('cloud');
+          showToast(`Omdøbt til "${cleanN}"`);
+        };
       });
       modalBody.querySelectorAll('.load-cloud-btn').forEach(btn => {
         btn.onclick = () => {
@@ -15486,7 +15962,12 @@
       });
 
       // Canvas & global mouse/keyboard events
-      svgEl.addEventListener('mousedown', handleCanvasMouseDown);
+      svgEl.addEventListener('mousedown', e => { hideCanvasContextMenu(); handleCanvasMouseDown(e); });
+      svgEl.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        openCanvasContextMenu(e.clientX, e.clientY);
+      });
+      window.addEventListener('click', hideCanvasContextMenu);
       svgEl.addEventListener('wheel', handleWheelZoom, { passive: false });
       window.addEventListener('mousemove', handleWindowMouseMove);
       window.addEventListener('mouseup', handleWindowMouseUp);
