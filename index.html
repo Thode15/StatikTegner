@@ -64,6 +64,14 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Visual Theme: Architectural Blueprint */
+    body.theme-blueprint #canvas-wrapper { background-color: #12396d; }
+    body.theme-blueprint #main-svg [stroke="#0f172a"], body.theme-blueprint #main-svg [stroke="#334155"], body.theme-blueprint #main-svg [stroke="#475569"] { stroke: #f8fafc; }
+    body.theme-blueprint #main-svg [fill="#0f172a"], body.theme-blueprint #main-svg [fill="#334155"], body.theme-blueprint #main-svg [fill="#475569"] { fill: #f8fafc; }
+    body.theme-blueprint #main-svg circle[fill="#ffffff"], body.theme-blueprint #main-svg rect[fill="#ffffff"] { fill: #12396d; }
+    body.theme-blueprint #main-svg [stroke="#2563eb"] { stroke: #7dd3fc; }
+    body.theme-blueprint #main-svg [fill="#2563eb"] { fill: #7dd3fc; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 h-screen w-screen flex flex-col overflow-hidden">
@@ -75,7 +83,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.3 • Opdateret 15-12-2026 kl. 10:43</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.4 • Opdateret 16-12-2026 kl. 10:40</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -159,7 +167,7 @@
           <span>+ Byg</span>
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
-        <div id="builders-dropdown" class="hidden absolute left-0 top-full mt-1.5 w-56 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50">
+        <div id="builders-dropdown" class="hidden absolute left-0 top-full mt-1.5 w-60 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50">
           <button id="open-system-builder" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex flex-col">
             <span class="font-semibold text-slate-800">Systemopstiller</span>
             <span class="text-[11px] text-slate-500">Opstil bjælke med understøtninger &amp; laster</span>
@@ -175,6 +183,10 @@
           <button id="open-sign-convention" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex flex-col border-t border-slate-100">
             <span class="font-semibold text-slate-800">Snitkraft-definition (N, V, M)</span>
             <span class="text-[11px] text-slate-500">Indsæt fortegnsdefinition &amp; stiplet underside</span>
+          </button>
+          <button id="open-moment-quiz" class="w-full text-left px-3 py-2 text-xs hover:bg-emerald-50 flex flex-col border-t border-slate-100">
+            <span class="font-semibold text-emerald-800">🎯 M-kurve Quiz (Tegn &amp; tjek)</span>
+            <span class="text-[11px] text-slate-500">Tegn dit eget gæt på M-kurven &amp; få score</span>
           </button>
         </div>
       </div>
@@ -252,6 +264,9 @@
           </button>
           <button id="auth-menu-live" class="w-full text-left px-3 py-2 hover:bg-emerald-50 font-medium text-emerald-700 flex items-center justify-between">
             <span>🤝 Live-samarbejde</span>
+          </button>
+          <button id="auth-menu-chat" class="w-full text-left px-3 py-2 hover:bg-indigo-50 font-medium text-indigo-700 flex items-center justify-between">
+            <span>💬 Chat med venner</span>
           </button>
           <div class="border-t border-slate-100 my-1"></div>
           <button id="auth-menu-logout" class="w-full text-left px-3 py-2 hover:bg-rose-50 font-semibold text-rose-700">Log ud</button>
@@ -456,6 +471,13 @@
               </span>
               <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">W</kbd>
             </button>
+            <button data-tool="comment" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50" title="Sæt en kommentar-nål på tegningen (skjules automatisk ved eksport)">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                Kommentar-nål
+              </span>
+              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">O</kbd>
+            </button>
           </div>
         </div>
 
@@ -573,10 +595,19 @@
             <g id="layer-texts"></g>
             <g id="layer-compasses"></g>
             <g id="layer-tables"></g>
+            <g id="layer-comments" class="ui-only-helper"></g>
             <g id="user-layers-container"></g>
             <g id="layer-interaction"></g>
           </g>
         </svg>
+
+        <!-- Quiz HUD floating bar (M-kurve Quiz) -->
+        <div id="quiz-hud-bar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur border border-orange-300 rounded-2xl shadow-xl px-4 py-2.5 flex items-center gap-3 text-xs">
+          <span id="quiz-hud-status" class="font-bold text-slate-800">🎯 Tegn dit gæt på momentkurven ovenpå bjælken</span>
+          <button id="quiz-clear-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Ryd</button>
+          <button id="quiz-check-btn" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm">✓ Tjek mit gæt</button>
+          <button id="quiz-exit-btn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold">Afslut</button>
+        </div>
 
         <!-- Empty canvas onboarding helper card (hides automatically on hover) -->
         <div id="empty-hint-card" class="pointer-events-none absolute inset-0 flex items-center justify-center p-4 transition-opacity duration-200">
@@ -692,6 +723,28 @@
   <!-- RIGHT-CLICK CONTEXT MENU (QoL: Group/Ungroup, Duplicate, Lock, Color, Layers, Delete) -->
   <div id="canvas-context-menu" class="hidden fixed z-[80] w-52 bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 text-xs select-none"></div>
 
+  <!-- FLOATING FRIEND CHAT DRAWER (Firebase Real-time Chat) -->
+  <div id="friend-chat-drawer" class="hidden fixed bottom-3 right-3 z-[75] w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs" style="height: 390px;">
+    <div class="px-3 py-2 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <div id="chat-peer-name" class="font-bold truncate">💬 Venne-chat</div>
+        <div id="chat-peer-email" class="text-[10px] text-slate-300 truncate"></div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="chat-switch-friend" type="button" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-semibold">Venner</button>
+        <button id="chat-close-btn" type="button" class="w-6 h-6 rounded hover:bg-slate-700 font-bold">✕</button>
+      </div>
+    </div>
+    <div id="chat-messages-list" class="flex-1 overflow-y-auto p-2.5 space-y-2 bg-slate-50"></div>
+    <div class="p-2 border-t border-slate-200 bg-white space-y-1.5 shrink-0">
+      <div class="flex gap-1.5">
+        <input id="chat-msg-inp" type="text" placeholder="Skriv en besked..." class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <button id="chat-send-btn" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold shrink-0">Send</button>
+      </div>
+      <button id="chat-share-current-btn" type="button" class="w-full py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold text-[11px]">📎 Del nuværende tegning i chatten</button>
+    </div>
+  </div>
+
   <!-- MODAL OVERLAY (Systemopstiller, Gitterbygger, Tværsnit, Mine tegninger) -->
   <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div id="modal-box" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
@@ -707,11 +760,12 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.5.3';
-    const APP_BUILD_TIME = '15-12-2026 kl. 10:43';
+    const APP_VERSION = 'v1.5.4';
+    const APP_BUILD_TIME = '16-12-2026 kl. 10:40';
 
     const FONT_OPTIONS = [
       { value: "'Inter', sans-serif", label: 'Inter (Moderne teknisk)' },
+      { value: "'Times New Roman', Times, serif", label: 'Times New Roman (Klassisk rapport)' },
       { value: "'Source Serif 4', Georgia, serif", label: 'Source Serif 4 (LaTeX / rapport)' },
       { value: "'JetBrains Mono', monospace", label: 'JetBrains Mono (Ingeniør-mono)' },
       { value: "'IBM Plex Sans', sans-serif", label: 'IBM Plex Sans (Teknisk standard)' },
@@ -743,6 +797,7 @@
       fontFamily: "'Inter', sans-serif",
       globalTextScale: 1,
       globalSymbolScale: 1,
+      theme: 'light', // 'light' | 'blueprint'
       italicSymbols: true,
       activeTab: 'inspector',
       diagrams: {
@@ -803,6 +858,7 @@
       texts: [],
       compasses: [],
       tables: [],
+      comments: [],
       exportRegion: null,
       exportSettings: {
         region: 'all', // 'all' | 'viewport' | 'region'
@@ -844,6 +900,7 @@
     let activeLibraryId = null;
     let activeLibraryName = '';
     let activeLibrarySource = 'local'; // 'local' | 'cloud'
+    let openedExternalFileName = '';
     let autosaveEnabled = true;
     let autosaveTimer = null;
     let lastSavedFingerprint = '';
@@ -851,11 +908,17 @@
     let isRestoringState = false;
 
     function getExportFileBaseName(fallback = 'statik-tegning') {
-      const raw = (activeLibraryName && String(activeLibraryName).trim()) ? String(activeLibraryName).trim() : fallback;
-      return raw
+      const candidate = (activeLibraryName && String(activeLibraryName).trim())
+        ? String(activeLibraryName).trim()
+        : ((openedExternalFileName && String(openedExternalFileName).trim()) ? String(openedExternalFileName).trim() : fallback);
+      return candidate
         .replace(/\.(statik|svg|png|pdf|json)$/i, '')
         .replace(/[\\/:*?"<>|]+/g, '_')
         .trim() || fallback;
+    }
+
+    function hasAnyCanvasContent() {
+      return state.members.length > 0 || state.nodes.length > 0 || state.lineLoads.length > 0 || state.texts.length > 0 || state.arrows.length > 0 || state.shapes.length > 0 || (state.images && state.images.length > 0) || (state.gridLines && state.gridLines.length > 0) || (state.beamCuts && state.beamCuts.length > 0) || (state.compasses && state.compasses.length > 0) || (state.tables && state.tables.length > 0);
     }
 
     function setAutosaveStatus(text) {
@@ -1333,6 +1396,93 @@
       return false;
     }
 
+    let activeChatFriend = null;
+    let chatUnsubscribe = null;
+
+    function getChatPairId(uidA, uidB) {
+      return [String(uidA || ''), String(uidB || '')].sort().join('_');
+    }
+
+    function closeFriendChat() {
+      if (chatUnsubscribe) { try { chatUnsubscribe(); } catch (_) {} chatUnsubscribe = null; }
+      activeChatFriend = null;
+      const dr = document.getElementById('friend-chat-drawer');
+      if (dr) dr.classList.add('hidden');
+    }
+
+    function openFriendChat(friend) {
+      if (!currentUser || !fbDb) { showToast('Log ind med Google for at chatte med venner'); return; }
+      if (!friend || !friend.uid) { openSavedDrawingsModal('friends'); return; }
+      if (chatUnsubscribe) { try { chatUnsubscribe(); } catch (_) {} chatUnsubscribe = null; }
+      activeChatFriend = friend;
+      const dr = document.getElementById('friend-chat-drawer');
+      const nameEl = document.getElementById('chat-peer-name');
+      const emailEl = document.getElementById('chat-peer-email');
+      const listEl = document.getElementById('chat-messages-list');
+      if (dr) dr.classList.remove('hidden');
+      if (nameEl) nameEl.textContent = `💬 ${friend.name || friend.email}`;
+      if (emailEl) emailEl.textContent = friend.email || '';
+      if (listEl) listEl.innerHTML = `<div class="text-center text-slate-400 py-6">Indlæser beskeder...</div>`;
+
+      const pairId = getChatPairId(currentUser.uid, friend.uid);
+      chatUnsubscribe = fbDb.collection('chats').doc(pairId).collection('messages').onSnapshot(snap => {
+        const msgs = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (Number(a.createdAtMs) || 0) - (Number(b.createdAtMs) || 0));
+        if (!listEl) return;
+        if (msgs.length === 0) {
+          listEl.innerHTML = `<div class="text-center text-slate-400 py-6">Ingen beskeder endnu — sig hej! 👋</div>`;
+          return;
+        }
+        listEl.innerHTML = msgs.map(m => {
+          const mine = m.fromUid === currentUser.uid;
+          return `
+            <div class="flex flex-col ${mine ? 'items-end' : 'items-start'}">
+              <div class="max-w-[85%] px-2.5 py-1.5 rounded-xl ${mine ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-800'} shadow-sm space-y-1">
+                ${m.text ? `<div class="whitespace-pre-wrap break-words">${escapeAttr(m.text)}</div>` : ''}
+                ${m.attachedShareId ? `<button data-chatshare="${escapeAttr(m.attachedShareId)}" type="button" class="chat-open-share-btn w-full text-left px-2 py-1 rounded-lg ${mine ? 'bg-blue-500/80 text-white' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'} text-[11px] font-semibold">📄 Åbn: ${escapeAttr(m.attachedName || 'Tegning')}</button>` : ''}
+              </div>
+              <span class="text-[9.5px] text-slate-400 mt-0.5 px-1">${escapeAttr(m.date || '')}</span>
+            </div>`;
+        }).join('');
+        listEl.scrollTop = listEl.scrollHeight;
+        listEl.querySelectorAll('.chat-open-share-btn').forEach(b => {
+          b.onclick = async () => {
+            const sid = b.dataset.chatshare;
+            if (!sid || !fbDb) return;
+            const doc = await fbDb.collection('publicLinks').doc(sid).get();
+            if (doc.exists) {
+              const d = doc.data();
+              openExternalStatikDataSafely({ projectName: d.name, settings: d.settings || {}, model: d.snapshot }, `${d.name || 'Delt'}.statik`);
+            } else {
+              showToast('Kunne ikke hente den delte tegning');
+            }
+          };
+        });
+      }, err => {
+        if (listEl) listEl.innerHTML = `<div class="text-rose-600 text-[11px] p-2">Kunne ikke indlæse chat (tjek Firestore Rules for <code>chats</code>).</div>`;
+        console.warn('Chat fejl:', err);
+      });
+    }
+
+    async function sendChatMessage(text, attachment = null) {
+      if (!currentUser || !fbDb || !activeChatFriend) return;
+      const cleanTxt = String(text || '').trim();
+      if (!cleanTxt && !attachment) return;
+      const pairId = getChatPairId(currentUser.uid, activeChatFriend.uid);
+      const payload = JSON.parse(JSON.stringify({
+        fromUid: currentUser.uid,
+        fromName: currentUser.displayName || currentUser.email,
+        toUid: activeChatFriend.uid,
+        text: cleanTxt,
+        attachedShareId: attachment ? attachment.shareId : '',
+        attachedName: attachment ? attachment.name : '',
+        date: formatSavedTimestamp(),
+        createdAtMs: Date.now()
+      }));
+      await fbDb.collection('chats').doc(pairId).collection('messages').add(payload);
+    }
+
     function initFirebaseServices() {
       if (typeof firebase === 'undefined') return;
       try {
@@ -1499,6 +1649,13 @@
     let mouseWorld = { x: 0, y: 0 };
     let lastSnapInfo = null;
     let hoverProbe = null;
+    let calibratingImageId = null;
+    let calibratePt1 = null;
+    let activeSmartGuides = [];
+    let quizActive = false;
+    let quizStrokes = [];
+    let quizCurrentStroke = null;
+    let quizPrevShowM = false;
     let lastAnalysisCache = null;
     let spacePanning = false;
     let draggedLayerId = null;
@@ -1528,6 +1685,7 @@
     const layerTexts = document.getElementById('layer-texts');
     const layerCompasses = document.getElementById('layer-compasses');
     const layerTables = document.getElementById('layer-tables');
+    const layerComments = document.getElementById('layer-comments');
     const userLayersContainer = document.getElementById('user-layers-container');
     const layerInteraction = document.getElementById('layer-interaction');
 
@@ -1905,6 +2063,7 @@
         texts: state.texts,
         compasses: state.compasses,
         tables: state.tables,
+        comments: state.comments,
         coordSystem: state.coordSystem
       }));
     }
@@ -1929,6 +2088,7 @@
       state.texts = snap.texts || [];
       state.compasses = snap.compasses || [];
       state.tables = snap.tables || [];
+      state.comments = snap.comments || [];
       if (snap.coordSystem) state.coordSystem = { ...state.coordSystem, ...snap.coordSystem };
       state.selection = [];
       updateUndoRedoButtons();
@@ -2249,7 +2409,8 @@
         image: state.images,
         text: state.texts,
         compass: state.compasses,
-        table: state.tables
+        table: state.tables,
+        comment: state.comments
       };
       return map[type] || null;
     }
@@ -2272,7 +2433,8 @@
         images: [],
         texts: [],
         compasses: [],
-        tables: []
+        tables: [],
+        comments: []
       };
 
       const seen = new Set();
@@ -2378,6 +2540,10 @@
         if (isSelected('table', tb.id)) addOnce(`table:${tb.id}`, bundle.tables, tb);
       });
 
+      (state.comments || []).forEach(cm => {
+        if (isSelected('comment', cm.id)) addOnce(`comment:${cm.id}`, bundle.comments, cm);
+      });
+
       return bundle;
     }
 
@@ -2392,29 +2558,41 @@
 
     function pasteBundle(bundle, offsetX = 0.5, offsetY = -0.6, opts = {}) {
       if (!bundle) return;
-      pushHistory();
+      if (!opts.skipHistory) pushHistory();
       const nodeIdMap = {};
       const memberIdMap = {};
+      const groupIdMap = {};
+      const layerIdMap = opts.layerIdMap || null;
+      const remapMeta = copy => {
+        if (copy && copy.groupId) {
+          if (!groupIdMap[copy.groupId]) groupIdMap[copy.groupId] = uid('grp');
+          copy.groupId = groupIdMap[copy.groupId];
+        }
+        if (copy && layerIdMap && copy.layerId && layerIdMap[copy.layerId]) {
+          copy.layerId = layerIdMap[copy.layerId];
+        }
+        return copy;
+      };
       const newSelection = [];
 
-      bundle.nodes.forEach(n => {
-        const copy = JSON.parse(JSON.stringify(n));
+      (bundle.nodes || []).forEach(n => {
+        const copy = remapMeta(JSON.parse(JSON.stringify(n)));
         const newId = uid('node');
         nodeIdMap[n.id] = newId;
         copy.id = newId;
         copy.x += offsetX;
         copy.y += offsetY;
         copy.locked = false;
-        copy.label = getNextNodeLabel();
+        if (!opts.preserveLabels) copy.label = getNextNodeLabel();
         state.nodes.push(copy);
         newSelection.push({ type: 'node', id: newId });
       });
 
-      bundle.members.forEach(m => {
+      (bundle.members || []).forEach(m => {
         const sId = nodeIdMap[m.startNodeId];
         const eId = nodeIdMap[m.endNodeId];
         if (!sId || !eId) return;
-        const copy = JSON.parse(JSON.stringify(m));
+        const copy = remapMeta(JSON.parse(JSON.stringify(m)));
         const newId = uid('mem');
         memberIdMap[m.id] = newId;
         copy.id = newId;
@@ -2425,10 +2603,10 @@
         newSelection.push({ type: 'member', id: newId });
       });
 
-      bundle.supports.forEach(sup => {
+      (bundle.supports || []).forEach(sup => {
         const targetNodeId = nodeIdMap[sup.nodeId] || sup.nodeId;
         if (!getNodeById(targetNodeId)) return;
-        const copy = JSON.parse(JSON.stringify(sup));
+        const copy = remapMeta(JSON.parse(JSON.stringify(sup)));
         copy.id = uid('sup');
         copy.nodeId = targetNodeId;
         copy.locked = false;
@@ -2436,8 +2614,8 @@
         newSelection.push({ type: 'support', id: copy.id });
       });
 
-      bundle.pointLoads.forEach(pl => {
-        const copy = JSON.parse(JSON.stringify(pl));
+      (bundle.pointLoads || []).forEach(pl => {
+        const copy = remapMeta(JSON.parse(JSON.stringify(pl)));
         copy.id = uid('pl');
         copy.locked = false;
         if (pl.memberId && memberIdMap[pl.memberId]) {
@@ -2452,8 +2630,8 @@
         newSelection.push({ type: 'pointload', id: copy.id });
       });
 
-      bundle.lineLoads.forEach(ll => {
-        const copy = JSON.parse(JSON.stringify(ll));
+      (bundle.lineLoads || []).forEach(ll => {
+        const copy = remapMeta(JSON.parse(JSON.stringify(ll)));
         copy.id = uid('ll');
         copy.locked = false;
         if (Array.isArray(ll.memberIds) && ll.memberIds.length > 0) {
@@ -2482,8 +2660,8 @@
         newSelection.push({ type: 'lineload', id: copy.id });
       });
 
-      bundle.moments.forEach(mo => {
-        const copy = JSON.parse(JSON.stringify(mo));
+      (bundle.moments || []).forEach(mo => {
+        const copy = remapMeta(JSON.parse(JSON.stringify(mo)));
         copy.id = uid('mo');
         copy.locked = false;
         if (mo.nodeId && nodeIdMap[mo.nodeId]) copy.nodeId = nodeIdMap[mo.nodeId];
@@ -2492,8 +2670,8 @@
         newSelection.push({ type: 'moment', id: copy.id });
       });
 
-      bundle.dimensions.forEach(dim => {
-        const copy = JSON.parse(JSON.stringify(dim));
+      (bundle.dimensions || []).forEach(dim => {
+        const copy = remapMeta(JSON.parse(JSON.stringify(dim)));
         copy.id = uid('dim');
         copy.locked = false;
         copy.x1 += offsetX; copy.y1 += offsetY;
@@ -2506,8 +2684,8 @@
         newSelection.push({ type: 'dimension', id: copy.id });
       });
 
-      bundle.angles.forEach(ang => {
-        const copy = JSON.parse(JSON.stringify(ang));
+      (bundle.angles || []).forEach(ang => {
+        const copy = remapMeta(JSON.parse(JSON.stringify(ang)));
         copy.id = uid('ang');
         copy.locked = false;
         copy.p1.x += offsetX; copy.p1.y += offsetY;
@@ -2518,8 +2696,8 @@
         newSelection.push({ type: 'angle', id: copy.id });
       });
 
-      bundle.sectionCuts.forEach(sc => {
-        const copy = JSON.parse(JSON.stringify(sc));
+      (bundle.sectionCuts || []).forEach(sc => {
+        const copy = remapMeta(JSON.parse(JSON.stringify(sc)));
         copy.id = uid('sc');
         copy.locked = false;
         copy.x1 += offsetX; copy.y1 += offsetY;
@@ -2529,7 +2707,7 @@
       });
 
       (bundle.beamCuts || []).forEach(bc => {
-        const copy = JSON.parse(JSON.stringify(bc));
+        const copy = remapMeta(JSON.parse(JSON.stringify(bc)));
         copy.id = uid('bc');
         copy.locked = false;
         if (bc.memberId && memberIdMap[bc.memberId]) {
@@ -2545,18 +2723,18 @@
       });
 
       (bundle.gridLines || []).forEach(gl => {
-        const copy = JSON.parse(JSON.stringify(gl));
+        const copy = remapMeta(JSON.parse(JSON.stringify(gl)));
         copy.id = uid('gl');
         copy.locked = false;
         copy.x1 += offsetX; copy.y1 += offsetY;
         copy.x2 += offsetX; copy.y2 += offsetY;
-        copy.label = getNextGridLineLabel(gl.label);
+        if (!opts.preserveLabels) copy.label = getNextGridLineLabel(gl.label);
         state.gridLines.push(copy);
         newSelection.push({ type: 'gridline', id: copy.id });
       });
 
-      bundle.arrows.forEach(arr => {
-        const copy = JSON.parse(JSON.stringify(arr));
+      (bundle.arrows || []).forEach(arr => {
+        const copy = remapMeta(JSON.parse(JSON.stringify(arr)));
         copy.id = uid('arr');
         copy.locked = false;
         copy.x1 += offsetX; copy.y1 += offsetY;
@@ -2566,7 +2744,7 @@
       });
 
       (bundle.shapes || []).forEach(shp => {
-        const copy = JSON.parse(JSON.stringify(shp));
+        const copy = remapMeta(JSON.parse(JSON.stringify(shp)));
         copy.id = uid('shp');
         copy.locked = false;
         copy.x1 += offsetX; copy.y1 += offsetY;
@@ -2576,7 +2754,7 @@
       });
 
       (bundle.images || []).forEach(img => {
-        const copy = JSON.parse(JSON.stringify(img));
+        const copy = remapMeta(JSON.parse(JSON.stringify(img)));
         copy.id = uid('img');
         copy.locked = false;
         copy.x1 += offsetX; copy.y1 += offsetY;
@@ -2585,8 +2763,8 @@
         newSelection.push({ type: 'image', id: copy.id });
       });
 
-      bundle.texts.forEach(t => {
-        const copy = JSON.parse(JSON.stringify(t));
+      (bundle.texts || []).forEach(t => {
+        const copy = remapMeta(JSON.parse(JSON.stringify(t)));
         copy.id = uid('txt');
         copy.locked = false;
         copy.x += offsetX;
@@ -2596,7 +2774,7 @@
       });
 
       (bundle.compasses || []).forEach(c => {
-        const copy = JSON.parse(JSON.stringify(c));
+        const copy = remapMeta(JSON.parse(JSON.stringify(c)));
         copy.id = uid('cmp');
         copy.locked = false;
         copy.x += offsetX;
@@ -2606,13 +2784,23 @@
       });
 
       (bundle.tables || []).forEach(tb => {
-        const copy = JSON.parse(JSON.stringify(tb));
+        const copy = remapMeta(JSON.parse(JSON.stringify(tb)));
         copy.id = uid('tbl');
         copy.locked = false;
         copy.x += offsetX;
         copy.y += offsetY;
         state.tables.push(copy);
         newSelection.push({ type: 'table', id: copy.id });
+      });
+
+      (bundle.comments || []).forEach(cm => {
+        const copy = remapMeta(JSON.parse(JSON.stringify(cm)));
+        copy.id = uid('cmt');
+        copy.locked = false;
+        copy.x += offsetX;
+        copy.y += offsetY;
+        state.comments.push(copy);
+        newSelection.push({ type: 'comment', id: copy.id });
       });
 
       state.selection = newSelection;
@@ -2657,6 +2845,7 @@
       const delTxt = new Set(unlockedSel.filter(s => s.type === 'text').map(s => s.id));
       const delCmp = new Set(unlockedSel.filter(s => s.type === 'compass').map(s => s.id));
       const delTbl = new Set(unlockedSel.filter(s => s.type === 'table').map(s => s.id));
+      const delCmt = new Set(unlockedSel.filter(s => s.type === 'comment').map(s => s.id));
 
       state.members.forEach(m => {
         if (delNodes.has(m.startNodeId) || delNodes.has(m.endNodeId)) delMembers.add(m.id);
@@ -2692,6 +2881,7 @@
       state.texts = state.texts.filter(t => !delTxt.has(t.id));
       state.compasses = (state.compasses || []).filter(c => !delCmp.has(c.id));
       state.tables = (state.tables || []).filter(tb => !delTbl.has(tb.id));
+      state.comments = (state.comments || []).filter(cm => !delCmt.has(cm.id));
 
       state.selection = [];
       scheduleRender();
@@ -3975,10 +4165,25 @@
       emptyHintCard.classList.toggle('hidden', hasContent);
     }
 
+    function applyVisualTheme(themeName) {
+      const t = ['light', 'blueprint'].includes(themeName) ? themeName : 'light';
+      state.theme = t;
+      try { localStorage.setItem('statiktegner_theme_v1', t); } catch (_) {}
+      if (document && document.body && document.body.classList) {
+        document.body.classList.remove('theme-blueprint');
+        if (t === 'blueprint') document.body.classList.add('theme-blueprint');
+      }
+      renderGrid();
+    }
+
     function renderGrid() {
       const gridBg = document.getElementById('grid-bg');
+      const th = state.theme || 'light';
+      const bgFill = th === 'blueprint' ? '#12396d' : '#f8fafc';
+      const minorStroke = th === 'blueprint' ? '#1e4e8c' : '#e2e8f0';
+      const majorStroke = th === 'blueprint' ? '#2c65ad' : '#cbd5e1';
       if (!state.showGrid) {
-        gridBg.setAttribute('fill', '#f8fafc');
+        gridBg.setAttribute('fill', bgFill);
         return;
       }
       gridBg.setAttribute('fill', 'url(#major-grid)');
@@ -3990,14 +4195,18 @@
       const majorPat = document.getElementById('major-grid');
       minorPat.setAttribute('width', minorPx);
       minorPat.setAttribute('height', minorPx);
-      minorPat.querySelector('path').setAttribute('d', `M ${minorPx} 0 L 0 0 0 ${minorPx}`);
+      const mp = minorPat.querySelector('path');
+      mp.setAttribute('d', `M ${minorPx} 0 L 0 0 0 ${minorPx}`);
+      mp.setAttribute('stroke', minorStroke);
 
       majorPat.setAttribute('width', majorPx);
       majorPat.setAttribute('height', majorPx);
       const majorRect = majorPat.querySelector('rect');
       majorRect.setAttribute('width', majorPx);
       majorRect.setAttribute('height', majorPx);
-      majorPat.querySelector('path').setAttribute('d', `M ${majorPx} 0 L 0 0 0 ${majorPx}`);
+      const majP = majorPat.querySelector('path');
+      majP.setAttribute('d', `M ${majorPx} 0 L 0 0 0 ${majorPx}`);
+      majP.setAttribute('stroke', majorStroke);
 
       const ox = ((state.panX % majorPx) + majorPx) % majorPx;
       const oy = ((state.panY % majorPx) + majorPx) % majorPx;
@@ -4031,6 +4240,7 @@
       renderTexts();
       renderCompasses();
       renderTables();
+      renderComments();
       applyUserLayers();
       renderInteraction();
     }
@@ -4184,6 +4394,9 @@
           const geo = getMemberGeometry(m);
           const diag = analysis.memberDiagrams[m.id];
           if (!geo || !diag || !diag.pts.length) continue;
+          const memColor = (kind === 'M' && m.colorM) ? m.colorM
+            : ((kind === 'V' && m.colorV) ? m.colorV
+            : ((kind === 'N' && m.colorN) ? m.colorN : color));
 
           const pStart = worldToSvg(geo.n1.x, geo.n1.y);
           const pEnd = worldToSvg(geo.n2.x, geo.n2.y);
@@ -4224,7 +4437,7 @@
 
             layerDiagrams.appendChild(createSvgElement('polygon', {
               points: polyPts,
-              fill: color,
+              fill: memColor,
               'fill-opacity': 0.14,
               stroke: 'none'
             }));
@@ -4241,7 +4454,7 @@
           layerDiagrams.appendChild(createSvgElement('polyline', {
             points: outlinePts,
             fill: 'none',
-            stroke: color,
+            stroke: memColor,
             'stroke-width': opts.lineOnly ? 2.4 : 2,
             'stroke-dasharray': opts.dashed ? '6 4' : null
           }));
@@ -4259,10 +4472,10 @@
                   const zx = pStart.x + dx * t;
                   const zy = pStart.y + dy * t;
                   layerDiagrams.appendChild(createSvgElement('circle', {
-                    cx: zx, cy: zy, r: 3.5, fill: '#ffffff', stroke: color, 'stroke-width': 1.8
+                    cx: zx, cy: zy, r: 3.5, fill: '#ffffff', stroke: memColor, 'stroke-width': 1.8
                   }));
                   layerDiagrams.appendChild(createRichSvgText(`0 (${formatNumberDa(xZero, 2)} m)`, {
-                    x: zx, y: zy - 8, fill: color, 'font-size': Math.max(7.5, (Number(d.diagramFontSize) || 11) - 1.5), 'font-weight': '600', 'text-anchor': 'middle'
+                    x: zx, y: zy - 8, fill: memColor, 'font-size': Math.max(7.5, (Number(d.diagramFontSize) || 11) - 1.5), 'font-weight': '600', 'text-anchor': 'middle'
                   }));
                 }
               }
@@ -4284,13 +4497,13 @@
             }
             if (d.showExtrema !== false) {
               layerDiagrams.appendChild(createSvgElement('circle', {
-                cx: extremePt.x, cy: extremePt.y, r: 3.4, fill: color, stroke: '#ffffff', 'stroke-width': 1.4
+                cx: extremePt.x, cy: extremePt.y, r: 3.4, fill: memColor, stroke: '#ffffff', 'stroke-width': 1.4
               }));
             }
             layerDiagrams.appendChild(createRichSvgText(lblTxt, {
               x: extremePt.x + nx * 14 * pushDir,
               y: extremePt.y + ny * 14 * pushDir + 4,
-              fill: color,
+              fill: memColor,
               'font-size': Number(d.diagramFontSize) || 11,
               'font-weight': '700',
               'text-anchor': 'middle'
@@ -5892,6 +6105,8 @@
         const lblV = calcVals ? `V = ${formatNumberDa(calcVals.V, 1)} kN` : 'V';
         const lblM = calcVals ? `M = ${formatNumberDa(calcVals.M, 1)} kNm` : 'M';
         const fs = Math.round(12.5 * sc * 10) / 10;
+        const ts = Math.max(0.75, Number(state.globalTextScale) || 1);
+        const effText = sc * Math.max(1, ts);
 
         // 1. If attached to a beam, optionally fade or hide the discarded side
         if (isAttached && side !== 'both' && bc.maskMode && bc.maskMode !== 'none') {
@@ -5910,18 +6125,20 @@
           }
         }
 
+        // Generous gap between left and right cut faces in 'both' mode so arrows & N/V/M labels never overlap
+        const gapHalf = side === 'both'
+          ? Math.max(78 * sc, (calcVals ? 112 : 78) * sc * Math.max(1, ts * 0.85))
+          : 0;
+
         // Hit box for easy dragging/selecting
-        const hitW = side === 'both' ? (leftLenPx + rightLenPx + 120 * sc) : Math.max(120 * sc, (side === 'left' ? leftLenPx : rightLenPx) * 0.5 + 80 * sc);
+        const hitW = side === 'both' ? (leftLenPx + rightLenPx + gapHalf * 2 + 40 * sc) : Math.max(120 * sc, (side === 'left' ? leftLenPx : rightLenPx) * 0.5 + 80 * sc);
         grp.appendChild(createSvgElement('rect', {
-          x: side === 'right' ? -45 * sc : (side === 'left' ? -Math.min(leftLenPx, 95 * sc) : -(leftLenPx + 55 * sc)),
-          y: -52 * sc,
+          x: side === 'right' ? -45 * sc : (side === 'left' ? -Math.min(leftLenPx, 95 * sc) : -(leftLenPx + gapHalf + 20 * sc)),
+          y: -66 * effText,
           width: hitW,
-          height: 112 * sc,
+          height: 136 * effText,
           fill: 'transparent'
         }));
-
-        // Gap between left and right faces in 'both' mode
-        const gapHalf = side === 'both' ? 48 * sc : 0;
 
         // 2. Standalone beam body (for detached definition figures) OR dashed tension fiber
         if (!isAttached) {
@@ -5974,19 +6191,20 @@
           }
           if (bc.showV !== false) {
             const vx = cx + 10 * sc;
-            const vy1 = -arrLen * 0.35;
-            const vy2 = arrLen * 0.68;
+            const vy1 = -arrLen * 0.25;
+            const vy2 = arrLen * 0.85;
             drawArrow(vx, vy1, vx, vy2, colV);
+            // Place V label cleanly to the left of the downward tip (under the left beam fiber, away from M & N)
             grp.appendChild(createRichSvgText(lblV, {
-              x: vx + 6 * sc, y: vy2 + 4 * sc, fill: colV,
-              'font-size': fs, 'font-weight': '700', 'font-style': calcVals ? 'normal' : 'italic', 'text-anchor': 'start'
+              x: vx - 7 * sc, y: vy2 + 3 * sc, fill: colV,
+              'font-size': fs, 'font-weight': '700', 'font-style': calcVals ? 'normal' : 'italic', 'text-anchor': 'end'
             }));
           }
           if (bc.showM !== false) {
             // CCW arc on right face: from +55° (bottom-right) counter-clockwise to -55° (top-right)
             drawMomentArc(cx + 2 * sc, 0, momR, 55, -55, true, colM);
             grp.appendChild(createRichSvgText(lblM, {
-              x: cx + momR * 0.7 + 8 * sc, y: -momR - 3 * sc, fill: colM,
+              x: cx + momR + 5 * sc, y: -momR - 4 * sc, fill: colM,
               'font-size': fs, 'font-weight': '700', 'font-style': calcVals ? 'normal' : 'italic', 'text-anchor': 'start'
             }));
           }
@@ -6009,35 +6227,41 @@
           }
           if (bc.showV !== false) {
             const vx = cx - 10 * sc;
-            const vy1 = arrLen * 0.35;
-            const vy2 = -arrLen * 0.68;
+            const vy1 = arrLen * 0.25;
+            const vy2 = -arrLen * 0.85;
             drawArrow(vx, vy1, vx, vy2, colV);
+            // Place V label cleanly to the right of the upward tip (above the right beam body, completely clear of M)
             grp.appendChild(createRichSvgText(lblV, {
-              x: vx - 6 * sc, y: vy2 + 4 * sc, fill: colV,
-              'font-size': fs, 'font-weight': '700', 'font-style': calcVals ? 'normal' : 'italic', 'text-anchor': 'end'
+              x: vx + 7 * sc, y: vy2 + 4 * sc, fill: colV,
+              'font-size': fs, 'font-weight': '700', 'font-style': calcVals ? 'normal' : 'italic', 'text-anchor': 'start'
             }));
           }
           if (bc.showM !== false) {
             // CW arc on left face: from +125° (bottom-left) clockwise to +235° (top-left)
             drawMomentArc(cx - 2 * sc, 0, momR, 125, 235, false, colM);
             grp.appendChild(createRichSvgText(lblM, {
-              x: cx - momR * 0.7 - 8 * sc, y: -momR - 3 * sc, fill: colM,
+              x: cx - momR - 5 * sc, y: -momR - 4 * sc, fill: colM,
               'font-size': fs, 'font-weight': '700', 'font-style': calcVals ? 'normal' : 'italic', 'text-anchor': 'end'
             }));
           }
         }
 
-        // 6. Optional cut title & positive moment tension-side note
+        // 6. Optional cut title & positive moment tension-side note (well clear of V & M labels at any text scale)
         if (bc.label) {
+          const titleY = -Math.max(arrLen * 0.85, momR + 4 * sc) - 18 * effText - 8 * sc;
           grp.appendChild(createRichSvgText(bc.label, {
-            x: 0, y: -momR - 18 * sc, fill: colBeam,
+            x: 0, y: titleY, fill: colBeam,
             'font-size': (Number(bc.fontSize) || 12) * sc, 'font-weight': '700', 'text-anchor': 'middle'
           }));
         }
         if (bc.showMomentNote && showFiber) {
           const noteX = side === 'left' ? -leftLenPx * 0.5 : (side === 'right' ? rightLenPx * 0.5 : 0);
+          const hasDownV = (side === 'left' || side === 'both') && bc.showV !== false;
+          const noteY = hasDownV
+            ? Math.max(fiberY + 22 * effText, arrLen * 0.85 + 18 * effText + 8 * sc)
+            : (fiberY + 18 * effText);
           grp.appendChild(createRichSvgText('Stiplet linje: +M giver træk i undersiden', {
-            x: noteX, y: fiberY + 15 * sc, fill: '#475569',
+            x: noteX, y: noteY, fill: '#475569',
             'font-size': 10.5 * sc, 'font-weight': '600', 'text-anchor': 'middle'
           }));
         }
@@ -6547,6 +6771,49 @@
       });
     }
 
+    function renderComments() {
+      if (!layerComments) return;
+      layerComments.innerHTML = '';
+      const invZ = 1 / Math.max(0.25, Math.min(2.5, state.zoom || 1));
+      (state.comments || []).forEach((cm, idx) => {
+        const pos = worldToSvg(cm.x, cm.y);
+        const selected = isSelected('comment', cm.id);
+        const resolved = Boolean(cm.resolved);
+        const bgCol = resolved ? '#10b981' : (selected ? '#2563eb' : (cm.color || '#f59e0b'));
+        const r = 12 * invZ;
+        const grp = createSvgElement('g', { style: 'cursor: move;', 'data-layer-id': cm.layerId || '' });
+
+        // Pin teardrop / badge
+        grp.appendChild(createSvgElement('circle', {
+          cx: pos.x, cy: pos.y, r,
+          fill: bgCol, stroke: '#ffffff', 'stroke-width': 2 * invZ
+        }));
+        grp.appendChild(createRichSvgText(resolved ? '✓' : String(idx + 1), {
+          x: pos.x, y: pos.y + 4 * invZ, fill: '#ffffff', 'font-size': 11 * invZ, 'font-weight': '800', 'text-anchor': 'middle', ignoreGlobalTextScale: true
+        }));
+
+        // Compact floating preview tag next to pin (when unresolved or selected)
+        if (!resolved || selected) {
+          const preview = String(cm.text || 'Kommentar').slice(0, 32) + (String(cm.text || '').length > 32 ? '…' : '');
+          const pad = 6 * invZ;
+          const bw = Math.max(66 * invZ, preview.length * 5.8 * invZ + pad * 2);
+          const bh = 22 * invZ;
+          const bx = pos.x + r + 5 * invZ;
+          const by = pos.y - bh * 0.5;
+          grp.appendChild(createSvgElement('rect', {
+            x: bx, y: by, width: bw, height: bh, rx: 6 * invZ,
+            fill: '#ffffff', 'fill-opacity': 0.95, stroke: bgCol, 'stroke-width': 1.2 * invZ
+          }));
+          grp.appendChild(createRichSvgText(preview, {
+            x: bx + pad, y: by + bh * 0.66, fill: '#0f172a', 'font-size': 10.5 * invZ, 'font-weight': '600', ignoreGlobalTextScale: true
+          }));
+        }
+
+        grp.addEventListener('mousedown', e => handleElementMouseDown(e, 'comment', cm.id));
+        layerComments.appendChild(grp);
+      });
+    }
+
     function computeCrossSectionProps(cs) {
       const pt = cs.profileType || 'rect';
       const b = Math.max(1, Number(cs.b) || 120);
@@ -6814,6 +7081,56 @@
       layerInteraction.appendChild(overlayGrp);
 
       // 1. Snap indicator when drawing or dragging (never block clicks in select mode)
+      if (activeSmartGuides.length > 0 && dragState && dragState.mode === 'move_selection') {
+        const rect = svgEl.getBoundingClientRect();
+        const tl = screenToWorld(0, 0);
+        const br = screenToWorld(rect.width || 1200, rect.height || 800);
+        const pTL = worldToSvg(tl.x, tl.y);
+        const pBR = worldToSvg(br.x, br.y);
+        activeSmartGuides.forEach(g => {
+          if (g.axis === 'x') {
+            const sx = worldToSvg(g.val, 0).x;
+            overlayGrp.appendChild(createSvgElement('line', {
+              x1: sx, y1: Math.min(pTL.y, pBR.y) - 100, x2: sx, y2: Math.max(pTL.y, pBR.y) + 100,
+              stroke: '#ec4899', 'stroke-width': 1.1 / (state.zoom || 1), 'stroke-dasharray': `${5 / (state.zoom || 1)} ${3 / (state.zoom || 1)}`
+            }));
+          } else {
+            const sy = worldToSvg(0, g.val).y;
+            overlayGrp.appendChild(createSvgElement('line', {
+              x1: Math.min(pTL.x, pBR.x) - 100, y1: sy, x2: Math.max(pTL.x, pBR.x) + 100, y2: sy,
+              stroke: '#ec4899', 'stroke-width': 1.1 / (state.zoom || 1), 'stroke-dasharray': `${5 / (state.zoom || 1)} ${3 / (state.zoom || 1)}`
+            }));
+          }
+        });
+      }
+
+      // 1A. Image scale calibration preview line
+      if (state.tool === 'calibrate_image' && calibratePt1 && mouseWorld) {
+        const p1 = worldToSvg(calibratePt1.x, calibratePt1.y);
+        const p2 = worldToSvg(mouseWorld.x, mouseWorld.y);
+        overlayGrp.appendChild(createSvgElement('line', {
+          x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+          stroke: '#f59e0b', 'stroke-width': 2.2 / (state.zoom || 1), 'stroke-dasharray': `${6 / (state.zoom || 1)} ${4 / (state.zoom || 1)}`
+        }));
+        overlayGrp.appendChild(createSvgElement('circle', { cx: p1.x, cy: p1.y, r: 5 / (state.zoom || 1), fill: '#f59e0b' }));
+        overlayGrp.appendChild(createSvgElement('circle', { cx: p2.x, cy: p2.y, r: 5 / (state.zoom || 1), fill: '#f59e0b' }));
+      }
+
+      // 1B. Quiz freehand sketch strokes (orange dashed/solid M-curve guess)
+      if (quizActive && quizStrokes.length > 0) {
+        quizStrokes.forEach(stroke => {
+          if (stroke.length < 2) return;
+          const pts = stroke.map(pt => {
+            const sp = worldToSvg(pt.x, pt.y);
+            return `${sp.x.toFixed(1)},${sp.y.toFixed(1)}`;
+          }).join(' ');
+          overlayGrp.appendChild(createSvgElement('polyline', {
+            points: pts, fill: 'none', stroke: '#f97316',
+            'stroke-width': 3 / (state.zoom || 1), 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+          }));
+        });
+      }
+
       if ((state.tool !== 'select' || dragState) && lastSnapInfo && lastSnapInfo.snapType !== 'none' && lastSnapInfo.snapType !== 'grid') {
         const sp = worldToSvg(lastSnapInfo.x, lastSnapInfo.y);
         if (lastSnapInfo.snapType === 'node' || lastSnapInfo.snapType === 'lineload_end') {
@@ -7342,7 +7659,7 @@
       if ((type === 'node' || type === 'member') && state.locks.structure) return true;
       if (type === 'support' && state.locks.supports) return true;
       if ((type === 'pointload' || type === 'lineload' || type === 'moment' || type === 'arrow') && state.locks.loads) return true;
-      if ((type === 'dimension' || type === 'angle' || type === 'text' || type === 'sectioncut' || type === 'beamcut' || type === 'gridline' || type === 'shape') && state.locks.annotations) return true;
+      if ((type === 'dimension' || type === 'angle' || type === 'text' || type === 'sectioncut' || type === 'beamcut' || type === 'gridline' || type === 'shape' || type === 'compass' || type === 'table') && state.locks.annotations) return true;
       return false;
     }
 
@@ -7371,7 +7688,7 @@
       if (e.button !== 0 || spacePanning) return;
 
       // If a drawing/placement/selection-box tool is active, delegate click to canvas coordinate handler
-      if (['beam', 'column', 'truss', 'dimension', 'angle', 'text', 'node', 'marquee', 'export_region', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
+      if (['beam', 'column', 'truss', 'dimension', 'angle', 'text', 'table', 'comment', 'calibrate_image', 'quiz_draw', 'node', 'marquee', 'export_region', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
         return;
       }
 
@@ -7679,9 +7996,11 @@
       let item = col ? col.find(x => x.id === id) : null;
       if (!item || isItemLocked(type, item)) return;
 
+      let altDuplicated = false;
       if (e.altKey && !e.shiftKey && state.selection.length > 0) {
         const bundle = buildSelectionBundle();
         pasteBundle(bundle, 0, 0, { silent: true });
+        altDuplicated = true;
         if (state.selection.length > 0) {
           type = state.selection[0].type;
           id = state.selection[0].id;
@@ -7782,6 +8101,7 @@
       const moveTexts = [];
       const moveCompasses = [];
       const moveTables = [];
+      const moveComments = [];
 
       state.selection.forEach(s => {
         if (s.type === 'node') {
@@ -7832,6 +8152,9 @@
         } else if (s.type === 'table') {
           const tb = (state.tables || []).find(x => x.id === s.id);
           if (tb && !isItemLocked('table', tb)) moveTables.push(tb);
+        } else if (s.type === 'comment') {
+          const cm = (state.comments || []).find(x => x.id === s.id);
+          if (cm && !isItemLocked('comment', cm)) moveComments.push(cm);
         }
       });
 
@@ -7860,8 +8183,9 @@
         moveTexts: moveTexts.map(t => ({ item: t, x: t.x, y: t.y })),
         moveCompasses: moveCompasses.map(c => ({ item: c, x: c.x, y: c.y })),
         moveTables: moveTables.map(tb => ({ item: tb, x: tb.x, y: tb.y })),
+        moveComments: moveComments.map(cm => ({ item: cm, x: cm.x, y: cm.y })),
         preDragSnapshot,
-        historyPushed: false,
+        historyPushed: altDuplicated,
         moved: false
       };
     }
@@ -7938,6 +8262,86 @@
         state.supports.push(sup);
         selectSingle('support', sup.id);
         setTool('select');
+        return;
+      }
+
+      if (state.tool === 'quiz_draw') {
+        quizCurrentStroke = [{ x: w.x, y: w.y }];
+        quizStrokes.push(quizCurrentStroke);
+        dragState = { mode: 'quiz_stroke' };
+        renderInteraction();
+        return;
+      }
+
+      if (state.tool === 'calibrate_image') {
+        const img = (state.images || []).find(im => im.id === calibratingImageId);
+        if (!img) { calibratePt1 = null; calibratingImageId = null; setTool('select'); return; }
+        if (!calibratePt1) {
+          calibratePt1 = { x: w.x, y: w.y };
+          showToast('Klik nu på punkt 2 på billedet (slutpunkt for kendt længde)');
+          scheduleRender();
+          return;
+        }
+        const curDistM = Math.hypot(w.x - calibratePt1.x, w.y - calibratePt1.y);
+        if (curDistM < 0.02) { showToast('De to punkter ligger for tæt på hinanden'); return; }
+        const p1Anchor = { ...calibratePt1 };
+        const unitMul = state.unit === 'mm' ? 1000 : 1;
+        const unitStr = state.unit === 'mm' ? 'mm' : 'm';
+        calibratePt1 = null;
+        setTool('select');
+        openModal('📏 Kalibrér billedets målestok', `
+          <p class="text-xs text-slate-600">Den valgte strækning måler lige nu <strong>${formatNumberDa(curDistM * unitMul, 2)} ${unitStr}</strong>. Indtast den rigtige længde i virkeligheden:</p>
+          <div class="flex items-center gap-2 mt-2">
+            <input id="cal-real-len" type="number" step="any" min="0.01" value="${Number((curDistM * unitMul).toFixed(2))}" class="flex-1 px-3 py-2 border border-slate-200 rounded-xl font-mono font-bold" />
+            <span class="font-semibold text-slate-600">${unitStr}</span>
+            <button id="cal-apply-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shrink-0">Skalér 1:1</button>
+          </div>`);
+        const calInp = document.getElementById('cal-real-len');
+        if (calInp) { calInp.focus(); calInp.select(); }
+        const doCalibrate = () => {
+          const realVal = (parseFloat(calInp.value) || 0) / unitMul;
+          if (realVal <= 0.005) return;
+          const factor = realVal / curDistM;
+          pushHistory();
+          img.x1 = Number((p1Anchor.x + (img.x1 - p1Anchor.x) * factor).toFixed(4));
+          img.x2 = Number((p1Anchor.x + (img.x2 - p1Anchor.x) * factor).toFixed(4));
+          img.y1 = Number((p1Anchor.y + (img.y1 - p1Anchor.y) * factor).toFixed(4));
+          img.y2 = Number((p1Anchor.y + (img.y2 - p1Anchor.y) * factor).toFixed(4));
+          calibratingImageId = null;
+          modalBackdrop.classList.add('hidden');
+          selectSingle('image', img.id);
+          scheduleRender();
+          showToast(`Billede kalibreret til ${formatNumberDa(realVal * unitMul, 2)} ${unitStr} (1:1)`);
+        };
+        document.getElementById('cal-apply-btn').onclick = doCalibrate;
+        if (calInp) calInp.onkeydown = ev => { if (ev.key === 'Enter') doCalibrate(); };
+        return;
+      }
+
+      if (state.tool === 'comment') {
+        if (isActiveLayerBlockedForDrawing()) return;
+        pushHistory();
+        const pos = { x: Number(w.x.toFixed(4)), y: Number(w.y.toFixed(4)) };
+        const cm = {
+          id: uid('cmt'),
+          x: pos.x,
+          y: pos.y,
+          author: currentUser ? (currentUser.displayName || currentUser.email) : 'Studerende',
+          text: 'Ny kommentar...',
+          date: formatSavedTimestamp(),
+          resolved: false,
+          color: '#f59e0b',
+          layerId: null,
+          locked: false
+        };
+        state.comments.push(cm);
+        selectSingle('comment', cm.id);
+        setTool('select');
+        setTimeout(() => {
+          const ta = document.getElementById('insp-cmt-val');
+          if (ta) { ta.focus(); ta.select(); }
+        }, 20);
+        showToast('Satte kommentar-nål (skjules ved eksport)');
         return;
       }
 
@@ -8564,6 +8968,12 @@
         return;
       }
 
+      if (dragState.mode === 'quiz_stroke' && quizCurrentStroke) {
+        quizCurrentStroke.push({ x: rawWorld.x, y: rawWorld.y });
+        renderInteraction();
+        return;
+      }
+
       if (dragState.mode === 'drag_ll_end') {
         const ch = dragState.chain;
         const geo = ch ? null : getMemberGeometry(dragState.member);
@@ -8734,6 +9144,45 @@
           dragState.moved = true;
         }
 
+        // Smart Guides: gentle alignment snap against other canvas elements (Figma/Illustrator style)
+        activeSmartGuides = [];
+        if (state.snap && !e.altKey) {
+          const movingRefs = [];
+          const movingIdSet = new Set(state.selection.map(s => `${s.type}:${s.id}`));
+          dragState.moveNodeIds.forEach(nid => {
+            const orig = dragState.origNodes[nid];
+            if (orig) movingRefs.push({ x: orig.x + dx, y: orig.y + dy });
+          });
+          dragState.moveTexts.forEach(ent => movingRefs.push({ x: ent.x + dx, y: ent.y + dy }));
+          (dragState.moveCompasses || []).forEach(ent => movingRefs.push({ x: ent.x + dx, y: ent.y + dy }));
+          (dragState.moveTables || []).forEach(ent => movingRefs.push({ x: ent.x + dx, y: ent.y + dy }));
+          dragState.moveShapes.forEach(ent => movingRefs.push({ x: (ent.x1 + ent.x2) * 0.5 + dx, y: (ent.y1 + ent.y2) * 0.5 + dy }));
+          if (movingRefs.length > 0 && movingRefs.length <= 12) {
+            const ref = movingRefs[0];
+            const guideTolM = 6 / getPxPerMeter();
+            const targetXs = [], targetYs = [];
+            state.nodes.forEach(n => { if (!dragState.moveNodeIds.has(n.id)) { targetXs.push(n.x); targetYs.push(n.y); } });
+            state.texts.forEach(t => { if (!movingIdSet.has(`text:${t.id}`)) { targetXs.push(t.x); targetYs.push(t.y); } });
+            (state.compasses || []).forEach(c => { if (!movingIdSet.has(`compass:${c.id}`)) { targetXs.push(c.x); targetYs.push(c.y); } });
+            (state.tables || []).forEach(tb => { if (!movingIdSet.has(`table:${tb.id}`)) { targetXs.push(tb.x); targetYs.push(tb.y); } });
+            (state.shapes || []).forEach(sh => { if (!movingIdSet.has(`shape:${sh.id}`)) { targetXs.push((sh.x1 + sh.x2) * 0.5); targetYs.push((sh.y1 + sh.y2) * 0.5); } });
+
+            let bestDx = null, bestXDist = guideTolM, snapXVal = null;
+            for (const tx of targetXs) {
+              const d = Math.abs(tx - ref.x);
+              if (d < bestXDist) { bestXDist = d; bestDx = tx - ref.x; snapXVal = tx; }
+            }
+            if (bestDx !== null) { dx += bestDx; activeSmartGuides.push({ axis: 'x', val: snapXVal }); }
+
+            let bestDy = null, bestYDist = guideTolM, snapYVal = null;
+            for (const ty of targetYs) {
+              const d = Math.abs(ty - ref.y);
+              if (d < bestYDist) { bestYDist = d; bestDy = ty - ref.y; snapYVal = ty; }
+            }
+            if (bestDy !== null) { dy += bestDy; activeSmartGuides.push({ axis: 'y', val: snapYVal }); }
+          }
+        }
+
         dragState.moveNodeIds.forEach(nid => {
           const n = getNodeById(nid);
           const orig = dragState.origNodes[nid];
@@ -8802,6 +9251,11 @@
         });
 
         (dragState.moveTables || []).forEach(entry => {
+          entry.item.x = Number((entry.x + dx).toFixed(4));
+          entry.item.y = Number((entry.y + dy).toFixed(4));
+        });
+
+        (dragState.moveComments || []).forEach(entry => {
           entry.item.x = Number((entry.x + dx).toFixed(4));
           entry.item.y = Number((entry.y + dy).toFixed(4));
         });
@@ -8976,6 +9430,9 @@
           (state.tables || []).forEach(tb => {
             if (inBox(tb.x, tb.y)) newSel.push({ type: 'table', id: tb.id });
           });
+          (state.comments || []).forEach(cm => {
+            if (inBox(cm.x, cm.y)) newSel.push({ type: 'comment', id: cm.id });
+          });
           state.selection = newSel;
           renderRightPanel();
           if (newSel.length > 0) showToast(`${newSel.length} elementer markeret`);
@@ -9000,6 +9457,10 @@
         }
       }
 
+      if (dragState && dragState.mode === 'quiz_stroke') {
+        quizCurrentStroke = null;
+      }
+      activeSmartGuides = [];
       dragState = null;
       scheduleRender();
     }
@@ -9037,6 +9498,8 @@
         if (!ll.memberId) pts.push({ x: ll.wx1, y: ll.wy1 }, { x: ll.wx2, y: ll.wy2 });
       });
       state.dimensions.forEach(d => pts.push({ x: d.x1, y: d.y1 }, { x: d.x2, y: d.y2 }));
+      state.angles.forEach(a => pts.push({ x: a.p1.x, y: a.p1.y }, { x: a.vertex.x, y: a.vertex.y }, { x: a.p2.x, y: a.p2.y }));
+      state.sectionCuts.forEach(sc => pts.push({ x: sc.x1, y: sc.y1 }, { x: sc.x2, y: sc.y2 }));
       state.arrows.forEach(ar => pts.push({ x: ar.x1, y: ar.y1 }, { x: ar.x2, y: ar.y2 }));
       (state.gridLines || []).forEach(gl => pts.push({ x: gl.x1, y: gl.y1 }, { x: gl.x2, y: gl.y2 }));
       (state.beamCuts || []).forEach(bc => { if (!bc.memberId) pts.push({ x: bc.x || 0, y: bc.y || 0 }); });
@@ -9166,7 +9629,8 @@
         d: 'dimension',
         a: 'angle',
         t: 'text',
-        w: 'table'
+        w: 'table',
+        o: 'comment'
       };
       const k = e.key.toLowerCase();
       if (keyMap[k]) {
@@ -9196,14 +9660,85 @@
       state.texts.forEach(item => entries.push({ type: 'text', item }));
       (state.compasses || []).forEach(item => entries.push({ type: 'compass', item }));
       (state.tables || []).forEach(item => entries.push({ type: 'table', item }));
+      (state.comments || []).forEach(item => entries.push({ type: 'comment', item }));
       return entries;
+    }
+
+    function getEntryWorldBounds(ent) {
+      const it = ent.item;
+      if (!it) return null;
+      if (ent.type === 'node' || ent.type === 'text' || ent.type === 'compass' || ent.type === 'table' || ent.type === 'comment') {
+        return { minX: it.x, maxX: it.x, minY: it.y, maxY: it.y, cx: it.x, cy: it.y };
+      }
+      if (['shape', 'image', 'arrow', 'dimension', 'gridline', 'sectioncut'].includes(ent.type)) {
+        return {
+          minX: Math.min(it.x1, it.x2), maxX: Math.max(it.x1, it.x2),
+          minY: Math.min(it.y1, it.y2), maxY: Math.max(it.y1, it.y2),
+          cx: (it.x1 + it.x2) * 0.5, cy: (it.y1 + it.y2) * 0.5
+        };
+      }
+      return null;
+    }
+
+    function shiftEntryByWorldDelta(ent, dx, dy) {
+      const it = ent.item;
+      if (!it || isItemLocked(ent.type, it)) return;
+      if (ent.type === 'node' || ent.type === 'text' || ent.type === 'compass' || ent.type === 'table' || ent.type === 'comment') {
+        it.x = Number((it.x + dx).toFixed(4));
+        it.y = Number((it.y + dy).toFixed(4));
+      } else if (['shape', 'image', 'arrow', 'dimension', 'gridline', 'sectioncut'].includes(ent.type)) {
+        it.x1 = Number((it.x1 + dx).toFixed(4)); it.y1 = Number((it.y1 + dy).toFixed(4));
+        it.x2 = Number((it.x2 + dx).toFixed(4)); it.y2 = Number((it.y2 + dy).toFixed(4));
+      }
+    }
+
+    function alignOrDistributeSelection(mode) {
+      const entries = state.selection.map(s => {
+        const col = getCollectionByType(s.type);
+        const it = col ? col.find(x => x.id === s.id) : null;
+        return it && !isItemLocked(s.type, it) ? { type: s.type, item: it } : null;
+      }).filter(Boolean).map(ent => ({ ent, b: getEntryWorldBounds(ent) })).filter(x => x.b);
+      if (entries.length < 2) { showToast('Markér mindst 2 flytbare elementer'); return false; }
+      pushHistory();
+      if (mode === 'left') {
+        const target = Math.min(...entries.map(x => x.b.minX));
+        entries.forEach(x => shiftEntryByWorldDelta(x.ent, target - x.b.minX, 0));
+      } else if (mode === 'right') {
+        const target = Math.max(...entries.map(x => x.b.maxX));
+        entries.forEach(x => shiftEntryByWorldDelta(x.ent, target - x.b.maxX, 0));
+      } else if (mode === 'centerX') {
+        const target = (Math.min(...entries.map(x => x.b.minX)) + Math.max(...entries.map(x => x.b.maxX))) * 0.5;
+        entries.forEach(x => shiftEntryByWorldDelta(x.ent, target - x.b.cx, 0));
+      } else if (mode === 'top') {
+        const target = Math.max(...entries.map(x => x.b.maxY));
+        entries.forEach(x => shiftEntryByWorldDelta(x.ent, 0, target - x.b.maxY));
+      } else if (mode === 'bottom') {
+        const target = Math.min(...entries.map(x => x.b.minY));
+        entries.forEach(x => shiftEntryByWorldDelta(x.ent, 0, target - x.b.minY));
+      } else if (mode === 'centerY') {
+        const target = (Math.min(...entries.map(x => x.b.minY)) + Math.max(...entries.map(x => x.b.maxY))) * 0.5;
+        entries.forEach(x => shiftEntryByWorldDelta(x.ent, 0, target - x.b.cy));
+      } else if (mode === 'distX' && entries.length >= 3) {
+        entries.sort((a, b) => a.b.cx - b.b.cx);
+        const minC = entries[0].b.cx, maxC = entries[entries.length - 1].b.cx;
+        const step = (maxC - minC) / (entries.length - 1);
+        entries.forEach((x, idx) => shiftEntryByWorldDelta(x.ent, (minC + step * idx) - x.b.cx, 0));
+      } else if (mode === 'distY' && entries.length >= 3) {
+        entries.sort((a, b) => a.b.cy - b.b.cy);
+        const minC = entries[0].b.cy, maxC = entries[entries.length - 1].b.cy;
+        const step = (maxC - minC) / (entries.length - 1);
+        entries.forEach((x, idx) => shiftEntryByWorldDelta(x.ent, 0, (minC + step * idx) - x.b.cy));
+      }
+      scheduleRender();
+      showToast('Justerede markerede elementer');
+      return true;
     }
 
     function getDefaultFontSizeForType(type) {
       const defaults = {
         node: 13.5, member: 12, pointload: 12.5, lineload: 12.5, moment: 12.5,
         dimension: 12, angle: 11.5, arrow: 12.5, shape: 12.5, gridline: 12,
-        sectioncut: 13, beamcut: 12, text: 14
+        sectioncut: 13, beamcut: 12, text: 14, compass: 14, table: 12
       };
       return defaults[type] || 12.5;
     }
@@ -9418,6 +9953,26 @@
                 <label class="block font-semibold text-slate-600 mb-1">Stregtykkelse: <span id="multi-sw-val">${sw0.toFixed(1)} px</span></label>
                 <input id="multi-sw-inp" type="range" min="0.5" max="20" step="0.2" value="${sw0}" class="w-full accent-blue-600" />
               </div>
+              <div class="pt-1 border-t border-slate-100 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-slate-600 text-[10.5px]">Kurvefarver (kun markerede)</span>
+                  <button id="multi-mem-curve-reset" type="button" class="text-[10px] font-semibold text-blue-600 hover:underline">Nulstil</button>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button data-mckey="colorM" type="button" class="multi-mem-curve-col flex items-center justify-between px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100">
+                    <span class="font-bold text-[10.5px] text-slate-700">M</span>
+                    <span class="w-4 h-4 rounded border border-slate-300" style="background:${firstItem.colorM || state.diagrams.colorM}"></span>
+                  </button>
+                  <button data-mckey="colorV" type="button" class="multi-mem-curve-col flex items-center justify-between px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100">
+                    <span class="font-bold text-[10.5px] text-slate-700">V</span>
+                    <span class="w-4 h-4 rounded border border-slate-300" style="background:${firstItem.colorV || state.diagrams.colorV}"></span>
+                  </button>
+                  <button data-mckey="colorN" type="button" class="multi-mem-curve-col flex items-center justify-between px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100">
+                    <span class="font-bold text-[10.5px] text-slate-700">N</span>
+                    <span class="w-4 h-4 rounded border border-slate-300" style="background:${firstItem.colorN || state.diagrams.colorN}"></span>
+                  </button>
+                </div>
+              </div>
             </div>`;
         } else if (sameType === 'support') {
           const sc0 = Math.round((Number(firstItem.scale) || 1) * 100);
@@ -9596,6 +10151,19 @@
               <span class="font-semibold text-slate-700 text-[11px]">Farve (alle markerede)</span>
               <button id="multi-color-btn" type="button" class="w-7 h-7 rounded-lg border border-slate-300 shadow-sm" style="background:${firstColor}"></button>
             </div>` : ''}
+            <div class="bg-white/90 p-2 rounded-lg border border-blue-200/80 space-y-1.5">
+              <div class="font-semibold text-slate-700 text-[11px]">Justér &amp; fordel (Smart Guides)</div>
+              <div class="grid grid-cols-4 gap-1 text-[10.5px] font-semibold">
+                <button data-align="left" type="button" class="multi-align-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700" title="Justér venstre">⇤ Venstre</button>
+                <button data-align="centerX" type="button" class="multi-align-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700" title="Centrér vandret">↔ Midt X</button>
+                <button data-align="right" type="button" class="multi-align-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700" title="Justér højre">Højre ⇥</button>
+                <button data-align="distX" type="button" class="multi-align-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700" title="Fordel jævnt vandret">⋯ Fordel X</button>
+                <button data-align="top" type="button" class="multi-align-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700" title="Justér top">⇡ Top</button>
+                <button data-align="centerY" type="button" class="multi-align-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700" title="Centrér lodret">↕ Midt Y</button>
+                <button data-align="bottom" type="button" class="multi-align-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700" title="Justér bund">Bund ⇣</button>
+                <button data-align="distY" type="button" class="multi-align-btn py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700" title="Fordel jævnt lodret">⋮ Fordel Y</button>
+              </div>
+            </div>
             ${sameTypeHtml}
             ${hasTextable ? `
             <div class="bg-white/90 p-2 rounded-lg border border-blue-200/80">
@@ -9621,6 +10189,9 @@
           </div>`;
 
         const multiColBtn = document.getElementById('multi-color-btn');
+        rightPanel.querySelectorAll('.multi-align-btn').forEach(btn => {
+          btn.onclick = () => alignOrDistributeSelection(btn.dataset.align);
+        });
         if (multiColBtn) {
           multiColBtn.onclick = e => openColorWheel(e.currentTarget, firstColor, hex => {
             selectedEntries.forEach(ent => {
@@ -9695,6 +10266,29 @@
         bindEl('multi-mem-sec', 'oninput', e => {
           selectedEntries.forEach(ent => { ent.item.section = e.target.value; });
           scheduleRender();
+        });
+        rightPanel.querySelectorAll('.multi-mem-curve-col').forEach(btn => {
+          btn.onclick = e => {
+            const key = btn.dataset.mckey;
+            const curHex = firstItem[key] || state.diagrams[key] || '#2563eb';
+            openColorWheel(e.currentTarget, curHex, hex => {
+              selectedEntries.forEach(ent => { ent.item[key] = hex; });
+              const swatch = btn.querySelector('span:last-child');
+              if (swatch) swatch.style.background = hex;
+              scheduleRender();
+            });
+          };
+        });
+        bindEl('multi-mem-curve-reset', 'onclick', () => {
+          pushHistory();
+          selectedEntries.forEach(ent => {
+            delete ent.item.colorM;
+            delete ent.item.colorV;
+            delete ent.item.colorN;
+          });
+          scheduleRender();
+          renderInspectorTab();
+          showToast('Nulstillede kurvefarver for markerede bjælker');
         });
         bindEl('multi-sup-type', 'onchange', e => {
           if (!e.target.value) return;
@@ -9963,6 +10557,26 @@
             <span class="font-semibold text-slate-600">Farve</span>
             <button id="insp-color-btn" class="w-7 h-7 rounded-lg border border-slate-300 shadow-sm" style="background:${m.color || '#0f172a'}"></button>
           </div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-slate-700 text-[11px]">Kurvefarver (kun denne bjælke)</span>
+              <button id="insp-mem-curve-reset" type="button" class="${(m.colorM || m.colorV || m.colorN) ? '' : 'hidden '}text-[10.5px] font-semibold text-blue-600 hover:underline">Nulstil</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-mckey="colorM" type="button" class="insp-mem-curve-col flex items-center justify-between px-2 py-1.5 rounded-lg bg-white border ${m.colorM ? 'border-blue-400 ring-1 ring-blue-200' : 'border-slate-200'} hover:bg-slate-50">
+                <span class="font-bold text-[11px] text-slate-700">M</span>
+                <span class="w-4 h-4 rounded border border-slate-300 shadow-sm" style="background:${m.colorM || state.diagrams.colorM}"></span>
+              </button>
+              <button data-mckey="colorV" type="button" class="insp-mem-curve-col flex items-center justify-between px-2 py-1.5 rounded-lg bg-white border ${m.colorV ? 'border-blue-400 ring-1 ring-blue-200' : 'border-slate-200'} hover:bg-slate-50">
+                <span class="font-bold text-[11px] text-slate-700">V</span>
+                <span class="w-4 h-4 rounded border border-slate-300 shadow-sm" style="background:${m.colorV || state.diagrams.colorV}"></span>
+              </button>
+              <button data-mckey="colorN" type="button" class="insp-mem-curve-col flex items-center justify-between px-2 py-1.5 rounded-lg bg-white border ${m.colorN ? 'border-blue-400 ring-1 ring-blue-200' : 'border-slate-200'} hover:bg-slate-50">
+                <span class="font-bold text-[11px] text-slate-700">N</span>
+                <span class="w-4 h-4 rounded border border-slate-300 shadow-sm" style="background:${m.colorN || state.diagrams.colorN}"></span>
+              </button>
+            </div>
+          </div>
           ${renderLayerSelectorForInspector()}
           <div class="grid grid-cols-2 gap-1.5 pt-1">
             <button id="insp-dup-btn" class="py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold border border-blue-200">Duplikér + laster</button>
@@ -10018,6 +10632,32 @@
           scheduleRender();
         };
         document.getElementById('insp-color-btn').onclick = e => openColorWheel(e.currentTarget, m.color || '#0f172a', hex => { m.color = hex; e.currentTarget.style.background = hex; scheduleRender(); });
+        rightPanel.querySelectorAll('.insp-mem-curve-col').forEach(btn => {
+          btn.onclick = e => {
+            const key = btn.dataset.mckey;
+            const curHex = m[key] || state.diagrams[key] || '#2563eb';
+            openColorWheel(e.currentTarget, curHex, hex => {
+              m[key] = hex;
+              const swatch = btn.querySelector('span:last-child');
+              if (swatch) swatch.style.background = hex;
+              const resetBtn = document.getElementById('insp-mem-curve-reset');
+              if (resetBtn) resetBtn.classList.remove('hidden');
+              scheduleRender();
+            });
+          };
+        });
+        const memCurveReset = document.getElementById('insp-mem-curve-reset');
+        if (memCurveReset) {
+          memCurveReset.onclick = () => {
+            pushHistory();
+            delete m.colorM;
+            delete m.colorV;
+            delete m.colorN;
+            scheduleRender();
+            renderInspectorTab();
+            bindLayerSelectorForInspector();
+          };
+        }
         bindCommonLockAndDelete();
         return;
       }
@@ -11864,6 +12504,40 @@
         return;
       }
 
+      // 11D. COMMENT PIN INSPECTOR (Figma-style notes, hidden on export)
+      if (type === 'comment') {
+        const cm = item;
+        rightPanel.innerHTML = `
+          ${lockHeader('💬 Kommentar-nål')}
+          <div class="text-[10.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+            Skjules automatisk ved eksport (SVG/PNG/PDF), men gemmes i skyen og synkroniseres live.
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Forfatter</label>
+            <input id="insp-cmt-author" type="text" value="${escapeAttr(cm.author || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Kommentar</label>
+            <textarea id="insp-cmt-val" rows="3" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">${cm.text || ''}</textarea>
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer font-semibold text-emerald-700">
+            <input id="insp-cmt-res" type="checkbox" ${cm.resolved ? 'checked' : ''} class="rounded accent-emerald-600" />
+            <span>✓ Markér som løst</span>
+          </label>
+          <div class="flex items-center justify-between pt-1">
+            <span class="font-semibold text-slate-600">Farve</span>
+            <button id="insp-color-btn" class="w-7 h-7 rounded-lg border border-slate-300" style="background:${cm.color || '#f59e0b'}"></button>
+          </div>
+          <button id="insp-del-btn" class="w-full py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold border border-rose-200 mt-1">Slet kommentar</button>`;
+
+        document.getElementById('insp-cmt-author').oninput = e => { cm.author = e.target.value; scheduleRender(); };
+        document.getElementById('insp-cmt-val').oninput = e => { cm.text = e.target.value; scheduleRender(); };
+        document.getElementById('insp-cmt-res').onchange = e => { pushHistory(); cm.resolved = e.target.checked; scheduleRender(); };
+        document.getElementById('insp-color-btn').onclick = e => openColorWheel(e.currentTarget, cm.color || '#f59e0b', hex => { cm.color = hex; e.currentTarget.style.background = hex; scheduleRender(); });
+        bindCommonLockAndDelete();
+        return;
+      }
+
       // 13. IMAGE INSPECTOR (Underlay / Reference photo)
       if (type === 'image') {
         const img = item;
@@ -11909,6 +12583,9 @@
               <option value="front" ${img.inFront ? 'selected' : ''}>Forrest (over tegning)</option>
             </select>
           </div>
+          <button id="insp-img-calibrate" type="button" class="w-full py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold border border-amber-300">
+            📏 Kalibrér målestok (klik 2 punkter)
+          </button>
           <button id="insp-img-lockbg" type="button" class="w-full py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-semibold border border-indigo-200">
             🔒 Lås som baggrund (tegn ovenpå)
           </button>
@@ -11920,6 +12597,15 @@
           </div>`;
 
         document.getElementById('insp-img-name').oninput = e => { img.name = e.target.value; };
+        const calImgBtn = document.getElementById('insp-img-calibrate');
+        if (calImgBtn) {
+          calImgBtn.onclick = () => {
+            calibratingImageId = img.id;
+            calibratePt1 = null;
+            setTool('calibrate_image');
+            showToast('Klik på punkt 1 på billedet for at måle en kendt længde');
+          };
+        }
         document.getElementById('insp-img-aspect').onchange = e => { img.keepAspect = e.target.checked; };
         const resizeCentered = (newW, newH) => {
           const cx = (img.x1 + img.x2) * 0.5;
@@ -12560,6 +13246,11 @@
           </div>
         </div>
 
+        <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Tema &amp; Præsentation</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          ${[['light', '☀️ Lyst'], ['blueprint', '📐 Blåkopi']].map(([tVal, tLbl]) => `<button data-theme="${tVal}" type="button" class="theme-pick-btn py-1.5 px-2 rounded-lg border text-[11px] font-semibold ${(state.theme || 'light') === tVal ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${tLbl}</button>`).join('')}
+        </div>
+
         <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Skrifttype &amp; Tekststørrelse</div>
         <div>
           <label class="block font-semibold text-slate-600 mb-1">Tegningens skrifttype</label>
@@ -12642,6 +13333,13 @@
       };
       document.getElementById('ax-gl-renum').onclick = () => renumberAllGridLines();
       document.getElementById('ax-gl-fit').onclick = () => fitGridLinesToModel();
+      rightPanel.querySelectorAll('.theme-pick-btn').forEach(btn => {
+        btn.onclick = () => {
+          applyVisualTheme(btn.dataset.theme);
+          renderAxesAndFontTab();
+          enhanceRangeInputsWithNumberFields(rightPanel);
+        };
+      });
       document.getElementById('global-font-sel').onchange = e => { state.fontFamily = e.target.value; scheduleRender(); };
       const applyGlobalTextPct = pct => {
         const clamped = Math.max(40, Math.min(300, Math.round(pct)));
@@ -13177,6 +13875,7 @@
       state.texts = [];
       state.compasses = [];
       state.tables = [];
+      state.comments = [];
       state.selection = [];
     }
 
@@ -13184,6 +13883,7 @@
       if (!key) return;
       pushHistory();
       clearCanvasData();
+      openedExternalFileName = '';
       setActiveLibraryDrawing(null, '');
 
       const addNode = (x, y, label, isHinge = false) => {
@@ -13681,6 +14381,7 @@
         return false;
       }
 
+      clearTimeout(autosaveTimer);
       pushHistory();
       const s = rawData.settings || {};
       if (s.unit) state.unit = s.unit;
@@ -13707,6 +14408,7 @@
         state.zoom = s.zoom;
         state.panX = s.panX;
         state.panY = s.panY;
+        if (zoomLabelEl) zoomLabelEl.textContent = `${Math.round(state.zoom * 100)}%`;
       }
 
       restoreSnapshot(model);
@@ -13720,13 +14422,109 @@
       return true;
     }
 
+    function mergeProjectIntoCurrentCanvas(rawData, sourceName = 'projektfil') {
+      if (!rawData || typeof rawData !== 'object') {
+        showToast('Ugyldig projektfil');
+        return false;
+      }
+      const model = rawData.model || rawData.snapshot || rawData;
+      const hasKnownArrays = ['nodes', 'members', 'supports', 'pointLoads', 'lineLoads', 'moments', 'shapes', 'images', 'texts', 'arrows', 'dimensions', 'compasses', 'tables'].some(k => Array.isArray(model[k]));
+      if (!hasKnownArrays) {
+        showToast('Filen indeholder ingen genkendelig StatikTegner-model');
+        return false;
+      }
+
+      pushHistory();
+      const layerIdMap = {};
+      if (Array.isArray(model.layers)) {
+        model.layers.forEach(impLayer => {
+          const existing = (state.layers || []).find(l => l.name === impLayer.name && Boolean(l.isImageLayer) === Boolean(impLayer.isImageLayer));
+          if (existing) {
+            layerIdMap[impLayer.id] = existing.id;
+          } else {
+            const newL = { ...JSON.parse(JSON.stringify(impLayer)), id: uid('lay') };
+            state.layers.push(newL);
+            layerIdMap[impLayer.id] = newL.id;
+          }
+        });
+      }
+
+      pasteBundle(model, 0, 0, { skipHistory: true, preserveLabels: true, layerIdMap, silent: true });
+      showToast(`Indsatte elementer fra "${rawData.projectName || sourceName}" ind i tegningen`);
+      return true;
+    }
+
+    async function flushActiveFileBeforeSwitch() {
+      clearTimeout(autosaveTimer);
+      if (!activeLibraryId) return;
+      let snapStr = '';
+      try { snapStr = JSON.stringify(cloneStateSnapshot()); } catch (_) { return; }
+      if (snapStr === lastSavedFingerprint) return;
+      try {
+        if (activeLibrarySource === 'cloud' && currentUser && fbDb) {
+          await saveDrawingToCloud(activeLibraryName, activeLibraryId, { silent: true });
+        } else if (activeLibrarySource === 'local') {
+          overwriteLibraryDrawingById(activeLibraryId);
+        }
+      } catch (_) {}
+    }
+
+    function openExternalStatikDataSafely(parsed, fileName = 'projekt.statik') {
+      const cleanTitle = String((parsed && parsed.projectName) || fileName).replace(/\.(statik|json)$/i, '');
+      const doOpenAsNew = async () => {
+        // 1. Flush & protect the currently active cloud/local file BEFORE switching
+        await flushActiveFileBeforeSwitch();
+        // 2. Disconnect activeLibraryId so Autosave can NEVER overwrite the previous file!
+        setActiveLibraryDrawing(null, '', 'local');
+        activeLibraryFolder = '';
+        openedExternalFileName = cleanTitle;
+        loadProjectFromData(parsed, fileName);
+        markCurrentStateAsSaved();
+      };
+
+      if (!hasAnyCanvasContent()) {
+        doOpenAsNew();
+        return;
+      }
+
+      const activeNote = activeLibraryName
+        ? `Din nuværende tegning <strong>"${escapeAttr(activeLibraryName)}"</strong> gemmes først og forbliver helt urørt i dit bibliotek.`
+        : `Du kan enten åbne filen som ny tegning (din nuværende kan fortrydes med <code>Ctrl+Z</code>) eller flette filen ind i din nuværende tegning, så intet slettes.`;
+
+      openModal(`Åbn "${escapeAttr(fileName)}"`, `
+        <p class="text-xs text-slate-600 leading-relaxed">${activeNote}</p>
+        <div class="space-y-2 pt-2">
+          <button id="statik-open-new-btn" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs text-left flex items-center justify-between">
+            <span>📄 Åbn som separat tegning (bevar nuværende fil)</span>
+            <span class="text-[10px] opacity-85">Anbefalet</span>
+          </button>
+          <button id="statik-merge-btn" class="w-full py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs text-left flex items-center justify-between">
+            <span>➕ Indsæt / flet ind i nuværende tegning</span>
+            <span class="text-[10px] opacity-80">Sletter intet</span>
+          </button>
+          <button id="statik-cancel-open-btn" class="w-full py-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs">Annuller</button>
+        </div>`);
+
+      document.getElementById('statik-open-new-btn').onclick = async () => {
+        modalBackdrop.classList.add('hidden');
+        await doOpenAsNew();
+      };
+      document.getElementById('statik-merge-btn').onclick = () => {
+        modalBackdrop.classList.add('hidden');
+        mergeProjectIntoCurrentCanvas(parsed, fileName);
+      };
+      document.getElementById('statik-cancel-open-btn').onclick = () => {
+        modalBackdrop.classList.add('hidden');
+      };
+    }
+
     function handleStatikFileObject(file) {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = ev => {
         try {
           const parsed = JSON.parse(String(ev.target.result || ''));
-          loadProjectFromData(parsed, file.name);
+          openExternalStatikDataSafely(parsed, file.name);
         } catch (err) {
           showToast('Kunne ikke læse filen — ugyldig JSON/.statik');
         }
@@ -13743,9 +14541,11 @@
     }
 
     function setActiveLibraryDrawing(id, name, source = 'local') {
+      clearTimeout(autosaveTimer);
       activeLibraryId = id || null;
       activeLibraryName = id ? (name || 'Uden navn') : '';
       activeLibrarySource = id ? (source || 'local') : 'local';
+      if (id) openedExternalFileName = '';
       updateActiveLibraryUI();
     }
 
@@ -14229,7 +15029,10 @@
                     <div class="font-bold text-slate-900 text-xs truncate">${escapeAttr(f.name)}</div>
                     <div class="text-[10.5px] text-slate-500 truncate">${escapeAttr(f.email)}</div>
                   </div>
-                  <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">Ven</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button data-chatuid="${f.uid}" class="open-friend-chat-btn px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold">💬 Chat</button>
+                    <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">Ven</span>
+                  </div>
                 </div>`).join('')}
             </div>
           </div>`;
@@ -14438,6 +15241,12 @@
       });
       modalBody.querySelectorAll('.dec-req-btn').forEach(b => {
         b.onclick = async () => { await respondFriendRequest(b.dataset.reqid, false); openSavedDrawingsModal('friends'); };
+      });
+      modalBody.querySelectorAll('.open-friend-chat-btn').forEach(b => {
+        b.onclick = () => {
+          const f = friendsCache.find(x => x.uid === b.dataset.chatuid);
+          if (f) { modalBackdrop.classList.add('hidden'); openFriendChat(f); }
+        };
       });
 
       // Local tab handlers
@@ -14713,11 +15522,18 @@
         outH = Math.ceil(vh + margin * 2 + tbH);
       }
 
-      if (options.whiteBg || includeFrame) {
-        const bgRect = createSvgElement('rect', { x: outX, y: outY, width: outW, height: outH, fill: '#ffffff' });
+      if (options.whiteBg || includeFrame || state.theme === 'blueprint') {
+        const exportBg = state.theme === 'blueprint' ? '#12396d' : '#ffffff';
+        const bgRect = createSvgElement('rect', { x: outX, y: outY, width: outW, height: outH, fill: exportBg });
         const defs = clone.querySelector('defs');
         if (defs && defs.nextSibling) clone.insertBefore(bgRect, defs.nextSibling);
         else clone.insertBefore(bgRect, clone.firstChild);
+        if (state.theme === 'blueprint') {
+          clone.querySelectorAll('[stroke="#0f172a"], [stroke="#334155"], [stroke="#475569"]').forEach(el => el.setAttribute('stroke', '#f8fafc'));
+          clone.querySelectorAll('[fill="#0f172a"], [fill="#334155"], [fill="#475569"]').forEach(el => el.setAttribute('fill', '#f8fafc'));
+          clone.querySelectorAll('[stroke="#2563eb"]').forEach(el => el.setAttribute('stroke', '#7dd3fc'));
+          clone.querySelectorAll('[fill="#2563eb"]').forEach(el => el.setAttribute('fill', '#7dd3fc'));
+        }
       }
 
       if (includeFrame) {
@@ -15057,8 +15873,8 @@
       const getPdfFontKey = (fontFamily, bold, italic) => {
         let base = 0; // 0 = Helvetica, 4 = Times, 8 = Courier
         const ff = String(fontFamily || state.fontFamily || '');
-        if (ff.includes('Serif') || ff.includes('Georgia')) base = 4;
-        else if (ff.includes('Mono') || ff.includes('JetBrains')) base = 8;
+        if (/serif|times|georgia|playfair/i.test(ff)) base = 4;
+        else if (/mono|jetbrains|courier/i.test(ff)) base = 8;
         const styleIdx = (bold ? 1 : 0) + (italic ? 2 : 0);
         return `F${base + styleIdx + 1}`;
       };
@@ -15382,6 +16198,116 @@
       return concatBytes(pdfParts);
     }
 
+    function buildReportSheetSvgClone() {
+      if (state.members.length === 0) {
+        showToast('Tegn først en konstruktion for at eksportere et Rapport-sæt');
+        return null;
+      }
+      const prevDiag = { ...state.diagrams };
+      const panels = [
+        { title: '1. Statisk system, laster & reaktioner', cfg: { showM: false, showV: false, showN: false, showR: true } },
+        { title: '2. Momentkurve (M)', cfg: { showM: true, showV: false, showN: false, showR: false } },
+        { title: '3. Forskydningskraftkurve (V)', cfg: { showM: false, showV: true, showN: false, showR: false } },
+        { title: '4. Normalkraftkurve (N)', cfg: { showM: false, showV: false, showN: true, showR: false } }
+      ];
+      const captured = [];
+      let minVx = Infinity, maxRight = -Infinity;
+      try {
+        for (const p of panels) {
+          Object.assign(state.diagrams, p.cfg);
+          renderAll();
+          const b = getCleanExportBounds('all');
+          const { clone } = generateCleanExportSvgString('all', { whiteBg: false, includeFrame: false });
+          const vt = clone.querySelector('#viewport-transform');
+          captured.push({ title: p.title, bounds: b, contentNode: vt || clone });
+          if (b.vx < minVx) minVx = b.vx;
+          if (b.vx + b.vw > maxRight) maxRight = b.vx + b.vw;
+        }
+      } finally {
+        state.diagrams = prevDiag;
+        renderAll();
+      }
+      const unifiedW = Math.max(480, Math.ceil(maxRight - minVx));
+      const pad = 22;
+      const hdrH = 26;
+      const gapY = 18;
+      const totalW = unifiedW + pad * 2;
+      let curY = pad;
+      const outSvg = createSvgElement('svg', { xmlns: 'http://www.w3.org/2000/svg' });
+      const bgCol = state.theme === 'blueprint' ? '#12396d' : '#ffffff';
+      const txtCol = state.theme === 'blueprint' ? '#f8fafc' : '#0f172a';
+      const divCol = state.theme === 'blueprint' ? '#334155' : '#e2e8f0';
+
+      const totalH = pad + captured.reduce((acc, c) => acc + hdrH + c.bounds.vh + gapY, 0);
+      outSvg.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+      outSvg.setAttribute('width', totalW);
+      outSvg.setAttribute('height', totalH);
+      outSvg.appendChild(createSvgElement('rect', { x: 0, y: 0, width: totalW, height: totalH, fill: bgCol }));
+
+      captured.forEach((cap, idx) => {
+        if (idx > 0) {
+          outSvg.appendChild(createSvgElement('line', { x1: pad, y1: curY - gapY * 0.5, x2: totalW - pad, y2: curY - gapY * 0.5, stroke: divCol, 'stroke-width': 1 }));
+        }
+        outSvg.appendChild(createRichSvgText(cap.title, {
+          x: pad, y: curY + 16, fill: txtCol, 'font-size': 13, 'font-weight': '700', ignoreGlobalTextScale: true
+        }));
+        const shiftX = pad - minVx;
+        const shiftY = curY + hdrH - cap.bounds.vy;
+        const wrap = createSvgElement('g', { transform: `translate(${shiftX.toFixed(1)}, ${shiftY.toFixed(1)})` });
+        Array.from(cap.contentNode.children).forEach(ch => wrap.appendChild(ch));
+        outSvg.appendChild(wrap);
+        curY += hdrH + cap.bounds.vh + gapY;
+      });
+      return { clone: outSvg, viewBox: { vx: 0, vy: 0, vw: totalW, vh: totalH } };
+    }
+
+    function exportReportSheet(fmt = 'pdf') {
+      const built = buildReportSheetSvgClone();
+      if (!built) return;
+      const base = `${getExportFileBaseName('statik-tegning')}_rapport-saet`;
+      if (fmt === 'pdf') {
+        const pdfBytes = buildPdfFromSvgClone(built.clone, built.viewBox);
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `${base}.pdf`; a.click();
+        URL.revokeObjectURL(url);
+        showToast('Eksporterede Rapport-sæt (PDF)');
+      } else if (fmt === 'svg') {
+        const str = new XMLSerializer().serializeToString(built.clone);
+        const blob = new Blob([str], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `${base}.svg`; a.click();
+        URL.revokeObjectURL(url);
+        showToast('Eksporterede Rapport-sæt (SVG)');
+      } else {
+        const str = new XMLSerializer().serializeToString(built.clone);
+        const img = new Image();
+        const svgBlob = new Blob([str], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        img.onload = () => {
+          const sc = state.exportSettings.scale || 3;
+          const cnv = document.createElement('canvas');
+          cnv.width = Math.round(built.viewBox.vw * sc);
+          cnv.height = Math.round(built.viewBox.vh * sc);
+          const ctx = cnv.getContext('2d');
+          ctx.scale(sc, sc);
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+          cnv.toBlob(b => {
+            if (!b) return;
+            const u2 = URL.createObjectURL(b);
+            const a = document.createElement('a');
+            a.href = u2; a.download = `${base}.png`; a.click();
+            URL.revokeObjectURL(u2);
+            showToast('Eksporterede Rapport-sæt (PNG)');
+          }, 'image/png');
+        };
+        img.src = url;
+      }
+    }
+
     function exportPdf(regionMode = null) {
       const mode = regionMode || (state.exportRegion ? 'region' : 'all');
       const { clone, viewBox } = generateCleanExportSvgString(mode, { whiteBg: true, includeFrame: state.exportSettings.includeFrame });
@@ -15509,6 +16435,20 @@
             </div>
           </div>
 
+          <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-bold text-indigo-950 text-xs">📑 1-klik Rapport-sæt (System + M + V + N)</div>
+                <div class="text-[10.5px] text-indigo-800/80">Samler System, M-, V- og N-kurve lodret med 100% ens bredde til Word/LaTeX.</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-repfmt="pdf" type="button" class="exp-report-btn py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs">Rapport PDF</button>
+              <button data-repfmt="png" type="button" class="exp-report-btn py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs">Rapport PNG</button>
+              <button data-repfmt="svg" type="button" class="exp-report-btn py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs">Rapport SVG</button>
+            </div>
+          </div>
+
           <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
             <button id="exp-cancel-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50">Annuller</button>
             <button id="exp-copy-png-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm flex items-center gap-1.5" title="Kopiér valgt område som PNG direkte til udklipsholder (klar til Ctrl+V i Word)">
@@ -15568,6 +16508,12 @@
         };
       }
       document.getElementById('exp-cancel-btn').onclick = () => modalBackdrop.classList.add('hidden');
+      modalBody.querySelectorAll('.exp-report-btn').forEach(btn => {
+        btn.onclick = () => {
+          modalBackdrop.classList.add('hidden');
+          exportReportSheet(btn.dataset.repfmt);
+        };
+      });
       document.getElementById('exp-copy-png-btn').onclick = () => {
         const chosenReg = state.exportSettings.region;
         modalBackdrop.classList.add('hidden');
@@ -15629,6 +16575,106 @@
         window.addEventListener('mouseup', onUp);
       });
       resizerRight.addEventListener('dblclick', () => { rightSidebar.style.width = '315px'; });
+    }
+
+    function startMomentQuiz() {
+      if (state.members.length === 0) {
+        showToast('Tegn eller indlæs først en bjælke med laster for at starte M-kurve Quiz');
+        return false;
+      }
+      const an = solveStructuralSystem();
+      if (!an || an.maxM < 1e-3) {
+        showToast('Tilføj mindst én last og understøtninger, så konstruktionen har et moment');
+        return false;
+      }
+      quizActive = true;
+      quizStrokes = [];
+      quizCurrentStroke = null;
+      quizPrevShowM = state.diagrams.showM;
+      state.diagrams.showM = false;
+      syncUiWithState();
+      setTool('quiz_draw');
+      const hud = document.getElementById('quiz-hud-bar');
+      const st = document.getElementById('quiz-hud-status');
+      if (hud) hud.classList.remove('hidden');
+      if (st) st.textContent = '🎯 Tegn dit gæt på momentkurven (M) ovenpå bjælken med musen';
+      scheduleRender();
+      return true;
+    }
+
+    function evaluateMomentQuizGuess() {
+      const an = solveStructuralSystem();
+      if (!an || an.maxM < 1e-3) return 0;
+      const allPts = quizStrokes.flat();
+      if (allPts.length < 3) {
+        showToast('Tegn først dit gæt på momentkurven med musen');
+        return 0;
+      }
+      // Reveal true M-curve
+      state.diagrams.showM = true;
+      syncUiWithState();
+      scheduleRender();
+
+      // Compare user's sketched signed offset against true M(x) along each member with M
+      const tensionDown = state.diagrams.tensionSideDown ? 1 : -1;
+      const scaleM = Number(state.diagrams.scaleM) || 55;
+      let totalSamples = 0, signHits = 0, shapeErrSum = 0;
+
+      state.members.forEach(m => {
+        const geo = getMemberGeometry(m);
+        const diag = an.memberDiagrams && an.memberDiagrams[m.id];
+        if (!geo || !diag || !diag.pts || diag.pts.length < 2) return;
+        const p1 = worldToSvg(geo.n1.x, geo.n1.y);
+        const p2 = worldToSvg(geo.n2.x, geo.n2.y);
+        const dx = p2.x - p1.x, dy = p2.y - p1.y, lenPx = Math.hypot(dx, dy) || 1;
+        const nx = -dy / lenPx, ny = dx / lenPx;
+
+        for (let k = 1; k < diag.pts.length - 1; k += 2) {
+          const pt = diag.pts[k];
+          const trueOffPx = (pt.M / an.maxM) * scaleM * tensionDown;
+          if (Math.abs(pt.M) < an.maxM * 0.08) continue;
+          const t = pt.x / geo.L;
+          const bx = p1.x + dx * t, by = p1.y + dy * t;
+          // Find closest user sketch point along beam axis
+          let bestDist = Infinity, userOffPx = null;
+          for (const up of allPts) {
+            const usp = worldToSvg(up.x, up.y);
+            const along = ((usp.x - p1.x) * dx + (usp.y - p1.y) * dy) / lenPx;
+            const dAlong = Math.abs(along - t * lenPx);
+            if (dAlong < bestDist && dAlong < lenPx * 0.14) {
+              bestDist = dAlong;
+              userOffPx = (usp.x - bx) * nx + (usp.y - by) * ny;
+            }
+          }
+          totalSamples++;
+          if (userOffPx !== null) {
+            if (Math.sign(userOffPx) === Math.sign(trueOffPx)) signHits++;
+            const normErr = Math.min(1.5, Math.abs(userOffPx - trueOffPx) / Math.max(18, scaleM));
+            shapeErrSum += normErr;
+          } else {
+            shapeErrSum += 1.2;
+          }
+        }
+      });
+
+      const signScore = totalSamples > 0 ? (signHits / totalSamples) : 0;
+      const shapeScore = totalSamples > 0 ? Math.max(0, 1 - (shapeErrSum / totalSamples) * 0.75) : 0;
+      const score = Math.round(Math.max(0, Math.min(100, (signScore * 0.55 + shapeScore * 0.45) * 100)));
+      const verdict = score >= 85 ? 'Mega skarpt!' : (score >= 65 ? 'Rigtig godt ramt!' : (score >= 40 ? 'Godt forsøg — tjek træksiden!' : 'Prøv igen — husk +M tegnes på træksiden!'));
+      const st = document.getElementById('quiz-hud-status');
+      if (st) st.textContent = `🎯 Score: ${score}% — ${verdict}`;
+      showToast(`M-kurve Quiz: ${score}% — ${verdict}`);
+      return score;
+    }
+
+    function exitMomentQuiz() {
+      quizActive = false;
+      quizStrokes = [];
+      quizCurrentStroke = null;
+      const hud = document.getElementById('quiz-hud-bar');
+      if (hud) hud.classList.add('hidden');
+      setTool('select');
+      scheduleRender();
     }
 
     function initEventListeners() {
@@ -15714,6 +16760,14 @@
         showToast('Indsatte snitkraft-definition (N, V, M)');
       };
 
+      document.getElementById('open-moment-quiz').onclick = () => startMomentQuiz();
+      const qClear = document.getElementById('quiz-clear-btn');
+      if (qClear) qClear.onclick = () => { quizStrokes = []; renderInteraction(); };
+      const qCheck = document.getElementById('quiz-check-btn');
+      if (qCheck) qCheck.onclick = () => evaluateMomentQuizGuess();
+      const qExit = document.getElementById('quiz-exit-btn');
+      if (qExit) qExit.onclick = () => exitMomentQuiz();
+
       // Templates dropdown
       const tplSel = document.getElementById('template-select');
       tplSel.addEventListener('change', e => {
@@ -15786,12 +16840,60 @@
         const mShared = document.getElementById('auth-menu-shared');
         const mFriends = document.getElementById('auth-menu-friends');
         const mLive = document.getElementById('auth-menu-live');
+        const mChat = document.getElementById('auth-menu-chat');
         const mLogout = document.getElementById('auth-menu-logout');
         if (mCloud) mCloud.onclick = () => { authMenu.classList.add('hidden'); openSavedDrawingsModal('cloud'); };
         if (mShared) mShared.onclick = () => { authMenu.classList.add('hidden'); openSavedDrawingsModal('shared'); };
         if (mFriends) mFriends.onclick = () => { authMenu.classList.add('hidden'); openSavedDrawingsModal('friends'); };
         if (mLive) mLive.onclick = () => { authMenu.classList.add('hidden'); openLiveSessionModal(); };
-        if (mLogout) mLogout.onclick = () => { authMenu.classList.add('hidden'); signOutGoogle(); };
+        if (mChat) mChat.onclick = () => {
+          authMenu.classList.add('hidden');
+          if (friendsCache.length > 0) openFriendChat(friendsCache[0]);
+          else openSavedDrawingsModal('friends');
+        };
+        if (mLogout) mLogout.onclick = () => { authMenu.classList.add('hidden'); closeFriendChat(); signOutGoogle(); };
+      }
+
+      // Friend Chat drawer controls
+      const chatCloseBtn = document.getElementById('chat-close-btn');
+      if (chatCloseBtn) chatCloseBtn.onclick = closeFriendChat;
+      const chatSwitchBtn = document.getElementById('chat-switch-friend');
+      if (chatSwitchBtn) chatSwitchBtn.onclick = () => openSavedDrawingsModal('friends');
+      const chatMsgInp = document.getElementById('chat-msg-inp');
+      const chatSendBtn = document.getElementById('chat-send-btn');
+      const doSendChat = async () => {
+        if (!chatMsgInp || !chatMsgInp.value.trim()) return;
+        const val = chatMsgInp.value;
+        chatMsgInp.value = '';
+        try { await sendChatMessage(val); } catch (err) { showToast('Kunne ikke sende besked: ' + (err.message || err)); }
+      };
+      if (chatSendBtn) chatSendBtn.onclick = doSendChat;
+      if (chatMsgInp) chatMsgInp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); doSendChat(); } };
+      const chatShareCurBtn = document.getElementById('chat-share-current-btn');
+      if (chatShareCurBtn) {
+        chatShareCurBtn.onclick = async () => {
+          if (!currentUser || !fbDb || !activeChatFriend) return;
+          chatShareCurBtn.disabled = true;
+          try {
+            const docName = (activeLibraryName || openedExternalFileName || 'Statisk tegning').trim();
+            const payload = JSON.parse(JSON.stringify({
+              name: docName, ownerUid: currentUser.uid, ownerName: currentUser.displayName || currentUser.email,
+              date: formatSavedTimestamp(), createdAtMs: Date.now(),
+              snapshot: cloneStateSnapshot(), settings: buildProjectFileObject().settings
+            }));
+            if (new Blob([JSON.stringify(payload)]).size > CLOUD_MAX_DOC_BYTES) {
+              showToast('Tegningen er over 750 KB og kan ikke sendes i chatten');
+              return;
+            }
+            const ref = await fbDb.collection('publicLinks').add(payload);
+            await sendChatMessage(`Delte tegning: ${docName}`, { shareId: ref.id, name: docName });
+            showToast(`Delte "${docName}" i chatten`);
+          } catch (err) {
+            showToast('Kunne ikke dele i chatten: ' + (err.message || err));
+          } finally {
+            chatShareCurBtn.disabled = false;
+          }
+        };
       }
       const shareMenuBtn = document.getElementById('btn-share-link-menu');
       if (shareMenuBtn) shareMenuBtn.onclick = () => createPublicShareLink();
@@ -15813,7 +16915,6 @@
       statikInput.onchange = e => {
         const file = e.target.files && e.target.files[0];
         if (file) {
-          setActiveLibraryDrawing(null, '');
           handleStatikFileObject(file);
         }
         statikInput.value = '';
@@ -15984,6 +17085,10 @@
     window.onload = function () {
       initPanelResizers();
       initEventListeners();
+      try {
+        const savedTheme = localStorage.getItem('statiktegner_theme_v1');
+        if (savedTheme) applyVisualTheme(savedTheme);
+      } catch (_) {}
       initFirebaseServices();
       restoreAutosaveDraftIfPresent();
       updateSavedBadge();
