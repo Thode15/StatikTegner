@@ -83,7 +83,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.4 • Opdateret 16-12-2026 kl. 10:40</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.5 • Opdateret 16-12-2026 kl. 16:09</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -241,6 +241,10 @@
         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
         <span id="live-session-pill-label" class="font-mono">Live</span>
       </button>
+      <button id="btn-header-chat" type="button" class="hidden relative px-2 py-1.5 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 text-xs font-semibold flex items-center gap-1 shrink-0 shadow-sm" title="Åbn venne-chat">
+        <span>💬</span>
+        <span id="header-chat-badge" class="hidden px-1.5 py-0.2 bg-rose-500 text-white rounded-full text-[9.5px] font-bold">0</span>
+      </button>
       <div id="auth-header-wrap" class="relative shrink-0">
         <button id="btn-google-auth" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 shadow-sm" title="Log ind med Google for at gemme i skyen og dele med venner">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
@@ -267,6 +271,7 @@
           </button>
           <button id="auth-menu-chat" class="w-full text-left px-3 py-2 hover:bg-indigo-50 font-medium text-indigo-700 flex items-center justify-between">
             <span>💬 Chat med venner</span>
+            <span id="auth-chat-badge" class="hidden px-1.5 py-0.2 bg-rose-500 text-white rounded-full text-[10px] font-bold">0</span>
           </button>
           <div class="border-t border-slate-100 my-1"></div>
           <button id="auth-menu-logout" class="w-full text-left px-3 py-2 hover:bg-rose-50 font-semibold text-rose-700">Log ud</button>
@@ -509,6 +514,10 @@
               <svg class="w-3.5 h-3.5 text-purple-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>
               <span>Cirkel</span>
             </button>
+            <button data-tool="shape_path" class="tool-btn col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border border-cyan-200 bg-cyan-50/60 text-[11px] font-semibold text-cyan-900 hover:bg-cyan-100/70" title="Fri form / Kurve som Illustrator Curvature (genvej: Y) — klik punkter til polygoner, hektagoner og bløde kurver">
+              <svg class="w-3.5 h-3.5 text-cyan-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18 C 6 6, 18 6, 20 18"/><circle cx="4" cy="18" r="2" fill="currentColor"/><circle cx="12" cy="9" r="2" fill="#ffffff"/><circle cx="20" cy="18" r="2" fill="currentColor"/></svg>
+              <span>Fri form / Kurve (Y)</span>
+            </button>
             <button id="btn-insert-image-tool" type="button" class="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-[11px] font-semibold text-indigo-800" title="Indsæt billede fra fil (eller indsæt direkte med Ctrl+V / træk-og-slip)">
               <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
               <span>Indsæt billede (el. Ctrl+V)</span>
@@ -607,6 +616,19 @@
           <button id="quiz-clear-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Ryd</button>
           <button id="quiz-check-btn" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm">✓ Tjek mit gæt</button>
           <button id="quiz-exit-btn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold">Afslut</button>
+        </div>
+
+        <!-- Curvature / Freeform Path HUD bar -->
+        <div id="path-hud-bar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur border border-cyan-300 rounded-2xl shadow-xl px-3.5 py-2 flex items-center gap-2 text-xs whitespace-nowrap">
+          <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+            <button id="path-mode-corner" type="button" class="px-2 py-1 rounded-md bg-white text-cyan-800 font-semibold shadow-sm text-[11px]" title="Klik placerer skarpe hjørner (lige linjer)">📐 Hjørne</button>
+            <button id="path-mode-smooth" type="button" class="px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 font-semibold text-[11px]" title="Klik placerer bløde kurvepunkter (eller hold Alt nede)">〰️ Kurve</button>
+          </div>
+          <span id="path-hud-count" class="text-[11px] font-mono text-slate-500 px-1">0 pkt</span>
+          <button id="path-btn-close" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-[11px] disabled:opacity-40" disabled>✓ Luk &amp; fyld</button>
+          <button id="path-btn-open" type="button" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] disabled:opacity-40" disabled>Afslut åben</button>
+          <button id="path-btn-undo" type="button" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] disabled:opacity-40" disabled title="Fortryd sidste punkt (Backspace)">↩</button>
+          <button id="path-btn-hex" type="button" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold text-[11px]" title="Indsæt en regulær 6-kant (hektagon)">⬡ 6-kant</button>
         </div>
 
         <!-- Empty canvas onboarding helper card (hides automatically on hover) -->
@@ -723,25 +745,54 @@
   <!-- RIGHT-CLICK CONTEXT MENU (QoL: Group/Ungroup, Duplicate, Lock, Color, Layers, Delete) -->
   <div id="canvas-context-menu" class="hidden fixed z-[80] w-52 bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 text-xs select-none"></div>
 
-  <!-- FLOATING FRIEND CHAT DRAWER (Firebase Real-time Chat) -->
-  <div id="friend-chat-drawer" class="hidden fixed bottom-3 right-3 z-[75] w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs" style="height: 390px;">
-    <div class="px-3 py-2 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
-      <div class="min-w-0">
-        <div id="chat-peer-name" class="font-bold truncate">💬 Venne-chat</div>
-        <div id="chat-peer-email" class="text-[10px] text-slate-300 truncate"></div>
+  <!-- CLICKABLE INCOMING CHAT NOTIFICATION TOAST -->
+  <div id="chat-notif-toast" class="hidden fixed bottom-4 right-4 z-[76] max-w-xs bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 px-3.5 py-2.5 cursor-pointer hover:bg-slate-800 transition flex items-start gap-2.5 text-xs">
+    <span class="w-7 h-7 rounded-full bg-indigo-500 text-white font-bold flex items-center justify-center shrink-0 text-sm">💬</span>
+    <div class="min-w-0 flex-1">
+      <div id="chat-notif-sender" class="font-bold text-white truncate">Ny besked</div>
+      <div id="chat-notif-preview" class="text-[11px] text-slate-300 truncate mt-0.5"></div>
+    </div>
+    <button id="chat-notif-dismiss" type="button" class="text-slate-400 hover:text-white font-bold px-1 shrink-0" title="Luk">✕</button>
+  </div>
+
+  <!-- FLOATING FRIEND CHAT DRAWER (2-Column Messenger Layout + Unread Badges) -->
+  <div id="friend-chat-drawer" class="hidden fixed bottom-3 right-3 z-[75] w-[470px] max-w-[95vw] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs" style="height: 430px;">
+    <div class="px-3.5 py-2 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0 flex items-center gap-2">
+        <span class="font-bold">💬 Venne-chat</span>
+        <span id="chat-peer-name" class="text-[11px] text-indigo-300 font-semibold truncate"></span>
       </div>
       <div class="flex items-center gap-1 shrink-0">
-        <button id="chat-switch-friend" type="button" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-semibold">Venner</button>
-        <button id="chat-close-btn" type="button" class="w-6 h-6 rounded hover:bg-slate-700 font-bold">✕</button>
+        <button id="chat-switch-friend" type="button" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-semibold" title="Administrér eller tilføj venner">+ Venner</button>
+        <button id="chat-close-btn" type="button" class="w-6 h-6 rounded hover:bg-slate-700 font-bold" title="Luk chat">✕</button>
       </div>
     </div>
-    <div id="chat-messages-list" class="flex-1 overflow-y-auto p-2.5 space-y-2 bg-slate-50"></div>
-    <div class="p-2 border-t border-slate-200 bg-white space-y-1.5 shrink-0">
-      <div class="flex gap-1.5">
-        <input id="chat-msg-inp" type="text" placeholder="Skriv en besked..." class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        <button id="chat-send-btn" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold shrink-0">Send</button>
+    <div class="flex-1 flex min-h-0 overflow-hidden">
+      <!-- Left column: friend picker with search, last message preview & unread pills -->
+      <div class="w-40 sm:w-44 border-r border-slate-200 bg-slate-50/80 flex flex-col shrink-0">
+        <div class="p-1.5 border-b border-slate-200 bg-white">
+          <input id="chat-friend-search" type="text" placeholder="Søg ven..." class="w-full px-2 py-1 border border-slate-200 rounded-lg text-[11px] focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+        </div>
+        <div id="chat-friends-sidebar" class="flex-1 overflow-y-auto divide-y divide-slate-100"></div>
       </div>
-      <button id="chat-share-current-btn" type="button" class="w-full py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold text-[11px]">📎 Del nuværende tegning i chatten</button>
+      <!-- Right column: active conversation or clean empty prompt -->
+      <div class="flex-1 flex flex-col min-w-0 bg-slate-50">
+        <div id="chat-peer-email" class="hidden px-3 py-1 bg-white border-b border-slate-100 text-[10.5px] text-slate-500 truncate shrink-0"></div>
+        <div id="chat-messages-list" class="flex-1 overflow-y-auto p-2.5 space-y-2">
+          <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 px-4 gap-1.5">
+            <span class="text-2xl">💬</span>
+            <div class="font-semibold text-slate-600">Vælg en ven til venstre</div>
+            <div class="text-[11px]">Klik på en ven i listen for at åbne jeres samtale og dele tegninger.</div>
+          </div>
+        </div>
+        <div id="chat-composer" class="hidden p-2 border-t border-slate-200 bg-white space-y-1.5 shrink-0">
+          <div class="flex gap-1.5">
+            <input id="chat-msg-inp" type="text" placeholder="Skriv en besked..." class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button id="chat-send-btn" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold shrink-0">Send</button>
+          </div>
+          <button id="chat-share-current-btn" type="button" class="w-full py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold text-[11px]">📎 Del nuværende tegning i chatten</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -760,8 +811,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.5.4';
-    const APP_BUILD_TIME = '16-12-2026 kl. 10:40';
+    const APP_VERSION = 'v1.5.5';
+    const APP_BUILD_TIME = '16-12-2026 kl. 16:09';
 
     const FONT_OPTIONS = [
       { value: "'Inter', sans-serif", label: 'Inter (Moderne teknisk)' },
@@ -1398,9 +1449,215 @@
 
     let activeChatFriend = null;
     let chatUnsubscribe = null;
+    const chatNotifUnsubs = new Map();
+    const chatUnreadByFriend = {};
+    const chatLastMsgByFriend = {};
+    const chatListenerBooted = new Set();
+    let chatNotifTimer = null;
+    let chatNotifTargetFriend = null;
+    const STORAGE_KEY_CHAT_LAST_READ = 'statiktegner_chat_last_read_v1';
 
     function getChatPairId(uidA, uidB) {
       return [String(uidA || ''), String(uidB || '')].sort().join('_');
+    }
+
+    function loadChatLastReadMap() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_CHAT_LAST_READ) || '{}') || {}; } catch (_) { return {}; }
+    }
+
+    function getChatLastReadMs(friendUid) {
+      if (!currentUser || !friendUid) return 0;
+      const map = loadChatLastReadMap();
+      return Number(map[`${currentUser.uid}:${friendUid}`]) || 0;
+    }
+
+    function markChatRead(friendUid, tsMs = Date.now()) {
+      if (!currentUser || !friendUid) return;
+      const map = loadChatLastReadMap();
+      const key = `${currentUser.uid}:${friendUid}`;
+      map[key] = Math.max(Number(map[key]) || 0, Number(tsMs) || Date.now());
+      try { localStorage.setItem(STORAGE_KEY_CHAT_LAST_READ, JSON.stringify(map)); } catch (_) {}
+      chatUnreadByFriend[friendUid] = 0;
+      updateAuthHeaderUI();
+      renderChatFriendList();
+    }
+
+    function getTotalUnreadChatCount() {
+      return Object.values(chatUnreadByFriend).reduce((sum, n) => sum + (Number(n) || 0), 0);
+    }
+
+    function playChatNotifPing() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(740, now);
+        osc.frequency.setValueAtTime(987, now + 0.08);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+        setTimeout(() => { try { ctx.close(); } catch (_) {} }, 350);
+      } catch (_) {}
+    }
+
+    function showChatNotifBanner(friend, msg) {
+      const box = document.getElementById('chat-notif-toast');
+      const senderEl = document.getElementById('chat-notif-sender');
+      const prevEl = document.getElementById('chat-notif-preview');
+      if (!box) return;
+      chatNotifTargetFriend = friend;
+      if (senderEl) senderEl.textContent = `Ny besked fra ${friend.name || friend.email}`;
+      if (prevEl) prevEl.textContent = msg.text || (msg.attachedName ? `📎 Delte: ${msg.attachedName}` : 'Ny besked');
+      box.classList.remove('hidden');
+      clearTimeout(chatNotifTimer);
+      chatNotifTimer = setTimeout(() => { box.classList.add('hidden'); }, 6500);
+      playChatNotifPing();
+    }
+
+    function stopChatNotificationListeners() {
+      chatNotifUnsubs.forEach(unsub => { try { unsub(); } catch (_) {} });
+      chatNotifUnsubs.clear();
+      chatListenerBooted.clear();
+      Object.keys(chatUnreadByFriend).forEach(k => delete chatUnreadByFriend[k]);
+      Object.keys(chatLastMsgByFriend).forEach(k => delete chatLastMsgByFriend[k]);
+    }
+
+    function startChatNotificationListeners() {
+      if (!currentUser || !fbDb) return;
+      const activeUids = new Set(friendsCache.map(f => f.uid));
+      // Unsubscribe removed friends
+      for (const [fUid, unsub] of chatNotifUnsubs.entries()) {
+        if (!activeUids.has(fUid)) {
+          try { unsub(); } catch (_) {}
+          chatNotifUnsubs.delete(fUid);
+          chatListenerBooted.delete(fUid);
+          delete chatUnreadByFriend[fUid];
+          delete chatLastMsgByFriend[fUid];
+        }
+      }
+      // Subscribe each friend's chat channel for live unread badges & incoming message notifications
+      friendsCache.forEach(friend => {
+        if (!friend || !friend.uid || chatNotifUnsubs.has(friend.uid)) return;
+        const pairId = getChatPairId(currentUser.uid, friend.uid);
+        const unsub = fbDb.collection('chats').doc(pairId).collection('messages').onSnapshot(snap => {
+          const msgs = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (Number(a.createdAtMs) || 0) - (Number(b.createdAtMs) || 0));
+          const prevLatest = chatLastMsgByFriend[friend.uid];
+          const latest = msgs.length > 0 ? msgs[msgs.length - 1] : null;
+          chatLastMsgByFriend[friend.uid] = latest;
+
+          const drawerEl = document.getElementById('friend-chat-drawer');
+          const drawerOpen = drawerEl && !drawerEl.classList.contains('hidden');
+          const isViewingThis = drawerOpen && activeChatFriend && activeChatFriend.uid === friend.uid;
+
+          if (isViewingThis && latest) {
+            markChatRead(friend.uid, Math.max(Date.now(), Number(latest.createdAtMs) || 0));
+          } else {
+            const lastRead = getChatLastReadMs(friend.uid);
+            const unread = msgs.filter(m => m.fromUid !== currentUser.uid && (Number(m.createdAtMs) || 0) > lastRead).length;
+            chatUnreadByFriend[friend.uid] = unread;
+          }
+
+          // Trigger popup notification when a brand-new incoming message arrives after initial load
+          if (chatListenerBooted.has(friend.uid) && latest && latest.fromUid !== currentUser.uid) {
+            const isNewer = !prevLatest || (latest.id !== prevLatest.id && (Number(latest.createdAtMs) || 0) >= (Number(prevLatest.createdAtMs) || 0));
+            if (isNewer && !isViewingThis) {
+              showChatNotifBanner(friend, latest);
+            }
+          }
+          chatListenerBooted.add(friend.uid);
+          updateAuthHeaderUI();
+          renderChatFriendList();
+        }, err => {
+          console.warn('Chat notifikation lytter fejl:', err);
+        });
+        chatNotifUnsubs.set(friend.uid, unsub);
+      });
+    }
+
+    function renderChatFriendList() {
+      const side = document.getElementById('chat-friends-sidebar');
+      if (!side) return;
+      const q = String((document.getElementById('chat-friend-search') || {}).value || '').trim().toLowerCase();
+      const sorted = [...friendsCache]
+        .filter(f => !q || String(f.name || '').toLowerCase().includes(q) || String(f.email || '').toLowerCase().includes(q))
+        .sort((a, b) => {
+          const ua = Number(chatUnreadByFriend[a.uid]) || 0;
+          const ub = Number(chatUnreadByFriend[b.uid]) || 0;
+          if (ub !== ua) return ub - ua;
+          const ta = Number((chatLastMsgByFriend[a.uid] || {}).createdAtMs) || 0;
+          const tb = Number((chatLastMsgByFriend[b.uid] || {}).createdAtMs) || 0;
+          if (tb !== ta) return tb - ta;
+          return String(a.name || a.email || '').localeCompare(String(b.name || b.email || ''), 'da');
+        });
+      if (sorted.length === 0) {
+        side.innerHTML = `<div class="p-3 text-center text-[11px] text-slate-400">${friendsCache.length === 0 ? 'Ingen venner endnu.<br/>Klik "+ Venner" øverst.' : 'Ingen venner matcher søgningen.'}</div>`;
+        return;
+      }
+      side.innerHTML = sorted.map(f => {
+        const isActive = activeChatFriend && activeChatFriend.uid === f.uid;
+        const unread = Number(chatUnreadByFriend[f.uid]) || 0;
+        const last = chatLastMsgByFriend[f.uid];
+        const preview = last ? (last.text || (last.attachedName ? `📎 ${last.attachedName}` : '')) : 'Ingen beskeder endnu';
+        const initial = String(f.name || f.email || 'V').trim()[0] || 'V';
+        return `
+          <button data-chatfuid="${escapeAttr(f.uid)}" type="button" class="chat-sidebar-friend-btn w-full text-left px-2.5 py-2 flex items-center gap-2 transition ${isActive ? 'bg-indigo-50 border-l-2 border-indigo-600' : 'hover:bg-white'}">
+            <span class="w-7 h-7 rounded-full ${isActive ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'} font-bold flex items-center justify-center shrink-0 text-[11px]">${escapeAttr(initial.toUpperCase())}</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="truncate ${unread > 0 || isActive ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'} text-[11px]">${escapeAttr(f.name || f.email)}</span>
+                ${unread > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9.5px] font-bold shrink-0">${unread}</span>` : ''}
+              </div>
+              <div class="text-[10px] ${unread > 0 ? 'text-slate-700 font-semibold' : 'text-slate-400'} truncate">${escapeAttr(preview)}</div>
+            </div>
+          </button>`;
+      }).join('');
+      side.querySelectorAll('.chat-sidebar-friend-btn').forEach(btn => {
+        btn.onclick = () => {
+          const found = friendsCache.find(x => x.uid === btn.dataset.chatfuid);
+          if (found) openFriendChat(found);
+        };
+      });
+    }
+
+    function openChatDrawer(preferredFriend = null) {
+      if (!currentUser || !fbDb) { showToast('Log ind med Google for at chatte med venner'); return; }
+      const dr = document.getElementById('friend-chat-drawer');
+      if (dr) dr.classList.remove('hidden');
+      const notifBox = document.getElementById('chat-notif-toast');
+      if (notifBox) notifBox.classList.add('hidden');
+      renderChatFriendList();
+      if (preferredFriend && preferredFriend.uid) {
+        openFriendChat(preferredFriend);
+        return;
+      }
+      // Keep current friend if already open; otherwise show clean friend-picker empty state (no random friend!)
+      if (!activeChatFriend) {
+        const nameEl = document.getElementById('chat-peer-name');
+        const emailEl = document.getElementById('chat-peer-email');
+        const compEl = document.getElementById('chat-composer');
+        const listEl = document.getElementById('chat-messages-list');
+        if (nameEl) nameEl.textContent = '';
+        if (emailEl) emailEl.classList.add('hidden');
+        if (compEl) compEl.classList.add('hidden');
+        if (listEl) {
+          listEl.innerHTML = `
+            <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 px-4 gap-1.5">
+              <span class="text-2xl">💬</span>
+              <div class="font-semibold text-slate-600">Vælg en ven til venstre</div>
+              <div class="text-[11px]">${friendsCache.length > 0 ? 'Klik på en ven i listen for at åbne jeres samtale og dele tegninger.' : 'Du har ingen venner endnu — klik på "+ Venner" øverst for at tilføje studiekammerater.'}</div>
+            </div>`;
+        }
+      }
     }
 
     function closeFriendChat() {
@@ -1412,23 +1669,36 @@
 
     function openFriendChat(friend) {
       if (!currentUser || !fbDb) { showToast('Log ind med Google for at chatte med venner'); return; }
-      if (!friend || !friend.uid) { openSavedDrawingsModal('friends'); return; }
+      if (!friend || !friend.uid) { openChatDrawer(); return; }
       if (chatUnsubscribe) { try { chatUnsubscribe(); } catch (_) {} chatUnsubscribe = null; }
       activeChatFriend = friend;
       const dr = document.getElementById('friend-chat-drawer');
       const nameEl = document.getElementById('chat-peer-name');
       const emailEl = document.getElementById('chat-peer-email');
+      const compEl = document.getElementById('chat-composer');
       const listEl = document.getElementById('chat-messages-list');
+      const notifBox = document.getElementById('chat-notif-toast');
       if (dr) dr.classList.remove('hidden');
-      if (nameEl) nameEl.textContent = `💬 ${friend.name || friend.email}`;
-      if (emailEl) emailEl.textContent = friend.email || '';
+      if (notifBox) notifBox.classList.add('hidden');
+      if (nameEl) nameEl.textContent = `• ${friend.name || friend.email}`;
+      if (emailEl) {
+        emailEl.textContent = friend.email || '';
+        emailEl.classList.toggle('hidden', !friend.email);
+      }
+      if (compEl) compEl.classList.remove('hidden');
       if (listEl) listEl.innerHTML = `<div class="text-center text-slate-400 py-6">Indlæser beskeder...</div>`;
+      markChatRead(friend.uid, Date.now());
+      renderChatFriendList();
 
       const pairId = getChatPairId(currentUser.uid, friend.uid);
       chatUnsubscribe = fbDb.collection('chats').doc(pairId).collection('messages').onSnapshot(snap => {
         const msgs = snap.docs
           .map(d => ({ id: d.id, ...d.data() }))
           .sort((a, b) => (Number(a.createdAtMs) || 0) - (Number(b.createdAtMs) || 0));
+        if (msgs.length > 0) {
+          const latestTs = Number(msgs[msgs.length - 1].createdAtMs) || Date.now();
+          markChatRead(friend.uid, Math.max(Date.now(), latestTs));
+        }
         if (!listEl) return;
         if (msgs.length === 0) {
           listEl.innerHTML = `<div class="text-center text-slate-400 py-6">Ingen beskeder endnu — sig hej! 👋</div>`;
@@ -1498,6 +1768,8 @@
             await syncUserProfileToFirestore(currentUser);
             await refreshCloudData();
           } else {
+            stopChatNotificationListeners();
+            closeFriendChat();
             cloudDrawingsCache = [];
             friendsCache = [];
             incomingRequestsCache = [];
@@ -1577,6 +1849,8 @@
         console.warn('Fejl ved hentning af delte tegninger:', sharedRes.reason);
       }
 
+      startChatNotificationListeners();
+      renderChatFriendList();
       updateAuthHeaderUI();
       updateSavedBadge();
     }
@@ -1588,11 +1862,15 @@
       const emailEl = document.getElementById('auth-user-email');
       const reqBadge = document.getElementById('auth-req-badge');
       const sharedBadge = document.getElementById('auth-shared-badge');
+      const chatBadge = document.getElementById('auth-chat-badge');
+      const hdrChatBtn = document.getElementById('btn-header-chat');
+      const hdrChatBadge = document.getElementById('header-chat-badge');
       if (!btn) return;
       if (currentUser) {
         const firstName = String(currentUser.displayName || currentUser.email || 'Bruger').split(' ')[0];
         const unseenShared = getUnseenSharedCount();
-        const notifCount = incomingRequestsCache.length + unseenShared;
+        const unreadChat = getTotalUnreadChatCount();
+        const notifCount = incomingRequestsCache.length + unseenShared + unreadChat;
         const avatarHtml = currentUser.photoURL
           ? `<img src="${escapeAttr(currentUser.photoURL)}" class="w-4 h-4 rounded-full object-cover shrink-0" referrerpolicy="no-referrer" />`
           : `<span class="w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center shrink-0">${escapeAttr(firstName[0] || 'B')}</span>`;
@@ -1608,8 +1886,19 @@
           sharedBadge.textContent = String(unseenShared);
           sharedBadge.classList.toggle('hidden', unseenShared === 0);
         }
+        if (chatBadge) {
+          chatBadge.textContent = String(unreadChat);
+          chatBadge.classList.toggle('hidden', unreadChat === 0);
+        }
+        if (hdrChatBtn) hdrChatBtn.classList.remove('hidden');
+        if (hdrChatBadge) {
+          hdrChatBadge.textContent = String(unreadChat);
+          hdrChatBadge.classList.toggle('hidden', unreadChat === 0);
+        }
       } else {
         if (menu) menu.classList.add('hidden');
+        if (hdrChatBtn) hdrChatBtn.classList.add('hidden');
+        if (hdrChatBadge) hdrChatBadge.classList.add('hidden');
         btn.innerHTML = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg><span class="hidden md:inline">Log ind</span>`;
         btn.title = 'Log ind med Google for at gemme i skyen og dele med venner';
       }
@@ -1646,6 +1935,8 @@
     let dragState = null;
     let twoPointStart = null;
     let angleClickPoints = [];
+    let activePathPoints = [];
+    let pathDrawSmooth = false;
     let mouseWorld = { x: 0, y: 0 };
     let lastSnapInfo = null;
     let hoverProbe = null;
@@ -2747,8 +3038,16 @@
         const copy = remapMeta(JSON.parse(JSON.stringify(shp)));
         copy.id = uid('shp');
         copy.locked = false;
-        copy.x1 += offsetX; copy.y1 += offsetY;
-        copy.x2 += offsetX; copy.y2 += offsetY;
+        if (copy.kind === 'path' && Array.isArray(copy.points)) {
+          copy.points.forEach(pt => {
+            pt.x = Number((pt.x + offsetX).toFixed(4));
+            pt.y = Number((pt.y + offsetY).toFixed(4));
+          });
+          syncPathBounds(copy);
+        } else {
+          copy.x1 += offsetX; copy.y1 += offsetY;
+          copy.x2 += offsetX; copy.y2 += offsetY;
+        }
         state.shapes.push(copy);
         newSelection.push({ type: 'shape', id: copy.id });
       });
@@ -4661,6 +4960,176 @@
       });
     }
 
+    function syncPathBounds(shp) {
+      if (!shp || shp.kind !== 'path' || !Array.isArray(shp.points) || shp.points.length === 0) return;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      shp.points.forEach(pt => {
+        if (pt.x < minX) minX = pt.x;
+        if (pt.x > maxX) maxX = pt.x;
+        if (pt.y < minY) minY = pt.y;
+        if (pt.y > maxY) maxY = pt.y;
+      });
+      shp.x1 = Number(minX.toFixed(4));
+      shp.y1 = Number(minY.toFixed(4));
+      shp.x2 = Number(maxX.toFixed(4));
+      shp.y2 = Number(maxY.toFixed(4));
+    }
+
+    function buildCurvatureSvgPathD(svgPts, closed) {
+      const n = svgPts ? svgPts.length : 0;
+      if (n === 0) return '';
+      if (n === 1) return `M ${svgPts[0].x.toFixed(1)} ${svgPts[0].y.toFixed(1)}`;
+      const getPt = (idx) => {
+        if (closed) return svgPts[((idx % n) + n) % n];
+        if (idx < 0) return svgPts[0];
+        if (idx >= n) return svgPts[n - 1];
+        return svgPts[idx];
+      };
+      const segCount = closed ? n : (n - 1);
+      let d = `M ${svgPts[0].x.toFixed(1)} ${svgPts[0].y.toFixed(1)}`;
+      for (let i = 0; i < segCount; i++) {
+        const p0 = getPt(i - 1);
+        const p1 = getPt(i);
+        const p2 = getPt(i + 1);
+        const p3 = getPt(i + 2);
+        const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        if (segLen < 0.01) continue;
+        if (!p1.smooth && !p2.smooth) {
+          d += ` L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+        } else {
+          // Outgoing tangent handle from p1
+          let c1x = p1.x, c1y = p1.y;
+          if (p1.smooth) {
+            const tx = p2.x - p0.x, ty = p2.y - p0.y;
+            const tl = Math.hypot(tx, ty);
+            if (tl > 0.01) {
+              const hLen = Math.min(segLen * 0.36, tl * 0.22);
+              c1x = p1.x + (tx / tl) * hLen;
+              c1y = p1.y + (ty / tl) * hLen;
+            }
+          }
+          // Incoming tangent handle into p2
+          let c2x = p2.x, c2y = p2.y;
+          if (p2.smooth) {
+            const tx = p3.x - p1.x, ty = p3.y - p1.y;
+            const tl = Math.hypot(tx, ty);
+            if (tl > 0.01) {
+              const hLen = Math.min(segLen * 0.36, tl * 0.22);
+              c2x = p2.x - (tx / tl) * hLen;
+              c2y = p2.y - (ty / tl) * hLen;
+            }
+          }
+          d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+        }
+      }
+      if (closed) d += ' Z';
+      return d;
+    }
+
+    function updatePathHudUi() {
+      const bar = document.getElementById('path-hud-bar');
+      if (!bar) return;
+      const show = state.tool === 'shape_path';
+      bar.classList.toggle('hidden', !show);
+      if (!show) return;
+      const btnCorner = document.getElementById('path-mode-corner');
+      const btnSmooth = document.getElementById('path-mode-smooth');
+      if (btnCorner && btnSmooth) {
+        btnCorner.className = !pathDrawSmooth
+          ? 'px-2 py-1 rounded-md bg-white text-cyan-800 font-semibold shadow-sm text-[11px]'
+          : 'px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 font-semibold text-[11px]';
+        btnSmooth.className = pathDrawSmooth
+          ? 'px-2 py-1 rounded-md bg-white text-cyan-800 font-semibold shadow-sm text-[11px]'
+          : 'px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 font-semibold text-[11px]';
+      }
+      const cntEl = document.getElementById('path-hud-count');
+      if (cntEl) cntEl.textContent = `${activePathPoints.length} pkt`;
+      const btnClose = document.getElementById('path-btn-close');
+      const btnOpen = document.getElementById('path-btn-open');
+      const btnUndo = document.getElementById('path-btn-undo');
+      if (btnClose) btnClose.disabled = activePathPoints.length < 3;
+      if (btnOpen) btnOpen.disabled = activePathPoints.length < 2;
+      if (btnUndo) btnUndo.disabled = activePathPoints.length < 1;
+    }
+
+    function finalizeActivePath(closePath = false) {
+      const minPts = closePath ? 3 : 2;
+      if (activePathPoints.length < minPts) return null;
+      pushHistory();
+      const shp = {
+        id: uid('shp'),
+        kind: 'path',
+        points: activePathPoints.map(pt => ({ x: Number(pt.x.toFixed(4)), y: Number(pt.y.toFixed(4)), smooth: Boolean(pt.smooth) })),
+        closed: Boolean(closePath),
+        x1: 0, y1: 0, x2: 0, y2: 0,
+        strokeColor: '#0f172a',
+        strokeWidth: 2,
+        dashStyle: 'solid',
+        fillColor: '#3b82f6',
+        fillOpacity: closePath ? 0.25 : 0,
+        arrowStart: false,
+        arrowEnd: false,
+        label: '',
+        labelOffset: { dx: 0, dy: 0 },
+        layerId: state.activeLayerId || null,
+        locked: false
+      };
+      syncPathBounds(shp);
+      state.shapes.push(shp);
+      activePathPoints = [];
+      selectSingle('shape', shp.id);
+      updatePathHudUi();
+      scheduleRender();
+      renderRightPanel();
+      showToast(closePath ? 'Lukket form oprettet — vælg fyldfarve i panelet til højre' : 'Fri kurve oprettet');
+      return shp;
+    }
+
+    function insertRegularPolygon(sides = 6, radiusM = 1.4) {
+      if (isActiveLayerBlockedForDrawing()) return null;
+      const n = Math.max(3, Math.min(24, Math.round(Number(sides) || 6)));
+      const rect = svgEl.getBoundingClientRect();
+      const center = screenToWorld(rect.width * 0.5, rect.height * 0.5);
+      const pts = [];
+      const startAng = n % 2 === 0 ? 0 : Math.PI / 2;
+      for (let i = 0; i < n; i++) {
+        const a = startAng + (i * 2 * Math.PI) / n;
+        pts.push({
+          x: Number((center.x + radiusM * Math.cos(a)).toFixed(4)),
+          y: Number((center.y + radiusM * Math.sin(a)).toFixed(4)),
+          smooth: false
+        });
+      }
+      pushHistory();
+      const shp = {
+        id: uid('shp'),
+        kind: 'path',
+        points: pts,
+        closed: true,
+        x1: 0, y1: 0, x2: 0, y2: 0,
+        strokeColor: '#0f172a',
+        strokeWidth: 2,
+        dashStyle: 'solid',
+        fillColor: '#3b82f6',
+        fillOpacity: 0.25,
+        arrowStart: false,
+        arrowEnd: false,
+        label: '',
+        labelOffset: { dx: 0, dy: 0 },
+        layerId: state.activeLayerId || null,
+        locked: false
+      };
+      syncPathBounds(shp);
+      state.shapes.push(shp);
+      activePathPoints = [];
+      selectSingle('shape', shp.id);
+      setTool('select');
+      scheduleRender();
+      renderRightPanel();
+      showToast(`Indsatte regulær ${n}-kant`);
+      return shp;
+    }
+
     function renderShapes() {
       layerShapes.innerHTML = '';
       (state.shapes || []).forEach(shp => {
@@ -4767,6 +5236,38 @@
             cx, cy, rx, ry,
             fill: fillCol, 'fill-opacity': fillOpacity, stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr
           }));
+        } else if (shp.kind === 'path' && Array.isArray(shp.points) && shp.points.length >= 2) {
+          const svgPts = shp.points.map(pt => {
+            const sp = worldToSvg(pt.x, pt.y);
+            return { x: sp.x, y: sp.y, smooth: Boolean(pt.smooth) };
+          });
+          const d = buildCurvatureSvgPathD(svgPts, Boolean(shp.closed));
+          // Wide invisible hit stroke so even thin unfilled curves are effortless to click
+          grp.appendChild(createSvgElement('path', {
+            d, fill: shp.closed ? 'transparent' : 'none', stroke: 'transparent', 'stroke-width': 14
+          }));
+          grp.appendChild(createSvgElement('path', {
+            d,
+            fill: fillCol,
+            'fill-opacity': fillOpacity,
+            stroke: col,
+            'stroke-width': sw,
+            'stroke-dasharray': dashArr,
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round'
+          }));
+          if (!shp.closed && svgPts.length >= 2) {
+            if (shp.arrowEnd) {
+              const a = svgPts[svgPts.length - 2], b = svgPts[svgPts.length - 1];
+              const dl = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+              drawArrowHead(b.x, b.y, (b.x - a.x) / dl, (b.y - a.y) / dl);
+            }
+            if (shp.arrowStart) {
+              const a = svgPts[0], b = svgPts[1];
+              const dl = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+              drawArrowHead(a.x, a.y, (a.x - b.x) / dl, (a.y - b.y) / dl);
+            }
+          }
         }
 
         if (shp.label) {
@@ -7232,6 +7733,48 @@
         }));
       }
 
+      // 3B. Curvature / Freeform Path tool live preview
+      if (state.tool === 'shape_path' && activePathPoints.length > 0) {
+        const spPts = activePathPoints.map(pt => {
+          const sp = worldToSvg(pt.x, pt.y);
+          return { x: sp.x, y: sp.y, smooth: Boolean(pt.smooth) };
+        });
+        const spMouse = worldToSvg(mouseWorld.x, mouseWorld.y);
+        const snapClose = activePathPoints.length >= 3 && Math.hypot(spMouse.x - spPts[0].x, spMouse.y - spPts[0].y) <= 14;
+        const previewPts = snapClose ? spPts : [...spPts, { x: spMouse.x, y: spMouse.y, smooth: Boolean(pathDrawSmooth) }];
+        const dPrev = buildCurvatureSvgPathD(previewPts, snapClose);
+        overlayGrp.appendChild(createSvgElement('path', {
+          d: dPrev,
+          fill: snapClose ? 'rgba(8, 145, 178, 0.16)' : 'none',
+          stroke: '#0891b2',
+          'stroke-width': 2,
+          'stroke-dasharray': snapClose ? null : '5 4',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round'
+        }));
+        spPts.forEach((p, idx) => {
+          if (idx === 0 && snapClose) {
+            overlayGrp.appendChild(createSvgElement('circle', {
+              cx: p.x, cy: p.y, r: 9, fill: 'rgba(5, 150, 105, 0.18)', stroke: '#059669', 'stroke-width': 2
+            }));
+          }
+          if (p.smooth) {
+            overlayGrp.appendChild(createSvgElement('circle', {
+              cx: p.x, cy: p.y, r: 4.5, fill: '#ffffff', stroke: idx === 0 && snapClose ? '#059669' : '#0891b2', 'stroke-width': 2
+            }));
+          } else {
+            overlayGrp.appendChild(createSvgElement('rect', {
+              x: p.x - 4, y: p.y - 4, width: 8, height: 8, fill: '#ffffff', stroke: idx === 0 && snapClose ? '#059669' : '#0891b2', 'stroke-width': 2
+            }));
+          }
+        });
+        if (snapClose) {
+          overlayGrp.appendChild(createRichSvgText('Klik for at lukke & fylde', {
+            x: spPts[0].x, y: spPts[0].y - 14, fill: '#059669', 'font-size': 11, 'font-weight': '700', 'text-anchor': 'middle'
+          }));
+        }
+      }
+
       // 3. Angle tool preview
       if (state.tool === 'angle' && angleClickPoints.length > 0) {
         const sp1 = worldToSvg(angleClickPoints[0].x, angleClickPoints[0].y);
@@ -7469,6 +8012,76 @@
         } else if (type === 'shape') {
           const shp = (state.shapes || []).find(x => x.id === id);
           if (shp && !isItemLocked('shape', shp)) {
+            if (shp.kind === 'path' && Array.isArray(shp.points) && shp.points.length >= 2) {
+              const pts = shp.points;
+              const segCount = shp.closed ? pts.length : (pts.length - 1);
+              // Midpoint '+' handles to insert new vertices / curve points directly on any segment
+              for (let i = 0; i < segCount; i++) {
+                const a = pts[i];
+                const b = pts[(i + 1) % pts.length];
+                const sa = worldToSvg(a.x, a.y);
+                const sb = worldToSvg(b.x, b.y);
+                if (Math.hypot(sb.x - sa.x, sb.y - sa.y) < 22) continue;
+                const mx = (sa.x + sb.x) * 0.5;
+                const my = (sa.y + sb.y) * 0.5;
+                const midGrp = createSvgElement('g', { style: 'cursor: copy;' });
+                midGrp.appendChild(createSvgElement('circle', {
+                  cx: mx, cy: my, r: 5, fill: '#ffffff', 'fill-opacity': 0.9, stroke: '#0891b2', 'stroke-width': 1.4
+                }));
+                midGrp.appendChild(createSvgElement('line', { x1: mx - 2.6, y1: my, x2: mx + 2.6, y2: my, stroke: '#0891b2', 'stroke-width': 1.3 }));
+                midGrp.appendChild(createSvgElement('line', { x1: mx, y1: my - 2.6, x2: mx, y2: my + 2.6, stroke: '#0891b2', 'stroke-width': 1.3 }));
+                midGrp.addEventListener('mousedown', e => {
+                  e.stopPropagation();
+                  pushHistory();
+                  const newPt = {
+                    x: Number(((a.x + b.x) * 0.5).toFixed(4)),
+                    y: Number(((a.y + b.y) * 0.5).toFixed(4)),
+                    smooth: Boolean(a.smooth || b.smooth)
+                  };
+                  pts.splice(i + 1, 0, newPt);
+                  syncPathBounds(shp);
+                  dragState = { mode: 'drag_path_pt', shp, ptIdx: i + 1 };
+                  scheduleRender();
+                });
+                overlayGrp.appendChild(midGrp);
+              }
+              // Vertex anchor handles: square = corner, circle = smooth curve; dblclick toggles; Alt+click deletes
+              pts.forEach((pt, idx) => {
+                const sp = worldToSvg(pt.x, pt.y);
+                const h = pt.smooth
+                  ? createSvgElement('circle', {
+                      cx: sp.x, cy: sp.y, r: 5.5, fill: '#ffffff', stroke: '#0891b2', 'stroke-width': 2.2, style: 'cursor: move;'
+                    })
+                  : createSvgElement('rect', {
+                      x: sp.x - 5, y: sp.y - 5, width: 10, height: 10, fill: '#ffffff', stroke: '#2563eb', 'stroke-width': 2.2, style: 'cursor: move;'
+                    });
+                h.addEventListener('mousedown', e => {
+                  e.stopPropagation();
+                  if (e.altKey) {
+                    const minPts = shp.closed ? 3 : 2;
+                    if (pts.length > minPts) {
+                      pushHistory();
+                      pts.splice(idx, 1);
+                      syncPathBounds(shp);
+                      scheduleRender();
+                      renderRightPanel();
+                      showToast('Fjernede punkt fra form');
+                    }
+                    return;
+                  }
+                  pushHistory();
+                  dragState = { mode: 'drag_path_pt', shp, ptIdx: idx };
+                });
+                h.addEventListener('dblclick', e => {
+                  e.stopPropagation();
+                  pushHistory();
+                  pt.smooth = !pt.smooth;
+                  scheduleRender();
+                  showToast(pt.smooth ? 'Skiftede punkt til blød kurve' : 'Skiftede punkt til skarpt hjørne');
+                });
+                overlayGrp.appendChild(h);
+              });
+            } else {
             const p1 = worldToSvg(shp.x1, shp.y1);
             const p2 = worldToSvg(shp.x2, shp.y2);
             if (shp.kind === 'line' || shp.kind === 'parabola') {
@@ -7507,6 +8120,7 @@
                   dragState = { mode: 'resize_shape_box', shp, anchorX: c.ax, anchorY: c.ay };
                 });
               });
+            }
             }
           }
         } else if (type === 'image') {
@@ -7609,6 +8223,8 @@
       state.tool = newTool;
       twoPointStart = null;
       angleClickPoints = [];
+      activePathPoints = [];
+      updatePathHudUi();
 
       document.querySelectorAll('.tool-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tool === newTool);
@@ -7638,6 +8254,7 @@
         shape_triangle: 'Trekant: Træk eller klik i to hjørner for at tegne en trekant.',
         shape_rect: 'Firkant: Træk eller klik i to hjørner (hold Shift for kvadrat).',
         shape_ellipse: 'Cirkel / Ellipse: Træk eller klik i to hjørner (hold Shift for cirkel).',
+        shape_path: 'Fri form / Kurve (Y): Klik punkter for at tegne polygoner eller kurver (Alt+klik skifter hjørne/kurve). Klik på startpunktet for at lukke & fylde, eller tryk Enter.',
         dimension: 'Mållinje (D): Klik i to punkter eller knuder for at målsætte afstand.',
         angle: 'Vinkelmål (A): Klik i 3 punkter: 1) første ben → 2) toppunkt → 3) andet ben.',
         text: 'Fritekst / Ligning (T): Klik præcis hvor teksten skal stå (hold Shift for gitter-snap).'
@@ -7688,7 +8305,7 @@
       if (e.button !== 0 || spacePanning) return;
 
       // If a drawing/placement/selection-box tool is active, delegate click to canvas coordinate handler
-      if (['beam', 'column', 'truss', 'dimension', 'angle', 'text', 'table', 'comment', 'calibrate_image', 'quiz_draw', 'node', 'marquee', 'export_region', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
+      if (['beam', 'column', 'truss', 'dimension', 'angle', 'text', 'table', 'comment', 'calibrate_image', 'quiz_draw', 'node', 'marquee', 'export_region', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse', 'shape_path'].includes(state.tool)) {
         return;
       }
 
@@ -8178,7 +8795,11 @@
         moveBeamCuts: moveBeamCuts.map(bc => ({ item: bc, x: bc.x || 0, y: bc.y || 0 })),
         moveGridLines: moveGridLines.map(gl => ({ item: gl, x1: gl.x1, y1: gl.y1, x2: gl.x2, y2: gl.y2 })),
         moveArrows: moveArrows.map(ar => ({ item: ar, x1: ar.x1, y1: ar.y1, x2: ar.x2, y2: ar.y2 })),
-        moveShapes: moveShapes.map(sh => ({ item: sh, x1: sh.x1, y1: sh.y1, x2: sh.x2, y2: sh.y2 })),
+        moveShapes: moveShapes.map(sh => ({
+          item: sh,
+          x1: sh.x1, y1: sh.y1, x2: sh.x2, y2: sh.y2,
+          pts: (sh.kind === 'path' && Array.isArray(sh.points)) ? sh.points.map(p => ({ x: p.x, y: p.y })) : null
+        })),
         moveImages: moveImages.map(im => ({ item: im, x1: im.x1, y1: im.y1, x2: im.x2, y2: im.y2 })),
         moveTexts: moveTexts.map(t => ({ item: t, x: t.x, y: t.y })),
         moveCompasses: moveCompasses.map(c => ({ item: c, x: c.x, y: c.y })),
@@ -8470,6 +9091,27 @@
         state.beamCuts.push(bc);
         selectSingle('beamcut', bc.id);
         setTool('select');
+        return;
+      }
+
+      // Curvature / Freeform Path tool (click points, click first point to close & fill, double-click or Enter to finish open)
+      if (state.tool === 'shape_path') {
+        if (isActiveLayerBlockedForDrawing()) return;
+        if (activePathPoints.length >= 3) {
+          const sp0 = worldToSvg(activePathPoints[0].x, activePathPoints[0].y);
+          if (Math.hypot(sp.x - sp0.x, sp.y - sp0.y) <= 14) {
+            finalizeActivePath(true);
+            return;
+          }
+        }
+        if (activePathPoints.length >= 2 && e.detail >= 2) {
+          finalizeActivePath(false);
+          return;
+        }
+        const ptSmooth = e.altKey ? !pathDrawSmooth : pathDrawSmooth;
+        activePathPoints.push({ x: snapped.x, y: snapped.y, smooth: Boolean(ptSmooth) });
+        updatePathHudUi();
+        scheduleRender();
         return;
       }
 
@@ -9056,6 +9698,18 @@
         return;
       }
 
+      if (dragState.mode === 'drag_path_pt') {
+        const pt = dragState.shp && dragState.shp.points && dragState.shp.points[dragState.ptIdx];
+        if (pt) {
+          pt.x = snapped.x;
+          pt.y = snapped.y;
+          syncPathBounds(dragState.shp);
+          scheduleRender();
+          renderRightPanel();
+        }
+        return;
+      }
+
       if (dragState.mode === 'drag_shape_pt') {
         if (dragState.ptIdx === 1) {
           dragState.shp.x1 = snapped.x;
@@ -9231,8 +9885,18 @@
         });
 
         dragState.moveShapes.forEach(entry => {
-          entry.item.x1 = entry.x1 + dx; entry.item.y1 = entry.y1 + dy;
-          entry.item.x2 = entry.x2 + dx; entry.item.y2 = entry.y2 + dy;
+          if (entry.item.kind === 'path' && Array.isArray(entry.pts) && Array.isArray(entry.item.points)) {
+            entry.item.points.forEach((pt, i) => {
+              if (entry.pts[i]) {
+                pt.x = Number((entry.pts[i].x + dx).toFixed(4));
+                pt.y = Number((entry.pts[i].y + dy).toFixed(4));
+              }
+            });
+            syncPathBounds(entry.item);
+          } else {
+            entry.item.x1 = entry.x1 + dx; entry.item.y1 = entry.y1 + dy;
+            entry.item.x2 = entry.x2 + dx; entry.item.y2 = entry.y2 + dy;
+          }
         });
 
         (dragState.moveImages || []).forEach(entry => {
@@ -9503,7 +10167,13 @@
       state.arrows.forEach(ar => pts.push({ x: ar.x1, y: ar.y1 }, { x: ar.x2, y: ar.y2 }));
       (state.gridLines || []).forEach(gl => pts.push({ x: gl.x1, y: gl.y1 }, { x: gl.x2, y: gl.y2 }));
       (state.beamCuts || []).forEach(bc => { if (!bc.memberId) pts.push({ x: bc.x || 0, y: bc.y || 0 }); });
-      (state.shapes || []).forEach(sh => pts.push({ x: sh.x1, y: sh.y1 }, { x: sh.x2, y: sh.y2 }));
+      (state.shapes || []).forEach(sh => {
+        if (sh.kind === 'path' && Array.isArray(sh.points) && sh.points.length) {
+          sh.points.forEach(pt => pts.push({ x: pt.x, y: pt.y }));
+        } else {
+          pts.push({ x: sh.x1, y: sh.y1 }, { x: sh.x2, y: sh.y2 });
+        }
+      });
       (state.images || []).forEach(im => pts.push({ x: im.x1, y: im.y1 }, { x: im.x2, y: im.y2 }));
       state.texts.forEach(t => pts.push({ x: t.x, y: t.y }));
       (state.compasses || []).forEach(c => pts.push({ x: c.x, y: c.y }));
@@ -9593,7 +10263,20 @@
         return;
       }
 
+      if (e.key === 'Enter' && state.tool === 'shape_path' && activePathPoints.length >= 2) {
+        e.preventDefault();
+        finalizeActivePath(Boolean(e.shiftKey && activePathPoints.length >= 3));
+        return;
+      }
+
       if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '\\') {
+        if (state.tool === 'shape_path' && activePathPoints.length > 0) {
+          e.preventDefault();
+          activePathPoints.pop();
+          updatePathHudUi();
+          scheduleRender();
+          return;
+        }
         e.preventDefault();
         deleteSelection();
         return;
@@ -9602,6 +10285,8 @@
       if (e.key === 'Escape') {
         twoPointStart = null;
         angleClickPoints = [];
+        activePathPoints = [];
+        updatePathHudUi();
         state.selection = [];
         setTool('select');
         renderRightPanel();
@@ -9626,6 +10311,7 @@
         u: 'gridline',
         e: 'arrow',
         l: 'shape_line',
+        y: 'shape_path',
         d: 'dimension',
         a: 'angle',
         t: 'text',
@@ -9687,8 +10373,16 @@
         it.x = Number((it.x + dx).toFixed(4));
         it.y = Number((it.y + dy).toFixed(4));
       } else if (['shape', 'image', 'arrow', 'dimension', 'gridline', 'sectioncut'].includes(ent.type)) {
-        it.x1 = Number((it.x1 + dx).toFixed(4)); it.y1 = Number((it.y1 + dy).toFixed(4));
-        it.x2 = Number((it.x2 + dx).toFixed(4)); it.y2 = Number((it.y2 + dy).toFixed(4));
+        if (ent.type === 'shape' && it.kind === 'path' && Array.isArray(it.points)) {
+          it.points.forEach(pt => {
+            pt.x = Number((pt.x + dx).toFixed(4));
+            pt.y = Number((pt.y + dy).toFixed(4));
+          });
+          syncPathBounds(it);
+        } else {
+          it.x1 = Number((it.x1 + dx).toFixed(4)); it.y1 = Number((it.y1 + dy).toFixed(4));
+          it.x2 = Number((it.x2 + dx).toFixed(4)); it.y2 = Number((it.y2 + dy).toFixed(4));
+        }
       }
     }
 
@@ -11838,10 +12532,11 @@
         return;
       }
 
-      // 10B. FREE GEOMETRIC SHAPE INSPECTOR (Line, Parabola, Triangle, Rect, Ellipse)
+      // 10B. FREE GEOMETRIC SHAPE INSPECTOR (Line, Parabola, Triangle, Rect, Ellipse, Path/Curvature)
       if (type === 'shape') {
         const shp = item;
-        const kindNames = { line: 'Fri linje', parabola: 'Parabel', triangle: 'Trekant', rect: 'Firkant', ellipse: 'Cirkel / Ellipse' };
+        if (shp.kind === 'path') syncPathBounds(shp);
+        const kindNames = { line: 'Fri linje', parabola: 'Parabel', triangle: 'Trekant', rect: 'Firkant', ellipse: 'Cirkel / Ellipse', path: 'Fri form / Kurve' };
         const unitMul = state.unit === 'mm' ? 1000 : 1;
         const unitStr = state.unit === 'mm' ? 'mm' : 'm';
         const wM = Math.abs(shp.x2 - shp.x1);
@@ -11865,6 +12560,22 @@
               <input id="insp-shp-h" type="number" step="any" min="0.01" value="${Number((hM * unitMul).toFixed(3))}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono" />
             </div>
           </div>`}
+
+          ${shp.kind === 'path' ? `
+          <div class="p-2.5 rounded-lg bg-cyan-50/70 border border-cyan-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-cyan-900 text-[11px]">Kurve &amp; Polygon (${(shp.points || []).length} punkter)</span>
+              <label class="flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-cyan-900">
+                <input id="insp-path-closed" type="checkbox" ${shp.closed ? 'checked' : ''} class="rounded accent-cyan-600" />
+                <span>Lukket</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="insp-path-all-corner" type="button" class="py-1 px-2 rounded-lg bg-white hover:bg-cyan-100 text-cyan-900 border border-cyan-200 font-semibold text-[10.5px]">📐 Skarpe hjørner</button>
+              <button id="insp-path-all-smooth" type="button" class="py-1 px-2 rounded-lg bg-white hover:bg-cyan-100 text-cyan-900 border border-cyan-200 font-semibold text-[10.5px]">〰️ Bløde kurver</button>
+            </div>
+            <div class="text-[10px] text-cyan-800/90 leading-snug">Træk punkter på lærredet · <strong>Dobbeltklik</strong> punkt skifter hjørne ↔ kurve · Klik <strong>+</strong> for nyt punkt · <strong>Alt+klik</strong> sletter punkt.</div>
+          </div>` : ''}
 
           ${shp.kind === 'parabola' ? `
           <div>
@@ -11898,7 +12609,7 @@
             </div>
           </div>
 
-          ${(shp.kind === 'line' || shp.kind === 'parabola') ? `
+          ${(shp.kind === 'line' || shp.kind === 'parabola' || (shp.kind === 'path' && !shp.closed)) ? `
           <div class="flex items-center gap-4">
             <label class="flex items-center gap-1.5 cursor-pointer">
               <input id="insp-shp-arr1" type="checkbox" ${shp.arrowStart ? 'checked' : ''} class="rounded accent-blue-600" />
@@ -11954,8 +12665,15 @@
             const nw = (parseFloat(e.target.value) || 0) / unitMul;
             if (nw > 0.005) {
               pushHistory();
-              const signX = shp.x2 >= shp.x1 ? 1 : -1;
-              shp.x2 = Number((shp.x1 + signX * nw).toFixed(4));
+              if (shp.kind === 'path' && Array.isArray(shp.points) && wM > 1e-5) {
+                const factor = nw / wM;
+                const minX = Math.min(shp.x1, shp.x2);
+                shp.points.forEach(pt => { pt.x = Number((minX + (pt.x - minX) * factor).toFixed(4)); });
+                syncPathBounds(shp);
+              } else {
+                const signX = shp.x2 >= shp.x1 ? 1 : -1;
+                shp.x2 = Number((shp.x1 + signX * nw).toFixed(4));
+              }
               scheduleRender();
             }
           };
@@ -11966,10 +12684,46 @@
             const nh = (parseFloat(e.target.value) || 0) / unitMul;
             if (nh > 0.005) {
               pushHistory();
-              const signY = shp.y2 >= shp.y1 ? 1 : -1;
-              shp.y2 = Number((shp.y1 + signY * nh).toFixed(4));
+              if (shp.kind === 'path' && Array.isArray(shp.points) && hM > 1e-5) {
+                const factor = nh / hM;
+                const minY = Math.min(shp.y1, shp.y2);
+                shp.points.forEach(pt => { pt.y = Number((minY + (pt.y - minY) * factor).toFixed(4)); });
+                syncPathBounds(shp);
+              } else {
+                const signY = shp.y2 >= shp.y1 ? 1 : -1;
+                shp.y2 = Number((shp.y1 + signY * nh).toFixed(4));
+              }
               scheduleRender();
             }
+          };
+        }
+        const pathClosedChk = document.getElementById('insp-path-closed');
+        if (pathClosedChk) {
+          pathClosedChk.onchange = e => {
+            pushHistory();
+            shp.closed = e.target.checked;
+            if (shp.closed && (Number(shp.fillOpacity) || 0) === 0) shp.fillOpacity = 0.25;
+            scheduleRender();
+            renderInspectorTab();
+            bindLayerSelectorForInspector();
+          };
+        }
+        const pathCornerBtn = document.getElementById('insp-path-all-corner');
+        if (pathCornerBtn) {
+          pathCornerBtn.onclick = () => {
+            pushHistory();
+            (shp.points || []).forEach(pt => { pt.smooth = false; });
+            scheduleRender();
+            showToast('Alle punkter sat til skarpe hjørner');
+          };
+        }
+        const pathSmoothBtn = document.getElementById('insp-path-all-smooth');
+        if (pathSmoothBtn) {
+          pathSmoothBtn.onclick = () => {
+            pushHistory();
+            (shp.points || []).forEach(pt => { pt.smooth = true; });
+            scheduleRender();
+            showToast('Alle punkter sat til bløde kurver');
           };
         }
         const sagInp = document.getElementById('insp-shp-sag');
@@ -16768,6 +17522,20 @@
       const qExit = document.getElementById('quiz-exit-btn');
       if (qExit) qExit.onclick = () => exitMomentQuiz();
 
+      // Curvature / Freeform Path HUD buttons
+      const pModeCorner = document.getElementById('path-mode-corner');
+      const pModeSmooth = document.getElementById('path-mode-smooth');
+      const pBtnClose = document.getElementById('path-btn-close');
+      const pBtnOpen = document.getElementById('path-btn-open');
+      const pBtnUndo = document.getElementById('path-btn-undo');
+      const pBtnHex = document.getElementById('path-btn-hex');
+      if (pModeCorner) pModeCorner.onclick = () => { pathDrawSmooth = false; updatePathHudUi(); scheduleRender(); };
+      if (pModeSmooth) pModeSmooth.onclick = () => { pathDrawSmooth = true; updatePathHudUi(); scheduleRender(); };
+      if (pBtnClose) pBtnClose.onclick = () => finalizeActivePath(true);
+      if (pBtnOpen) pBtnOpen.onclick = () => finalizeActivePath(false);
+      if (pBtnUndo) pBtnUndo.onclick = () => { if (activePathPoints.length > 0) { activePathPoints.pop(); updatePathHudUi(); scheduleRender(); } };
+      if (pBtnHex) pBtnHex.onclick = () => insertRegularPolygon(6, 1.4);
+
       // Templates dropdown
       const tplSel = document.getElementById('template-select');
       tplSel.addEventListener('change', e => {
@@ -16848,10 +17616,36 @@
         if (mLive) mLive.onclick = () => { authMenu.classList.add('hidden'); openLiveSessionModal(); };
         if (mChat) mChat.onclick = () => {
           authMenu.classList.add('hidden');
-          if (friendsCache.length > 0) openFriendChat(friendsCache[0]);
-          else openSavedDrawingsModal('friends');
+          openChatDrawer();
         };
         if (mLogout) mLogout.onclick = () => { authMenu.classList.add('hidden'); closeFriendChat(); signOutGoogle(); };
+      }
+
+      // Header quick-chat button + notification popup clicks + friend search
+      const hdrChatBtn = document.getElementById('btn-header-chat');
+      if (hdrChatBtn) {
+        hdrChatBtn.onclick = () => {
+          const dr = document.getElementById('friend-chat-drawer');
+          if (dr && !dr.classList.contains('hidden')) closeFriendChat();
+          else openChatDrawer();
+        };
+      }
+      const chatSearchInp = document.getElementById('chat-friend-search');
+      if (chatSearchInp) chatSearchInp.oninput = () => renderChatFriendList();
+      const chatNotifBox = document.getElementById('chat-notif-toast');
+      const chatNotifDismiss = document.getElementById('chat-notif-dismiss');
+      if (chatNotifDismiss) {
+        chatNotifDismiss.onclick = e => {
+          e.stopPropagation();
+          if (chatNotifBox) chatNotifBox.classList.add('hidden');
+        };
+      }
+      if (chatNotifBox) {
+        chatNotifBox.onclick = () => {
+          chatNotifBox.classList.add('hidden');
+          if (chatNotifTargetFriend) openChatDrawer(chatNotifTargetFriend);
+          else openChatDrawer();
+        };
       }
 
       // Friend Chat drawer controls
