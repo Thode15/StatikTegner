@@ -83,7 +83,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.6 • Opdateret 17-12-2026 kl. 08:49</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.7 • Opdateret 17-12-2026 kl. 10:22</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -818,8 +818,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.5.6';
-    const APP_BUILD_TIME = '17-12-2026 kl. 08:49';
+    const APP_VERSION = 'v1.5.7';
+    const APP_BUILD_TIME = '17-12-2026 kl. 10:22';
 
     const FONT_OPTIONS = [
       { value: "'Inter', sans-serif", label: 'Inter (Moderne teknisk)' },
@@ -6131,6 +6131,29 @@
       }
     }
 
+    function getShapeRotationCenterSvg(shp, p1, p2) {
+      if (shp && shp.kind === 'path' && Array.isArray(shp.points) && shp.points.length > 0) {
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        shp.points.forEach(pt => {
+          const sp = worldToSvg(pt.x, pt.y);
+          if (sp.x < minX) minX = sp.x;
+          if (sp.x > maxX) maxX = sp.x;
+          if (sp.y < minY) minY = sp.y;
+          if (sp.y > maxY) maxY = sp.y;
+        });
+        if (Number.isFinite(minX)) return { x: (minX + maxX) * 0.5, y: (minY + maxY) * 0.5 };
+      }
+      return { x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5 };
+    }
+
+    function rotateSvgPoint(x, y, cx, cy, deg) {
+      const rad = (Number(deg) || 0) * Math.PI / 180;
+      if (Math.abs(rad) < 1e-6) return { x, y };
+      const c = Math.cos(rad), s = Math.sin(rad);
+      const dx = x - cx, dy = y - cy;
+      return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c };
+    }
+
     function renderShapes() {
       layerShapes.innerHTML = '';
       (state.shapes || []).forEach(shp => {
@@ -6144,13 +6167,18 @@
         const fillCol = fillOpacity > 0 ? (shp.fillColor || '#3b82f6') : 'none';
 
         const grp = createSvgElement('g', { style: 'cursor: pointer;', 'data-layer-id': shp.layerId || '' });
+        const rotDeg = Number(shp.rotationDeg) || 0;
+        const rc = getShapeRotationCenterSvg(shp, p1, p2);
+        const shapeTarget = Math.abs(rotDeg) > 1e-3
+          ? createSvgElement('g', { transform: `rotate(${rotDeg.toFixed(2)} ${rc.x.toFixed(1)} ${rc.y.toFixed(1)})` })
+          : grp;
 
         const drawArrowHead = (tipX, tipY, dirUx, dirUy) => {
           const headL = Math.max(8, 6 + sw * 1.5);
           const headW = Math.max(4, 2.6 + sw * 0.8);
           const px = -dirUy;
           const py = dirUx;
-          grp.appendChild(createSvgElement('polygon', {
+          shapeTarget.appendChild(createSvgElement('polygon', {
             points: `${tipX.toFixed(1)},${tipY.toFixed(1)} ${(tipX - dirUx * headL + px * headW).toFixed(1)},${(tipY - dirUy * headL + py * headW).toFixed(1)} ${(tipX - dirUx * headL - px * headW).toFixed(1)},${(tipY - dirUy * headL - py * headW).toFixed(1)}`,
             fill: col
           }));
@@ -6162,11 +6190,11 @@
           const len = Math.hypot(dx, dy) || 1;
           const ux = dx / len;
           const uy = dy / len;
-          grp.appendChild(createSvgElement('line', {
+          shapeTarget.appendChild(createSvgElement('line', {
             x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
             stroke: 'transparent', 'stroke-width': 14
           }));
-          grp.appendChild(createSvgElement('line', {
+          shapeTarget.appendChild(createSvgElement('line', {
             x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
             stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr, 'stroke-linecap': 'round'
           }));
@@ -6186,14 +6214,14 @@
           const ctrlX = pmX + nx * (2 * sag);
           const ctrlY = pmY + ny * (2 * sag);
           const d = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-          grp.appendChild(createSvgElement('path', {
+          shapeTarget.appendChild(createSvgElement('path', {
             d, fill: 'none', stroke: 'transparent', 'stroke-width': 14
           }));
           if (fillOpacity > 0) {
-            grp.appendChild(createSvgElement('path', { d, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
+            shapeTarget.appendChild(createSvgElement('path', { d, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
           }
-          appendShapeHatchToGroup(grp, shp, p1, p2, col);
-          grp.appendChild(createSvgElement('path', {
+          appendShapeHatchToGroup(shapeTarget, shp, p1, p2, col);
+          shapeTarget.appendChild(createSvgElement('path', {
             d, fill: 'none', stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr, 'stroke-linecap': 'round'
           }));
           if (shp.arrowEnd) {
@@ -6214,10 +6242,10 @@
           const rw = Math.max(2, Math.abs(p2.x - p1.x));
           const rh = Math.max(2, Math.abs(p2.y - p1.y));
           if (fillOpacity > 0) {
-            grp.appendChild(createSvgElement('rect', { x: rx, y: ry, width: rw, height: rh, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
+            shapeTarget.appendChild(createSvgElement('rect', { x: rx, y: ry, width: rw, height: rh, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
           }
-          appendShapeHatchToGroup(grp, shp, p1, p2, col);
-          grp.appendChild(createSvgElement('rect', {
+          appendShapeHatchToGroup(shapeTarget, shp, p1, p2, col);
+          shapeTarget.appendChild(createSvgElement('rect', {
             x: rx, y: ry, width: rw, height: rh,
             fill: 'transparent', stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr, 'stroke-linejoin': 'round'
           }));
@@ -6233,10 +6261,10 @@
             pts = `${maxX.toFixed(1)},${minY.toFixed(1)} ${maxX.toFixed(1)},${maxY.toFixed(1)} ${minX.toFixed(1)},${maxY.toFixed(1)}`;
           }
           if (fillOpacity > 0) {
-            grp.appendChild(createSvgElement('polygon', { points: pts, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
+            shapeTarget.appendChild(createSvgElement('polygon', { points: pts, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
           }
-          appendShapeHatchToGroup(grp, shp, p1, p2, col);
-          grp.appendChild(createSvgElement('polygon', {
+          appendShapeHatchToGroup(shapeTarget, shp, p1, p2, col);
+          shapeTarget.appendChild(createSvgElement('polygon', {
             points: pts,
             fill: 'transparent', stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr, 'stroke-linejoin': 'round'
           }));
@@ -6246,10 +6274,10 @@
           const rx = Math.max(2, Math.abs(p2.x - p1.x) * 0.5);
           const ry = Math.max(2, Math.abs(p2.y - p1.y) * 0.5);
           if (fillOpacity > 0) {
-            grp.appendChild(createSvgElement('ellipse', { cx, cy, rx, ry, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
+            shapeTarget.appendChild(createSvgElement('ellipse', { cx, cy, rx, ry, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
           }
-          appendShapeHatchToGroup(grp, shp, p1, p2, col);
-          grp.appendChild(createSvgElement('ellipse', {
+          appendShapeHatchToGroup(shapeTarget, shp, p1, p2, col);
+          shapeTarget.appendChild(createSvgElement('ellipse', {
             cx, cy, rx, ry,
             fill: 'transparent', stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr
           }));
@@ -6260,14 +6288,14 @@
           });
           const d = buildCurvatureSvgPathD(svgPts, Boolean(shp.closed));
           // Wide invisible hit stroke so even thin unfilled curves are effortless to click
-          grp.appendChild(createSvgElement('path', {
+          shapeTarget.appendChild(createSvgElement('path', {
             d, fill: (shp.closed || (shp.hatchPattern && shp.hatchPattern !== 'none')) ? 'transparent' : 'none', stroke: 'transparent', 'stroke-width': 14
           }));
           if (fillOpacity > 0) {
-            grp.appendChild(createSvgElement('path', { d, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
+            shapeTarget.appendChild(createSvgElement('path', { d, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
           }
-          appendShapeHatchToGroup(grp, shp, p1, p2, col);
-          grp.appendChild(createSvgElement('path', {
+          appendShapeHatchToGroup(shapeTarget, shp, p1, p2, col);
+          shapeTarget.appendChild(createSvgElement('path', {
             d,
             fill: 'none',
             stroke: col,
@@ -6289,6 +6317,7 @@
             }
           }
         }
+        if (shapeTarget !== grp) grp.appendChild(shapeTarget);
 
         if (shp.label) {
           const lo = shp.labelOffset || { dx: 0, dy: 0 };
@@ -9256,6 +9285,8 @@
             } else {
               const minX = Math.min(shp.x1, shp.x2), maxX = Math.max(shp.x1, shp.x2);
               const minY = Math.min(shp.y1, shp.y2), maxY = Math.max(shp.y1, shp.y2);
+              const rc = getShapeRotationCenterSvg(shp, p1, p2);
+              const rotDeg = Number(shp.rotationDeg) || 0;
               const corners = [
                 { wx: minX, wy: maxY, ax: maxX, ay: minY, cur: 'nwse-resize' },
                 { wx: maxX, wy: maxY, ax: minX, ay: minY, cur: 'nesw-resize' },
@@ -9264,12 +9295,27 @@
               ];
               corners.forEach(c => {
                 const sp = worldToSvg(c.wx, c.wy);
-                addHandle(sp.x, sp.y, '#2563eb', c.cur, () => {
+                const rp = rotateSvgPoint(sp.x, sp.y, rc.x, rc.y, rotDeg);
+                addHandle(rp.x, rp.y, '#2563eb', c.cur, () => {
                   pushHistory();
                   dragState = { mode: 'resize_shape_box', shp, anchorX: c.ax, anchorY: c.ay };
                 });
               });
             }
+            // Rotation handle above top-center of any shape
+            const topCenterSvg = worldToSvg((Math.min(shp.x1, shp.x2) + Math.max(shp.x1, shp.x2)) * 0.5, Math.max(shp.y1, shp.y2));
+            const rcAll = getShapeRotationCenterSvg(shp, p1, p2);
+            const rotAll = Number(shp.rotationDeg) || 0;
+            const stemBase = rotateSvgPoint(topCenterSvg.x, topCenterSvg.y, rcAll.x, rcAll.y, rotAll);
+            const rotHandlePt = rotateSvgPoint(topCenterSvg.x, topCenterSvg.y - 26 * invZ, rcAll.x, rcAll.y, rotAll);
+            layerInteraction.appendChild(createSvgElement('line', {
+              x1: stemBase.x, y1: stemBase.y, x2: rotHandlePt.x, y2: rotHandlePt.y,
+              stroke: '#059669', 'stroke-width': (1.4 * invZ).toFixed(2)
+            }));
+            addHandle(rotHandlePt.x, rotHandlePt.y, '#059669', 'grab', () => {
+              pushHistory();
+              dragState = { mode: 'rotate_shape', shp, cx: rcAll.x, cy: rcAll.y };
+            });
             }
           }
         } else if (type === 'image') {
@@ -10689,6 +10735,15 @@
         let deg = Math.atan2(sp.y - dragState.cy, sp.x - dragState.cx) * 180 / Math.PI - 90;
         if (e.shiftKey) deg = Math.round(deg / 15) * 15;
         dragState.sup.rotationDeg = Math.round(deg);
+        scheduleRender();
+        renderRightPanel();
+        return;
+      }
+
+      if (dragState.mode === 'rotate_shape') {
+        let deg = Math.atan2(sp.y - dragState.cy, sp.x - dragState.cx) * 180 / Math.PI + 90;
+        if (e.shiftKey) deg = Math.round(deg / 15) * 15;
+        dragState.shp.rotationDeg = Math.round(deg);
         scheduleRender();
         renderRightPanel();
         return;
@@ -13944,6 +13999,16 @@
             <label class="block font-semibold text-slate-600 mb-1">Tekst ved pil (valfri)</label>
             <input id="insp-arr-lbl" type="text" placeholder="f.eks. R_A eller H_A" value="${escapeAttr(arr.label || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
           </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-semibold text-slate-600">Rotation: <span id="insp-shp-rot-val">${Math.round(Number(shp.rotationDeg) || 0)}°</span></label>
+              <div class="flex gap-1">
+                ${[0, 45, 90, -45].map(deg => `<button type="button" data-shprot="${deg}" class="shp-rot-preset px-1.5 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[10px] font-mono font-semibold">${deg}°</button>`).join('')}
+              </div>
+            </div>
+            <input id="insp-shp-rot" type="range" min="-180" max="180" step="1" value="${Math.round(Number(shp.rotationDeg) || 0)}" class="w-full accent-emerald-600" />
+          </div>
+
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Stregtype</label>
@@ -14050,6 +14115,16 @@
             </select>
           </div>` : ''}
 
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-semibold text-slate-600">Rotation: <span id="insp-shp-rot-val">${Math.round(Number(shp.rotationDeg) || 0)}°</span></label>
+              <div class="flex gap-1">
+                ${[0, 45, 90, -45].map(deg => `<button type="button" data-shprot="${deg}" class="shp-rot-preset px-1.5 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[10px] font-mono font-semibold">${deg}°</button>`).join('')}
+              </div>
+            </div>
+            <input id="insp-shp-rot" type="range" min="-180" max="180" step="1" value="${Math.round(Number(shp.rotationDeg) || 0)}" class="w-full accent-emerald-600" />
+          </div>
+
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Stregtype</label>
@@ -14145,6 +14220,25 @@
           };
         }
         const wInp = document.getElementById('insp-shp-w');
+        const rotInp = document.getElementById('insp-shp-rot');
+        if (rotInp) {
+          rotInp.oninput = e => {
+            shp.rotationDeg = parseFloat(e.target.value) || 0;
+            const vEl = document.getElementById('insp-shp-rot-val');
+            if (vEl) vEl.textContent = `${Math.round(shp.rotationDeg)}°`;
+            scheduleRender();
+          };
+        }
+        rightPanel.querySelectorAll('.shp-rot-preset').forEach(btn => {
+          btn.onclick = () => {
+            pushHistory();
+            shp.rotationDeg = parseFloat(btn.dataset.shprot) || 0;
+            if (rotInp) rotInp.value = String(shp.rotationDeg);
+            const vEl = document.getElementById('insp-shp-rot-val');
+            if (vEl) vEl.textContent = `${Math.round(shp.rotationDeg)}°`;
+            scheduleRender();
+          };
+        });
         if (wInp) {
           wInp.onchange = e => {
             const nw = (parseFloat(e.target.value) || 0) / unitMul;
