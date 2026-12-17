@@ -83,7 +83,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.5 • Opdateret 16-12-2026 kl. 16:09</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.6 • Opdateret 17-12-2026 kl. 08:49</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -469,6 +469,13 @@
               </span>
               <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">T</kbd>
             </button>
+            <button data-tool="callout" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50" title="Tegn en henvisningspil med vandret teksthylde (klik på detalje → klik hvor teksten skal stå)">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-cyan-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 19 12 9 21 9"/><polyline points="4 14 4 19 9 19"/></svg>
+                Henvisningspil
+              </span>
+              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">J</kbd>
+            </button>
             <button data-tool="table" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50" title="Indsæt en redigérbar værditabel på tegningen">
               <span class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9.5" y1="4" x2="9.5" y2="20"/><line x1="15.5" y1="4" x2="15.5" y2="20"/></svg>
@@ -568,7 +575,7 @@
             <button id="btn-copy-region-png" type="button" class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold" title="Kopiér markeret område som PNG til udklipsholder">Kopiér PNG</button>
             <button id="btn-clear-export-region" class="text-emerald-700 hover:text-rose-600 font-bold" title="Ryd markeret eksportområde">✕</button>
           </div>
-          <div id="coord-readout" class="font-mono text-[11px] bg-slate-100 border border-slate-200 rounded-md px-2 py-0.5 text-slate-700 w-44 text-center shrink-0">
+          <div id="coord-readout" title="Koordinater (klik for at skifte mellem lokalt og globalt origo)" class="font-mono text-[11px] bg-slate-100 border border-slate-200 rounded-md px-2.5 py-0.5 text-slate-700 min-w-[11rem] text-center shrink-0 cursor-pointer select-none">
             x: 0,00 m | y: 0,00 m
           </div>
         </div>
@@ -811,8 +818,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.5.5';
-    const APP_BUILD_TIME = '16-12-2026 kl. 16:09';
+    const APP_VERSION = 'v1.5.6';
+    const APP_BUILD_TIME = '17-12-2026 kl. 08:49';
 
     const FONT_OPTIONS = [
       { value: "'Inter', sans-serif", label: 'Inter (Moderne teknisk)' },
@@ -883,6 +890,18 @@
         y: -1.3,
         color: '#334155'
       },
+      showOriginGuide: false,
+      localOrigins: [],
+      activeLocalOriginId: null,
+      pageSheet: {
+        show: false,
+        paper: 'A4', // 'A4' | 'A3'
+        orientation: 'landscape', // 'landscape' | 'portrait'
+        scaleDenom: 50,
+        x: 3.5,
+        y: 1.5,
+        marginMm: 10
+      },
       locks: {
         structure: false,
         supports: false,
@@ -907,6 +926,7 @@
       shapes: [],
       images: [],
       texts: [],
+      callouts: [],
       compasses: [],
       tables: [],
       comments: [],
@@ -968,8 +988,19 @@
         .trim() || fallback;
     }
 
+    const MODEL_COLLECTION_KEYS = [
+      'nodes', 'members', 'supports', 'pointLoads', 'lineLoads', 'moments',
+      'dimensions', 'angles', 'sectionCuts', 'beamCuts', 'gridLines',
+      'arrows', 'shapes', 'images', 'texts', 'callouts', 'compasses', 'tables', 'comments'
+    ];
+
+    function hasAnyModelElements(m) {
+      if (!m || typeof m !== 'object') return false;
+      return MODEL_COLLECTION_KEYS.some(k => Array.isArray(m[k]) && m[k].length > 0);
+    }
+
     function hasAnyCanvasContent() {
-      return state.members.length > 0 || state.nodes.length > 0 || state.lineLoads.length > 0 || state.texts.length > 0 || state.arrows.length > 0 || state.shapes.length > 0 || (state.images && state.images.length > 0) || (state.gridLines && state.gridLines.length > 0) || (state.beamCuts && state.beamCuts.length > 0) || (state.compasses && state.compasses.length > 0) || (state.tables && state.tables.length > 0);
+      return hasAnyModelElements(state);
     }
 
     function setAutosaveStatus(text) {
@@ -1024,7 +1055,7 @@
       }
 
       // Unnamed / unsaved drawing: save local recovery draft so reload never loses work
-      const hasContent = state.members.length > 0 || state.nodes.length > 0 || state.lineLoads.length > 0 || state.texts.length > 0 || state.arrows.length > 0 || state.shapes.length > 0 || (state.images && state.images.length > 0) || (state.gridLines && state.gridLines.length > 0) || (state.beamCuts && state.beamCuts.length > 0) || (state.compasses && state.compasses.length > 0) || (state.tables && state.tables.length > 0);
+      const hasContent = hasAnyCanvasContent();
       if (!hasContent) {
         try { localStorage.removeItem(STORAGE_KEY_AUTOSAVE_DRAFT); } catch (_) {}
         lastSavedFingerprint = snapStr;
@@ -1048,8 +1079,7 @@
         const parsed = JSON.parse(raw);
         if (!parsed || !parsed.snapshot) return false;
         const m = parsed.snapshot;
-        const hasAny = ['nodes', 'members', 'lineLoads', 'texts', 'arrows', 'shapes', 'images', 'gridLines', 'beamCuts', 'compasses', 'tables'].some(k => Array.isArray(m[k]) && m[k].length > 0);
-        if (!hasAny) return false;
+        if (!hasAnyModelElements(m)) return false;
         isRestoringState = true;
         loadProjectFromData({ projectName: 'Autosave-kladde', settings: parsed.settings || {}, model: m }, 'Autosave');
         isRestoringState = false;
@@ -2352,10 +2382,15 @@
         shapes: state.shapes,
         images: state.images,
         texts: state.texts,
+        callouts: state.callouts,
         compasses: state.compasses,
         tables: state.tables,
         comments: state.comments,
-        coordSystem: state.coordSystem
+        coordSystem: state.coordSystem,
+        showOriginGuide: state.showOriginGuide,
+        localOrigins: state.localOrigins,
+        activeLocalOriginId: state.activeLocalOriginId,
+        pageSheet: state.pageSheet
       }));
     }
 
@@ -2377,10 +2412,15 @@
       state.shapes = snap.shapes || [];
       state.images = snap.images || [];
       state.texts = snap.texts || [];
+      state.callouts = snap.callouts || [];
       state.compasses = snap.compasses || [];
       state.tables = snap.tables || [];
       state.comments = snap.comments || [];
       if (snap.coordSystem) state.coordSystem = { ...state.coordSystem, ...snap.coordSystem };
+      if (typeof snap.showOriginGuide === 'boolean') state.showOriginGuide = snap.showOriginGuide;
+      if (Array.isArray(snap.localOrigins)) state.localOrigins = snap.localOrigins;
+      if (snap.activeLocalOriginId !== undefined) state.activeLocalOriginId = snap.activeLocalOriginId || null;
+      if (snap.pageSheet) state.pageSheet = { ...state.pageSheet, ...snap.pageSheet };
       state.selection = [];
       updateUndoRedoButtons();
       syncUiWithState();
@@ -2563,10 +2603,54 @@
       renderRightPanel();
     }
 
+    function isItemVisibleOnCanvas(item) {
+      if (!item) return false;
+      if (item.layerId && Array.isArray(state.layers)) {
+        const layer = state.layers.find(l => l.id === item.layerId);
+        if (layer && layer.visible === false) return false;
+      }
+      return true;
+    }
+
+    function getItemPrimaryColor(type, item) {
+      if (!item) return '#0f172a';
+      if (type === 'shape') return item.strokeColor || '#0f172a';
+      if (type === 'beamcut') return item.colorBeam || '#0f172a';
+      return item.color || '#0f172a';
+    }
+
+    function setItemPrimaryColor(type, item, hex) {
+      if (!item || type === 'image' || type === 'node') return;
+      if (type === 'shape') item.strokeColor = hex;
+      else if (type === 'beamcut') item.colorBeam = hex;
+      else item.color = hex;
+    }
+
+    function reorderSelectionZOrder(direction = 'front') {
+      if (state.selection.length === 0) return;
+      pushHistory();
+      const byType = new Map();
+      state.selection.forEach(s => {
+        if (!byType.has(s.type)) byType.set(s.type, new Set());
+        byType.get(s.type).add(s.id);
+      });
+      byType.forEach((idSet, type) => {
+        const col = getCollectionByType(type);
+        if (!Array.isArray(col) || col.length < 2) return;
+        const chosen = col.filter(it => idSet.has(it.id));
+        const rest = col.filter(it => !idSet.has(it.id));
+        col.length = 0;
+        if (direction === 'front') col.push(...rest, ...chosen);
+        else col.push(...chosen, ...rest);
+      });
+      scheduleRender();
+      showToast(direction === 'front' ? 'Flyttet forrest' : 'Flyttet bagerst');
+    }
+
     function selectAllUnlocked() {
       const sel = [];
       getAllDrawableEntries().forEach(ent => {
-        if (ent.item && !isItemLocked(ent.type, ent.item)) {
+        if (ent.item && !isItemLocked(ent.type, ent.item) && isItemVisibleOnCanvas(ent.item)) {
           sel.push({ type: ent.type, id: ent.item.id });
         }
       });
@@ -2592,7 +2676,7 @@
         return it ? { type: s.type, item: it } : null;
       }).filter(Boolean);
       const anyLocked = selItems.some(e => Boolean(e.item.locked));
-      const hasColorable = selItems.some(e => e.type !== 'image');
+      const hasColorable = selItems.some(e => e.type !== 'image' && e.type !== 'node');
 
       const rowBtn = (id, label, shortcut = '', cls = 'text-slate-700 hover:bg-slate-50') =>
         `<button id="${id}" type="button" class="w-full text-left px-3 py-1.5 flex items-center justify-between gap-2 font-medium ${cls}"><span>${label}</span>${shortcut ? `<span class="text-[10px] font-mono text-slate-400">${shortcut}</span>` : ''}</button>`;
@@ -2609,6 +2693,8 @@
           ${rowBtn('ctx-copy', 'Kopiér', 'Ctrl+C')}
           ${clipboardData ? rowBtn('ctx-paste', 'Indsæt', 'Ctrl+V') : ''}
           ${hasColorable ? rowBtn('ctx-color', '🎨 Skift farve...') : ''}
+          ${rowBtn('ctx-front', '🔼 Bring forrest')}
+          ${rowBtn('ctx-back', '🔽 Send bagerst')}
           ${rowBtn('ctx-lock', anyLocked ? '🔓 Lås op' : '🔒 Lås')}
           ${state.layers && state.layers.length > 0 ? `
             <div class="border-t border-slate-100 my-1 px-3 py-1">
@@ -2654,10 +2740,14 @@
         renderRightPanel();
         showToast(nextLock ? 'Låst' : 'Låst op');
       });
+      bindCtx('ctx-front', () => reorderSelectionZOrder('front'));
+      bindCtx('ctx-back', () => reorderSelectionZOrder('back'));
       bindCtx('ctx-color', btnEl => {
-        const firstCol = (selItems[0] && selItems[0].item.color) || '#0f172a';
+        const firstEntry = selItems.find(e => e.type !== 'image' && e.type !== 'node') || selItems[0];
+        const firstCol = firstEntry ? getItemPrimaryColor(firstEntry.type, firstEntry.item) : '#0f172a';
         openColorWheel(btnEl, firstCol, hex => {
-          selItems.forEach(e => { if (e.type !== 'image') e.item.color = hex; });
+          pushHistory();
+          selItems.forEach(e => setItemPrimaryColor(e.type, e.item, hex));
           scheduleRender();
           renderRightPanel();
         });
@@ -2699,6 +2789,7 @@
         shape: state.shapes,
         image: state.images,
         text: state.texts,
+        callout: state.callouts,
         compass: state.compasses,
         table: state.tables,
         comment: state.comments
@@ -2723,6 +2814,7 @@
         shapes: [],
         images: [],
         texts: [],
+        callouts: [],
         compasses: [],
         tables: [],
         comments: []
@@ -2821,6 +2913,10 @@
 
       state.texts.forEach(t => {
         if (isSelected('text', t.id)) addOnce(`text:${t.id}`, bundle.texts, t);
+      });
+
+      (state.callouts || []).forEach(cal => {
+        if (isSelected('callout', cal.id)) addOnce(`callout:${cal.id}`, bundle.callouts, cal);
       });
 
       (state.compasses || []).forEach(c => {
@@ -3072,6 +3168,16 @@
         newSelection.push({ type: 'text', id: copy.id });
       });
 
+      (bundle.callouts || []).forEach(cal => {
+        const copy = remapMeta(JSON.parse(JSON.stringify(cal)));
+        copy.id = uid('cal');
+        copy.locked = false;
+        copy.x1 += offsetX; copy.y1 += offsetY;
+        copy.x2 += offsetX; copy.y2 += offsetY;
+        state.callouts.push(copy);
+        newSelection.push({ type: 'callout', id: copy.id });
+      });
+
       (bundle.compasses || []).forEach(c => {
         const copy = remapMeta(JSON.parse(JSON.stringify(c)));
         copy.id = uid('cmp');
@@ -3142,6 +3248,7 @@
       const delShp = new Set(unlockedSel.filter(s => s.type === 'shape').map(s => s.id));
       const delImg = new Set(unlockedSel.filter(s => s.type === 'image').map(s => s.id));
       const delTxt = new Set(unlockedSel.filter(s => s.type === 'text').map(s => s.id));
+      const delCal = new Set(unlockedSel.filter(s => s.type === 'callout').map(s => s.id));
       const delCmp = new Set(unlockedSel.filter(s => s.type === 'compass').map(s => s.id));
       const delTbl = new Set(unlockedSel.filter(s => s.type === 'table').map(s => s.id));
       const delCmt = new Set(unlockedSel.filter(s => s.type === 'comment').map(s => s.id));
@@ -3170,7 +3277,16 @@
       });
       state.moments = state.moments.filter(mo => !delMo.has(mo.id) && !delMembers.has(mo.memberId) && !delNodes.has(mo.nodeId));
       state.dimensions = state.dimensions.filter(d => !delDim.has(d.id));
+      state.dimensions.forEach(d => {
+        if (d.n1Id && delNodes.has(d.n1Id)) d.n1Id = null;
+        if (d.n2Id && delNodes.has(d.n2Id)) d.n2Id = null;
+      });
       state.angles = state.angles.filter(a => !delAng.has(a.id));
+      state.angles.forEach(a => {
+        if (a.n1Id && delNodes.has(a.n1Id)) a.n1Id = null;
+        if (a.vId && delNodes.has(a.vId)) a.vId = null;
+        if (a.n2Id && delNodes.has(a.n2Id)) a.n2Id = null;
+      });
       state.sectionCuts = state.sectionCuts.filter(sc => !delSC.has(sc.id));
       state.beamCuts = (state.beamCuts || []).filter(bc => !delBC.has(bc.id) && (!bc.memberId || !delMembers.has(bc.memberId)));
       state.gridLines = (state.gridLines || []).filter(gl => !delGL.has(gl.id));
@@ -3178,6 +3294,7 @@
       state.shapes = state.shapes.filter(sh => !delShp.has(sh.id));
       state.images = (state.images || []).filter(im => !delImg.has(im.id));
       state.texts = state.texts.filter(t => !delTxt.has(t.id));
+      state.callouts = (state.callouts || []).filter(c => !delCal.has(c.id));
       state.compasses = (state.compasses || []).filter(c => !delCmp.has(c.id));
       state.tables = (state.tables || []).filter(tb => !delTbl.has(tb.id));
       state.comments = (state.comments || []).filter(cm => !delCmt.has(cm.id));
@@ -3221,6 +3338,27 @@
         if (d < bestDist) {
           bestDist = d;
           best = { x: n.x, y: n.y, snapType: 'node', snapTarget: n };
+        }
+      }
+      if (best) return best;
+
+      // 1B. Snap to local origins or global (0,0) when nearby
+      const ignoreLoId = opts.ignoreLocalOriginId || null;
+      if (Array.isArray(state.localOrigins)) {
+        for (const lo of state.localOrigins) {
+          if (!lo || lo.id === ignoreLoId) continue;
+          const d = Math.hypot(wx - (Number(lo.x) || 0), wy - (Number(lo.y) || 0));
+          if (d < bestDist) {
+            bestDist = d;
+            best = { x: Number(lo.x) || 0, y: Number(lo.y) || 0, snapType: 'local_origin', snapTarget: lo };
+          }
+        }
+      }
+      if (state.showOriginGuide && !ignoreLoId) {
+        const d0 = Math.hypot(wx, wy);
+        if (d0 < bestDist * 0.85) {
+          bestDist = d0;
+          best = { x: 0, y: 0, snapType: 'origin' };
         }
       }
       if (best) return best;
@@ -3302,10 +3440,13 @@
       }
       if (best) return best;
 
-      // 4. Snap to adaptive grid
+      // 4. Snap to adaptive grid (anchored to active local origin when selected, unless dragging that origin)
       const step = getAdaptiveGridStepMeters();
-      const gx = Math.round(wx / step) * step;
-      const gy = Math.round(wy / step) * step;
+      const activeLo = (!ignoreLoId && typeof getActiveLocalOrigin === 'function') ? getActiveLocalOrigin() : null;
+      const ox = activeLo ? (Number(activeLo.x) || 0) : 0;
+      const oy = activeLo ? (Number(activeLo.y) || 0) : 0;
+      const gx = ox + Math.round((wx - ox) / step) * step;
+      const gy = oy + Math.round((wy - oy) / step) * step;
       return {
         x: Number(gx.toFixed(4)),
         y: Number(gy.toFixed(4)),
@@ -4460,8 +4601,7 @@
     }
 
     function updateEmptyHintVisibility() {
-      const hasContent = state.members.length > 0 || state.nodes.length > 0 || state.lineLoads.length > 0 || state.texts.length > 0 || state.arrows.length > 0 || state.shapes.length > 0 || (state.images && state.images.length > 0) || (state.gridLines && state.gridLines.length > 0) || (state.beamCuts && state.beamCuts.length > 0) || (state.compasses && state.compasses.length > 0) || (state.tables && state.tables.length > 0);
-      emptyHintCard.classList.toggle('hidden', hasContent);
+      emptyHintCard.classList.toggle('hidden', hasAnyCanvasContent());
     }
 
     function applyVisualTheme(themeName) {
@@ -4507,8 +4647,12 @@
       majP.setAttribute('d', `M ${majorPx} 0 L 0 0 0 ${majorPx}`);
       majP.setAttribute('stroke', majorStroke);
 
-      const ox = ((state.panX % majorPx) + majorPx) % majorPx;
-      const oy = ((state.panY % majorPx) + majorPx) % majorPx;
+      const activeLo = typeof getActiveLocalOrigin === 'function' ? getActiveLocalOrigin() : null;
+      const ppm = getPxPerMeter();
+      const anchorSx = state.panX + (activeLo ? (Number(activeLo.x) || 0) * ppm : 0);
+      const anchorSy = state.panY - (activeLo ? (Number(activeLo.y) || 0) * ppm : 0);
+      const ox = ((anchorSx % majorPx) + majorPx) % majorPx;
+      const oy = ((anchorSy % majorPx) + majorPx) % majorPx;
       majorPat.setAttribute('patternTransform', `translate(${ox.toFixed(1)}, ${oy.toFixed(1)})`);
     }
 
@@ -4537,6 +4681,7 @@
       renderBeamCuts(analysis);
       renderNodes();
       renderTexts();
+      renderCallouts();
       renderCompasses();
       renderTables();
       renderComments();
@@ -4621,8 +4766,420 @@
       });
     }
 
+    function getActiveLocalOrigin() {
+      if (!state.activeLocalOriginId || !Array.isArray(state.localOrigins)) return null;
+      const found = state.localOrigins.find(lo => lo && lo.id === state.activeLocalOriginId) || null;
+      if (!found) state.activeLocalOriginId = null;
+      return found;
+    }
+
+    function worldToLocalCoords(wx, wy, lo = null) {
+      const ref = lo || getActiveLocalOrigin();
+      if (!ref) return { x: wx, y: wy };
+      const xd = Number(ref.xDir) === -1 ? -1 : 1;
+      const yd = Number(ref.yDir) === -1 ? -1 : 1;
+      return {
+        x: (wx - (Number(ref.x) || 0)) * xd,
+        y: (wy - (Number(ref.y) || 0)) * yd
+      };
+    }
+
+    function localToWorldCoords(lx, ly, lo = null) {
+      const ref = lo || getActiveLocalOrigin();
+      if (!ref) return { x: lx, y: ly };
+      const xd = Number(ref.xDir) === -1 ? -1 : 1;
+      const yd = Number(ref.yDir) === -1 ? -1 : 1;
+      return {
+        x: (Number(ref.x) || 0) + lx * xd,
+        y: (Number(ref.y) || 0) + ly * yd
+      };
+    }
+
+    function updateCoordReadoutDisplay(wx = 0, wy = 0) {
+      if (!coordReadoutEl) return;
+      const activeLo = getActiveLocalOrigin();
+      if (activeLo) {
+        const loc = worldToLocalCoords(wx, wy, activeLo);
+        const xl = activeLo.xLabel || "x'";
+        const yl = activeLo.yLabel || "y'";
+        coordReadoutEl.classList.remove('bg-slate-100', 'border-slate-200', 'text-slate-700');
+        coordReadoutEl.classList.add('bg-cyan-50', 'border-cyan-300', 'text-cyan-900');
+        if (state.unit === 'mm') {
+          coordReadoutEl.textContent = `📍 ${activeLo.name || 'Lokal'} · ${xl}: ${Math.round(loc.x * 1000)} mm | ${yl}: ${Math.round(loc.y * 1000)} mm`;
+        } else {
+          coordReadoutEl.textContent = `📍 ${activeLo.name || 'Lokal'} · ${xl}: ${formatNumberDa(loc.x, 2)} m | ${yl}: ${formatNumberDa(loc.y, 2)} m`;
+        }
+      } else {
+        coordReadoutEl.classList.remove('bg-cyan-50', 'border-cyan-300', 'text-cyan-900');
+        coordReadoutEl.classList.add('bg-slate-100', 'border-slate-200', 'text-slate-700');
+        if (state.unit === 'mm') {
+          coordReadoutEl.textContent = `x: ${Math.round(wx * 1000)} mm | y: ${Math.round(wy * 1000)} mm`;
+        } else {
+          coordReadoutEl.textContent = `x: ${formatNumberDa(wx, 2)} m | y: ${formatNumberDa(wy, 2)} m`;
+        }
+      }
+    }
+
+    function createLocalOriginAt(wx, wy, customName = '') {
+      pushHistory();
+      if (!Array.isArray(state.localOrigins)) state.localOrigins = [];
+      const nextNum = state.localOrigins.length + 1;
+      const lo = {
+        id: uid('loc'),
+        name: (customName || `Del ${nextNum}`).trim(),
+        x: Number(Number(wx).toFixed(4)),
+        y: Number(Number(wy).toFixed(4)),
+        xLabel: "x'",
+        yLabel: "y'",
+        xDir: 1,
+        yDir: 1,
+        color: '#0891b2',
+        exportable: false
+      };
+      state.localOrigins.push(lo);
+      state.activeLocalOriginId = lo.id;
+      updateCoordReadoutDisplay(mouseWorld.x, mouseWorld.y);
+      scheduleRender();
+      renderRightPanel();
+      showToast(`Oprettede lokalt origo "${lo.name}" — nu aktivt som (0,0)`);
+      return lo;
+    }
+
+    function getPageSheetMetrics() {
+      const ps = state.pageSheet || {};
+      const paper = ps.paper === 'A3' ? 'A3' : 'A4';
+      const orient = ps.orientation === 'portrait' ? 'portrait' : 'landscape';
+      const baseLong = paper === 'A3' ? 420 : 297;
+      const baseShort = paper === 'A3' ? 297 : 210;
+      const wMm = orient === 'portrait' ? baseShort : baseLong;
+      const hMm = orient === 'portrait' ? baseLong : baseShort;
+      const scaleDenom = Math.max(0.1, Number(ps.scaleDenom) || 50);
+      const marginMm = Math.max(0, Number(ps.marginMm ?? 10));
+      const widthM = (wMm / 1000) * scaleDenom;
+      const heightM = (hMm / 1000) * scaleDenom;
+      const marginM = (marginMm / 1000) * scaleDenom;
+      const cx = Number.isFinite(Number(ps.x)) ? Number(ps.x) : 3.5;
+      const cy = Number.isFinite(Number(ps.y)) ? Number(ps.y) : 1.5;
+      const x1 = cx - widthM * 0.5;
+      const x2 = cx + widthM * 0.5;
+      const y1 = cy - heightM * 0.5;
+      const y2 = cy + heightM * 0.5;
+      const topLeft = worldToSvg(x1, y2);
+      const vw = widthM * BASE_PX_PER_METER;
+      const vh = heightM * BASE_PX_PER_METER;
+      const marginPx = marginM * BASE_PX_PER_METER;
+      const widthPt = (wMm / 25.4) * 72;
+      const heightPt = (hMm / 25.4) * 72;
+      const scTxt = formatNumberDa(scaleDenom, scaleDenom % 1 === 0 ? 0 : 1);
+      const label = `${paper} ${orient === 'portrait' ? 'Stående' : 'Liggende'} · 1:${scTxt}`;
+      return {
+        paper, orientation: orient, wMm, hMm, scaleDenom, marginMm,
+        widthM, heightM, marginM, cx, cy, x1, y1, x2, y2,
+        vx: topLeft.x, vy: topLeft.y, vw, vh, marginPx,
+        widthPt, heightPt, label
+      };
+    }
+
+    function centerPageSheetOnModel(silent = false) {
+      const pts = [];
+      state.nodes.forEach(n => pts.push({ x: n.x, y: n.y }));
+      state.dimensions.forEach(d => pts.push({ x: d.x1, y: d.y1 }, { x: d.x2, y: d.y2 }));
+      state.arrows.forEach(a => pts.push({ x: a.x1, y: a.y1 }, { x: a.x2, y: a.y2 }));
+      (state.shapes || []).forEach(sh => {
+        if (sh.kind === 'path' && Array.isArray(sh.points) && sh.points.length) {
+          sh.points.forEach(p => pts.push({ x: p.x, y: p.y }));
+        } else {
+          pts.push({ x: sh.x1, y: sh.y1 }, { x: sh.x2, y: sh.y2 });
+        }
+      });
+      state.texts.forEach(t => pts.push({ x: t.x, y: t.y }));
+      (state.callouts || []).forEach(c => pts.push({ x: c.x1, y: c.y1 }, { x: c.x2, y: c.y2 }));
+      (state.tables || []).forEach(tb => pts.push({ x: tb.x, y: tb.y }));
+      if (pts.length > 0) {
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        pts.forEach(p => {
+          if (Number.isFinite(p.x) && Number.isFinite(p.y)) {
+            minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+            minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+          }
+        });
+        if (Number.isFinite(minX)) {
+          state.pageSheet.x = Number(((minX + maxX) * 0.5).toFixed(3));
+          state.pageSheet.y = Number(((minY + maxY) * 0.5).toFixed(3));
+        }
+      } else {
+        const rect = svgEl.getBoundingClientRect();
+        const c = screenToWorld(rect.width * 0.5, rect.height * 0.5);
+        state.pageSheet.x = Number(c.x.toFixed(3));
+        state.pageSheet.y = Number(c.y.toFixed(3));
+      }
+      scheduleRender();
+      if (!silent) showToast('Centrerede arkrammen om tegningen');
+    }
+
     function renderAxes() {
       layerAxes.innerHTML = '';
+
+      // 0. On-canvas A4/A3 Scale Paper Sheet Preview (UI-only helper — never rendered into exports itself)
+      if (state.pageSheet && state.pageSheet.show) {
+        const pm = getPageSheetMetrics();
+        const z = Math.max(0.04, Math.min(6, Number(state.zoom) || 1));
+        const invZ = 1 / z;
+        const sheetGrp = createSvgElement('g', { class: 'ui-only-helper', id: 'canvas-pagesheet-guide' });
+
+        // Outer physical A4/A3 paper boundary
+        sheetGrp.appendChild(createSvgElement('rect', {
+          x: pm.vx, y: pm.vy, width: pm.vw, height: pm.vh,
+          fill: 'none',
+          stroke: '#4f46e5',
+          'stroke-width': (1.9 * invZ).toFixed(2),
+          'stroke-opacity': 0.78,
+          style: 'pointer-events: none;'
+        }));
+
+        // Inner printable margin guide (e.g. 10 mm)
+        if (pm.marginPx > 1 && pm.vw > pm.marginPx * 2.5 && pm.vh > pm.marginPx * 2.5) {
+          sheetGrp.appendChild(createSvgElement('rect', {
+            x: pm.vx + pm.marginPx,
+            y: pm.vy + pm.marginPx,
+            width: pm.vw - pm.marginPx * 2,
+            height: pm.vh - pm.marginPx * 2,
+            fill: 'none',
+            stroke: '#6366f1',
+            'stroke-width': (1.0 * invZ).toFixed(2),
+            'stroke-dasharray': `${(5 * invZ).toFixed(1)} ${(4 * invZ).toFixed(1)}`,
+            'stroke-opacity': 0.45,
+            style: 'pointer-events: none;'
+          }));
+        }
+
+        // Draggable top-left sheet badge pill
+        const badgeText = `${pm.label}  (${formatLength(pm.widthM)} × ${formatLength(pm.heightM)})`;
+        const badgeFs = 11 * invZ;
+        const badgeH = 20 * invZ;
+        const badgeW = Math.max(150 * invZ, (badgeText.length * 6.0 + 18) * invZ);
+        const badgeY = pm.vy - badgeH - 4 * invZ;
+        const badgeGrp = createSvgElement('g', { style: 'cursor: move;' });
+        badgeGrp.appendChild(createSvgElement('rect', {
+          x: pm.vx, y: badgeY, width: badgeW, height: badgeH, rx: 5 * invZ,
+          fill: '#4f46e5', 'fill-opacity': 0.92
+        }));
+        badgeGrp.appendChild(createRichSvgText(badgeText, {
+          x: pm.vx + 8 * invZ,
+          y: badgeY + badgeH * 0.69,
+          fill: '#ffffff',
+          'font-size': badgeFs,
+          'font-weight': '700',
+          ignoreGlobalTextScale: true
+        }));
+        badgeGrp.addEventListener('mousedown', e => {
+          if (e.button !== 0 || spacePanning) return;
+          e.stopPropagation();
+          pushHistory();
+          const sp = getSvgPointFromEvent(e);
+          const w = svgToWorld(sp.x, sp.y);
+          dragState = {
+            mode: 'drag_pagesheet',
+            startWx: w.x,
+            startWy: w.y,
+            origX: Number(state.pageSheet.x) || 0,
+            origY: Number(state.pageSheet.y) || 0
+          };
+        });
+        sheetGrp.appendChild(badgeGrp);
+        layerAxes.appendChild(sheetGrp);
+      }
+
+      // 0B. Subtle Editor-Only Global Origo (0,0) Guide (NEVER exported!)
+      const z = Math.max(0.04, Math.min(6, Number(state.zoom) || 1));
+      const invZ = 1 / z;
+      const isBlueprint = state.theme === 'blueprint';
+      if (state.showOriginGuide) {
+        const o0 = worldToSvg(0, 0);
+        const spanPx = 50000;
+        const origCol = isBlueprint ? '#93c5fd' : '#64748b';
+        const hasActiveLocal = Boolean(getActiveLocalOrigin());
+        const baseAlpha = hasActiveLocal ? 0.16 : 0.30;
+        const origGrp = createSvgElement('g', {
+          class: 'ui-only-helper',
+          id: 'canvas-origin-guide',
+          style: 'pointer-events: none;'
+        });
+        // Subtle x = 0 and y = 0 dashed hairlines
+        origGrp.appendChild(createSvgElement('line', {
+          x1: o0.x - spanPx, y1: o0.y, x2: o0.x + spanPx, y2: o0.y,
+          stroke: origCol, 'stroke-width': (1.0 * invZ).toFixed(2),
+          'stroke-dasharray': `${(5 * invZ).toFixed(1)} ${(5 * invZ).toFixed(1)}`,
+          'stroke-opacity': baseAlpha
+        }));
+        origGrp.appendChild(createSvgElement('line', {
+          x1: o0.x, y1: o0.y - spanPx, x2: o0.x, y2: o0.y + spanPx,
+          stroke: origCol, 'stroke-width': (1.0 * invZ).toFixed(2),
+          'stroke-dasharray': `${(5 * invZ).toFixed(1)} ${(5 * invZ).toFixed(1)}`,
+          'stroke-opacity': baseAlpha
+        }));
+        // Delicate target ring + crosshair at (0,0)
+        const crossArm = 9.5 * invZ;
+        origGrp.appendChild(createSvgElement('circle', {
+          cx: o0.x, cy: o0.y, r: (5.2 * invZ).toFixed(2),
+          fill: 'none', stroke: origCol,
+          'stroke-width': (1.25 * invZ).toFixed(2),
+          'stroke-opacity': hasActiveLocal ? 0.36 : 0.56
+        }));
+        origGrp.appendChild(createSvgElement('line', {
+          x1: o0.x - crossArm, y1: o0.y, x2: o0.x + crossArm, y2: o0.y,
+          stroke: origCol, 'stroke-width': (1.3 * invZ).toFixed(2),
+          'stroke-opacity': hasActiveLocal ? 0.38 : 0.62
+        }));
+        origGrp.appendChild(createSvgElement('line', {
+          x1: o0.x, y1: o0.y - crossArm, x2: o0.x, y2: o0.y + crossArm,
+          stroke: origCol, 'stroke-width': (1.3 * invZ).toFixed(2),
+          'stroke-opacity': hasActiveLocal ? 0.38 : 0.62
+        }));
+        origGrp.appendChild(createRichSvgText('(0,0)', {
+          x: o0.x + 7.5 * invZ,
+          y: o0.y + 13.5 * invZ,
+          fill: origCol,
+          'fill-opacity': hasActiveLocal ? 0.38 : 0.58,
+          'font-size': 10 * invZ,
+          'font-weight': '600',
+          ignoreGlobalTextScale: true
+        }));
+        layerAxes.appendChild(origGrp);
+      }
+
+      // 0C. Local Coordinate Systems for sub-drawings (editor-only unless lo.exportable === true)
+      (state.localOrigins || []).forEach(lo => {
+        if (!lo) return;
+        const isActive = state.activeLocalOriginId === lo.id;
+        const pos = worldToSvg(Number(lo.x) || 0, Number(lo.y) || 0);
+        const expMode = Boolean(lo.exportable);
+        const unitScale = expMode ? 1 : invZ;
+        const col = lo.color || '#0891b2';
+        const xDir = Number(lo.xDir) === -1 ? -1 : 1;
+        const yDir = Number(lo.yDir) === -1 ? -1 : 1;
+        const screenYDir = -yDir;
+        const armLen = (isActive ? 42 : 34) * unitScale;
+
+        const loGrp = createSvgElement('g', {
+          class: expMode ? '' : 'ui-only-helper',
+          style: 'cursor: move;'
+        });
+
+        // Subtle local hairlines when active (UI-only even if lo.exportable is true!)
+        if (isActive && !expMode) {
+          const spanPx = 50000;
+          loGrp.appendChild(createSvgElement('line', {
+            x1: pos.x - spanPx, y1: pos.y, x2: pos.x + spanPx, y2: pos.y,
+            stroke: col, 'stroke-width': (1.0 * invZ).toFixed(2),
+            'stroke-dasharray': `${(4 * invZ).toFixed(1)} ${(4 * invZ).toFixed(1)}`,
+            'stroke-opacity': 0.28, style: 'pointer-events: none;'
+          }));
+          loGrp.appendChild(createSvgElement('line', {
+            x1: pos.x, y1: pos.y - spanPx, x2: pos.x, y2: pos.y + spanPx,
+            stroke: col, 'stroke-width': (1.0 * invZ).toFixed(2),
+            'stroke-dasharray': `${(4 * invZ).toFixed(1)} ${(4 * invZ).toFixed(1)}`,
+            'stroke-opacity': 0.28, style: 'pointer-events: none;'
+          }));
+        }
+
+        // Invisible hit circle for easy clicking & dragging
+        loGrp.appendChild(createSvgElement('circle', {
+          cx: pos.x, cy: pos.y, r: 16 * unitScale, fill: 'transparent'
+        }));
+
+        // Local X' axis
+        const xEnd = { x: pos.x + armLen * xDir, y: pos.y };
+        loGrp.appendChild(createSvgElement('line', {
+          x1: pos.x, y1: pos.y, x2: xEnd.x - 5 * unitScale * xDir, y2: xEnd.y,
+          stroke: col, 'stroke-width': ((isActive ? 1.9 : 1.45) * unitScale).toFixed(2),
+          'stroke-opacity': isActive || expMode ? 0.95 : 0.72
+        }));
+        loGrp.appendChild(createSvgElement('polygon', {
+          points: `${xEnd.x},${xEnd.y} ${xEnd.x - 6.5 * unitScale * xDir},${xEnd.y - 3 * unitScale} ${xEnd.x - 6.5 * unitScale * xDir},${xEnd.y + 3 * unitScale}`,
+          fill: col, 'fill-opacity': isActive || expMode ? 0.95 : 0.72
+        }));
+        loGrp.appendChild(createRichSvgText(lo.xLabel || "x'", {
+          x: xEnd.x + 6 * unitScale * xDir,
+          y: xEnd.y + 3.5 * unitScale,
+          fill: col,
+          'fill-opacity': isActive || expMode ? 0.95 : 0.75,
+          'font-size': 11.5 * unitScale,
+          'font-weight': '700',
+          'font-style': 'italic',
+          'text-anchor': xDir > 0 ? 'start' : 'end',
+          ignoreGlobalTextScale: !expMode
+        }));
+
+        // Local Y' axis
+        const yEnd = { x: pos.x, y: pos.y + armLen * screenYDir };
+        loGrp.appendChild(createSvgElement('line', {
+          x1: pos.x, y1: pos.y, x2: yEnd.x, y2: yEnd.y - 5 * unitScale * screenYDir,
+          stroke: col, 'stroke-width': ((isActive ? 1.9 : 1.45) * unitScale).toFixed(2),
+          'stroke-opacity': isActive || expMode ? 0.95 : 0.72
+        }));
+        loGrp.appendChild(createSvgElement('polygon', {
+          points: `${yEnd.x},${yEnd.y} ${yEnd.x - 3 * unitScale},${yEnd.y - 6.5 * unitScale * screenYDir} ${yEnd.x + 3 * unitScale},${yEnd.y - 6.5 * unitScale * screenYDir}`,
+          fill: col, 'fill-opacity': isActive || expMode ? 0.95 : 0.72
+        }));
+        loGrp.appendChild(createRichSvgText(lo.yLabel || "y'", {
+          x: yEnd.x + 6 * unitScale,
+          y: yEnd.y + (screenYDir < 0 ? 3 : 5) * unitScale,
+          fill: col,
+          'fill-opacity': isActive || expMode ? 0.95 : 0.75,
+          'font-size': 11.5 * unitScale,
+          'font-weight': '700',
+          'font-style': 'italic',
+          ignoreGlobalTextScale: !expMode
+        }));
+
+        // Origin ring & label tag
+        loGrp.appendChild(createSvgElement('circle', {
+          cx: pos.x, cy: pos.y, r: (isActive ? 4.5 : 3.5) * unitScale,
+          fill: isActive ? col : '#ffffff',
+          stroke: col, 'stroke-width': (1.5 * unitScale).toFixed(2)
+        }));
+        const tagTxt = isActive ? `${lo.name || 'Lokal'} (0,0)` : (lo.name || 'Lokal');
+        loGrp.appendChild(createRichSvgText(tagTxt, {
+          x: pos.x - 6 * unitScale * xDir,
+          y: pos.y + 13 * unitScale,
+          fill: col,
+          'fill-opacity': isActive || expMode ? 0.95 : 0.72,
+          'font-size': 10.5 * unitScale,
+          'font-weight': isActive ? '700' : '600',
+          'text-anchor': xDir > 0 ? 'end' : 'start',
+          ignoreGlobalTextScale: !expMode
+        }));
+
+        loGrp.addEventListener('mousedown', e => {
+          if (e.button !== 0 || spacePanning) return;
+          e.stopPropagation();
+          if (e.altKey) {
+            state.activeLocalOriginId = (state.activeLocalOriginId === lo.id) ? null : lo.id;
+          } else {
+            state.activeLocalOriginId = lo.id;
+          }
+          updateCoordReadoutDisplay(mouseWorld.x, mouseWorld.y);
+          pushHistory();
+          const sp = getSvgPointFromEvent(e);
+          const w = svgToWorld(sp.x, sp.y);
+          dragState = {
+            mode: 'drag_local_origin',
+            lo,
+            startWx: w.x,
+            startWy: w.y,
+            origX: Number(lo.x) || 0,
+            origY: Number(lo.y) || 0
+          };
+          scheduleRender();
+          if (state.activeTab === 'axes' || (state.activeTab === 'inspector' && state.selection.length === 1 && state.selection[0].type === 'node')) {
+            renderRightPanel();
+          }
+        });
+
+        layerAxes.appendChild(loGrp);
+      });
+
       const cs = state.coordSystem;
       if (!cs.show) return;
 
@@ -5130,6 +5687,450 @@
       return shp;
     }
 
+    const HATCH_OPTIONS = [
+      { value: 'none', label: 'Ingen skravering' },
+      { value: 'diag45', label: 'Skrå 45° (Stål / generelt snit)' },
+      { value: 'masonry', label: 'Murværk / Tegl (Dobbeltstreg 45°)' },
+      { value: 'cross45', label: 'Krydsskravering (45° × −45°)' },
+      { value: 'concrete', label: 'Beton / Jernbeton (Tilslag + prikker)' },
+      { value: 'insulation', label: 'Isolering (Mineralulds-bølger)' },
+      { value: 'earth', label: 'Jord / Terræn (Geoteknisk bundt)' },
+      { value: 'wood_long', label: 'Træ — Længdesnit (Årer)' },
+      { value: 'wood_end', label: 'Træ — Endetræ (Årringe)' },
+      { value: 'sand', label: 'Sand / Grus (Prikker)' }
+    ];
+
+    function getShapeHatchPolygonSvg(shp, p1, p2) {
+      if (!shp || shp.kind === 'line') return null;
+      if (shp.kind === 'rect') {
+        const rx = Math.min(p1.x, p2.x), ry = Math.min(p1.y, p2.y);
+        const rw = Math.abs(p2.x - p1.x), rh = Math.abs(p2.y - p1.y);
+        if (rw < 2 || rh < 2) return null;
+        return [{ x: rx, y: ry }, { x: rx + rw, y: ry }, { x: rx + rw, y: ry + rh }, { x: rx, y: ry + rh }];
+      }
+      if (shp.kind === 'triangle') {
+        const minX = Math.min(p1.x, p2.x), maxX = Math.max(p1.x, p2.x);
+        const minY = Math.min(p1.y, p2.y), maxY = Math.max(p1.y, p2.y);
+        if (maxX - minX < 2 || maxY - minY < 2) return null;
+        if (shp.triangleType === 'right_left') return [{ x: minX, y: minY }, { x: maxX, y: maxY }, { x: minX, y: maxY }];
+        if (shp.triangleType === 'right_right') return [{ x: maxX, y: minY }, { x: maxX, y: maxY }, { x: minX, y: maxY }];
+        return [{ x: (minX + maxX) * 0.5, y: minY }, { x: maxX, y: maxY }, { x: minX, y: maxY }];
+      }
+      if (shp.kind === 'ellipse') {
+        const cx = (p1.x + p2.x) * 0.5, cy = (p1.y + p2.y) * 0.5;
+        const rx = Math.abs(p2.x - p1.x) * 0.5, ry = Math.abs(p2.y - p1.y) * 0.5;
+        if (rx < 2 || ry < 2) return null;
+        const pts = [];
+        const N = 44;
+        for (let i = 0; i < N; i++) {
+          const a = (i * 2 * Math.PI) / N;
+          pts.push({ x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) });
+        }
+        return pts;
+      }
+      if (shp.kind === 'parabola') {
+        const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
+        if (len < 3) return null;
+        const nx = -dy / len, ny = dx / len;
+        const sag = numOr(shp.sagPx, 48);
+        if (Math.abs(sag) < 2) return null;
+        const ctrlX = (p1.x + p2.x) * 0.5 + nx * (2 * sag);
+        const ctrlY = (p1.y + p2.y) * 0.5 + ny * (2 * sag);
+        const pts = [];
+        const N = 28;
+        for (let i = 0; i <= N; i++) {
+          const t = i / N, mt = 1 - t;
+          pts.push({
+            x: mt * mt * p1.x + 2 * mt * t * ctrlX + t * t * p2.x,
+            y: mt * mt * p1.y + 2 * mt * t * ctrlY + t * t * p2.y
+          });
+        }
+        return pts;
+      }
+      if (shp.kind === 'path' && Array.isArray(shp.points) && shp.points.length >= 3) {
+        const svgPts = shp.points.map(pt => {
+          const sp = worldToSvg(pt.x, pt.y);
+          return { x: sp.x, y: sp.y, smooth: Boolean(pt.smooth) };
+        });
+        const n = svgPts.length;
+        const getPt = idx => svgPts[((idx % n) + n) % n];
+        const poly = [];
+        for (let i = 0; i < n; i++) {
+          const p0 = getPt(i - 1), pa = getPt(i), pb = getPt(i + 1), p3 = getPt(i + 2);
+          const segLen = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+          if (segLen < 0.2) continue;
+          if (!pa.smooth && !pb.smooth) {
+            poly.push({ x: pa.x, y: pa.y });
+          } else {
+            let c1x = pa.x, c1y = pa.y, c2x = pb.x, c2y = pb.y;
+            if (pa.smooth) {
+              const tx = pb.x - p0.x, ty = pb.y - p0.y, tl = Math.hypot(tx, ty);
+              if (tl > 0.01) { const h = Math.min(segLen * 0.36, tl * 0.22); c1x = pa.x + (tx / tl) * h; c1y = pa.y + (ty / tl) * h; }
+            }
+            if (pb.smooth) {
+              const tx = p3.x - pa.x, ty = p3.y - pa.y, tl = Math.hypot(tx, ty);
+              if (tl > 0.01) { const h = Math.min(segLen * 0.36, tl * 0.22); c2x = pb.x - (tx / tl) * h; c2y = pb.y - (ty / tl) * h; }
+            }
+            const steps = 12;
+            for (let k = 0; k < steps; k++) {
+              const t = k / steps, mt = 1 - t;
+              poly.push({
+                x: mt * mt * mt * pa.x + 3 * mt * mt * t * c1x + 3 * mt * t * t * c2x + t * t * t * pb.x,
+                y: mt * mt * mt * pa.y + 3 * mt * mt * t * c1y + 3 * mt * t * t * c2y + t * t * t * pb.y
+              });
+            }
+          }
+        }
+        return poly.length >= 3 ? poly : null;
+      }
+      return null;
+    }
+
+    function pointInPolygon2D(px, py, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i].x, yi = poly[i].y;
+        const xj = poly[j].x, yj = poly[j].y;
+        if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi) + xi)) {
+          inside = !inside;
+        }
+      }
+      return inside;
+    }
+
+    function clipInfiniteLineToPolygon(poly, nx, ny, cVal, ux, uy) {
+      const hits = [];
+      const n = poly.length;
+      for (let i = 0; i < n; i++) {
+        const a = poly[i];
+        const b = poly[(i + 1) % n];
+        const dA = a.x * nx + a.y * ny - cVal;
+        const dB = b.x * nx + b.y * ny - cVal;
+        if ((dA < 0 && dB >= 0) || (dB < 0 && dA >= 0)) {
+          const frac = dA / (dA - dB);
+          const ix = a.x + frac * (b.x - a.x);
+          const iy = a.y + frac * (b.y - a.y);
+          hits.push(ix * ux + iy * uy);
+        }
+      }
+      if (hits.length < 2) return [];
+      hits.sort((u, v) => u - v);
+      const segs = [];
+      for (let k = 0; k + 1 < hits.length; k += 2) {
+        if (hits[k + 1] - hits[k] > 0.4) {
+          segs.push([hits[k], hits[k + 1]]);
+        }
+      }
+      return segs;
+    }
+
+    function clipSegmentToPolygon(ax, ay, bx, by, poly) {
+      const dx = bx - ax, dy = by - ay;
+      const ts = [0, 1];
+      const n = poly.length;
+      for (let i = 0; i < n; i++) {
+        const p = poly[i], q = poly[(i + 1) % n];
+        const ex = q.x - p.x, ey = q.y - p.y;
+        const denom = dx * ey - dy * ex;
+        if (Math.abs(denom) < 1e-9) continue;
+        const rx = p.x - ax, ry = p.y - ay;
+        const t = (rx * ey - ry * ex) / denom;
+        const u = (rx * dy - ry * dx) / denom;
+        if (t > 1e-5 && t < 1 - 1e-5 && u >= -1e-5 && u <= 1 + 1e-5) ts.push(t);
+      }
+      ts.sort((a, b) => a - b);
+      const out = [];
+      for (let i = 0; i + 1 < ts.length; i++) {
+        const t0 = ts[i], t1 = ts[i + 1];
+        if (t1 - t0 < 1e-4) continue;
+        const tm = (t0 + t1) * 0.5;
+        if (pointInPolygon2D(ax + dx * tm, ay + dy * tm, poly)) {
+          out.push([ax + dx * t0, ay + dy * t0, ax + dx * t1, ay + dy * t1]);
+        }
+      }
+      return out;
+    }
+
+    function appendShapeHatchToGroup(grp, shp, p1, p2, fallbackCol) {
+      const pat = shp.hatchPattern;
+      if (!pat || pat === 'none') return;
+      const poly = getShapeHatchPolygonSvg(shp, p1, p2);
+      if (!poly || poly.length < 3) return;
+
+      const hCol = (isSelected('shape', shp.id) && !shp.hatchColor) ? fallbackCol : (shp.hatchColor || shp.strokeColor || '#334155');
+      const sc = Math.max(0.25, Math.min(5, Number(shp.hatchScale) || 1));
+      const angOffsetDeg = Number(shp.hatchAngle ?? shp.hatchAngleDeg) || 0;
+      const symScale = Number(state.globalSymbolScale) || 1;
+      const hSw = Math.max(0.75, 0.95 * Math.min(1.5, symScale));
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      poly.forEach(p => {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      });
+      const diagSpan = Math.hypot(maxX - minX, maxY - minY);
+      if (diagSpan < 2) return;
+
+      const pathCmds = [];
+      const dotCmds = [];
+      const addParallelFamily = (deg, baseSpacing, pairGapRatio = 0, dashLen = 0, gapLen = 0) => {
+        const rad = deg * Math.PI / 180;
+        const ux = Math.cos(rad), uy = Math.sin(rad);
+        const nx = -uy, ny = ux;
+        let minC = Infinity, maxC = -Infinity;
+        poly.forEach(p => {
+          const c = p.x * nx + p.y * ny;
+          if (c < minC) minC = c;
+          if (c > maxC) maxC = c;
+        });
+        // Prevent excessive line counts on giant polygons
+        const step = Math.max(baseSpacing * sc, (maxC - minC) / 240);
+        const offsets = pairGapRatio > 0 ? [0, step * pairGapRatio] : [0];
+        const startIdx = Math.floor(minC / step) - 1;
+        const endIdx = Math.ceil(maxC / step) + 1;
+        for (let idx = startIdx; idx <= endIdx; idx++) {
+          for (const off of offsets) {
+            const cVal = idx * step + off;
+            if (cVal <= minC + 0.05 || cVal >= maxC - 0.05) continue;
+            const segs = clipInfiniteLineToPolygon(poly, nx, ny, cVal, ux, uy);
+            for (const [t0, t1] of segs) {
+              if (dashLen > 0 && gapLen > 0) {
+                const period = (dashLen + gapLen) * sc;
+                const dL = dashLen * sc;
+                let tCur = Math.floor(t0 / period) * period + (idx % 2) * (period * 0.5);
+                while (tCur < t1) {
+                  const a = Math.max(t0, tCur);
+                  const b = Math.min(t1, tCur + dL);
+                  if (b - a > 0.6) {
+                    pathCmds.push(`M ${(nx * cVal + ux * a).toFixed(1)} ${(ny * cVal + uy * a).toFixed(1)} L ${(nx * cVal + ux * b).toFixed(1)} ${(ny * cVal + uy * b).toFixed(1)}`);
+                  }
+                  tCur += period;
+                }
+              } else {
+                pathCmds.push(`M ${(nx * cVal + ux * t0).toFixed(1)} ${(ny * cVal + uy * t0).toFixed(1)} L ${(nx * cVal + ux * t1).toFixed(1)} ${(ny * cVal + uy * t1).toFixed(1)}`);
+              }
+            }
+          }
+        }
+      };
+
+      // Deterministic pseudo-random helper anchored to world grid so pebbles/dots never jitter on pan/render
+      const hash2 = (ix, iy) => {
+        const s = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453;
+        return s - Math.floor(s);
+      };
+
+      if (pat === 'diag45') {
+        addParallelFamily(-45 + angOffsetDeg, 11);
+      } else if (pat === 'masonry') {
+        addParallelFamily(-45 + angOffsetDeg, 16, 0.24);
+      } else if (pat === 'cross45') {
+        addParallelFamily(-45 + angOffsetDeg, 12);
+        addParallelFamily(45 + angOffsetDeg, 12);
+      } else if (pat === 'concrete') {
+        addParallelFamily(-45 + angOffsetDeg, 16, 0, 8, 9);
+        const cell = Math.max(18 * sc, diagSpan / 28);
+        const i0 = Math.floor(minX / cell), i1 = Math.ceil(maxX / cell);
+        const j0 = Math.floor(minY / cell), j1 = Math.ceil(maxY / cell);
+        for (let ix = i0; ix <= i1; ix++) {
+          for (let iy = j0; iy <= j1; iy++) {
+            const r1 = hash2(ix, iy), r2 = hash2(ix + 19, iy + 7), r3 = hash2(ix + 5, iy + 43);
+            const cx = (ix + 0.18 + r1 * 0.64) * cell;
+            const cy = (iy + 0.18 + r2 * 0.64) * cell;
+            const sz = Math.min(4.2 * sc, cell * 0.2);
+            if (r3 < 0.42) {
+              // Small triangular aggregate stone strictly inside polygon
+              const a0 = r1 * Math.PI * 2;
+              const v1 = { x: cx + Math.cos(a0) * sz, y: cy + Math.sin(a0) * sz };
+              const v2 = { x: cx + Math.cos(a0 + 2.1) * sz * 0.9, y: cy + Math.sin(a0 + 2.1) * sz * 0.9 };
+              const v3 = { x: cx + Math.cos(a0 + 4.2) * sz * 0.85, y: cy + Math.sin(a0 + 4.2) * sz * 0.85 };
+              if (pointInPolygon2D(v1.x, v1.y, poly) && pointInPolygon2D(v2.x, v2.y, poly) && pointInPolygon2D(v3.x, v3.y, poly)) {
+                pathCmds.push(`M ${v1.x.toFixed(1)} ${v1.y.toFixed(1)} L ${v2.x.toFixed(1)} ${v2.y.toFixed(1)} L ${v3.x.toFixed(1)} ${v3.y.toFixed(1)} Z`);
+              }
+            }
+            // Two fine sand speckles per cell
+            for (let d = 0; d < 2; d++) {
+              const dx = (ix + hash2(ix + d * 31, iy + 11)) * cell;
+              const dy = (iy + hash2(ix + 17, iy + d * 29)) * cell;
+              if (pointInPolygon2D(dx, dy, poly)) {
+                const dr = Math.max(0.8, 1.0 * Math.min(1.4, sc));
+                dotCmds.push(`M ${(dx - dr).toFixed(1)} ${dy.toFixed(1)} L ${(dx + dr).toFixed(1)} ${dy.toFixed(1)}`);
+              }
+            }
+          }
+        }
+      } else if (pat === 'sand') {
+        const cell = Math.max(10 * sc, diagSpan / 42);
+        const i0 = Math.floor(minX / cell), i1 = Math.ceil(maxX / cell);
+        const j0 = Math.floor(minY / cell), j1 = Math.ceil(maxY / cell);
+        for (let ix = i0; ix <= i1; ix++) {
+          for (let iy = j0; iy <= j1; iy++) {
+            for (let d = 0; d < 2; d++) {
+              const dx = (ix + 0.12 + hash2(ix + d * 37, iy + 13) * 0.76) * cell;
+              const dy = (iy + 0.12 + hash2(ix + 23, iy + d * 41) * 0.76) * cell;
+              if (pointInPolygon2D(dx, dy, poly)) {
+                const dr = Math.max(0.9, 1.1 * Math.min(1.5, sc));
+                dotCmds.push(`M ${(dx - dr).toFixed(1)} ${dy.toFixed(1)} L ${(dx + dr).toFixed(1)} ${dy.toFixed(1)}`);
+              }
+            }
+          }
+        }
+      } else if (pat === 'earth') {
+        // Danish geotechnical earth hatch: checkerboard of alternating ±45° 3-line bundles
+        const baseRad = angOffsetDeg * Math.PI / 180;
+        const cell = Math.max(18 * sc, diagSpan / 26);
+        const ux = Math.cos(baseRad), uy = Math.sin(baseRad);
+        const nx = -uy, ny = ux;
+        let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+        poly.forEach(p => {
+          const u = p.x * ux + p.y * uy, v = p.x * nx + p.y * ny;
+          if (u < minU) minU = u; if (u > maxU) maxU = u;
+          if (v < minV) minV = v; if (v > maxV) maxV = v;
+        });
+        const iu0 = Math.floor(minU / cell) - 1, iu1 = Math.ceil(maxU / cell) + 1;
+        const iv0 = Math.floor(minV / cell) - 1, iv1 = Math.ceil(maxV / cell) + 1;
+        for (let iu = iu0; iu <= iu1; iu++) {
+          for (let iv = iv0; iv <= iv1; iv++) {
+            const cu = (iu + 0.5) * cell, cv = (iv + 0.5) * cell;
+            const odd = ((iu + iv) & 1) !== 0;
+            const locAng = baseRad + (odd ? Math.PI / 4 : -Math.PI / 4);
+            const dx = Math.cos(locAng), dy = Math.sin(locAng);
+            const px = -dy, py = dx;
+            const halfL = cell * 0.44;
+            const gap = cell * 0.24;
+            for (const m of [-1, 0, 1]) {
+              const bx = ux * cu + nx * cv + px * (m * gap);
+              const by = uy * cu + ny * cv + py * (m * gap);
+              const clipped = clipSegmentToPolygon(bx - dx * halfL, by - dy * halfL, bx + dx * halfL, by + dy * halfL, poly);
+              for (const [x1, y1, x2, y2] of clipped) {
+                pathCmds.push(`M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+              }
+            }
+          }
+        }
+      } else if (pat === 'insulation') {
+        // Mineral-wool wave loops running along primary axis (auto-detect longer bbox axis + hatchAngle)
+        const baseDeg = ((maxY - minY) > (maxX - minX) * 1.2 ? 90 : 0) + angOffsetDeg;
+        const rad = baseDeg * Math.PI / 180;
+        const ux = Math.cos(rad), uy = Math.sin(rad);
+        const nx = -uy, ny = ux;
+        let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+        poly.forEach(p => {
+          const u = p.x * ux + p.y * uy, v = p.x * nx + p.y * ny;
+          if (u < minU) minU = u; if (u > maxU) maxU = u;
+          if (v < minV) minV = v; if (v > maxV) maxV = v;
+        });
+        const spanV = Math.max(8, maxV - minV);
+        const bandH = Math.min(spanV, Math.max(18 * sc, spanV / Math.max(1, Math.round(spanV / (46 * sc)))));
+        const nBands = Math.max(1, Math.round(spanV / bandH));
+        for (let b = 0; b < nBands; b++) {
+          const vMid = minV + (b + 0.5) * (spanV / nBands);
+          const amp = (spanV / nBands) * 0.44;
+          const halfWave = Math.max(8 * sc, amp * 0.72);
+          const totalSteps = Math.min(900, Math.max(24, Math.ceil(((maxU - minU) / halfWave) * 10)));
+          const du = (maxU - minU) / totalSteps;
+          let prev = null;
+          for (let s = 0; s <= totalSteps; s++) {
+            const uCur = minU + s * du;
+            const phase = ((uCur - minU) / halfWave) * Math.PI;
+            // Classic bulging insulation loop: slight figure-S forward/back modulation
+            const uBulge = uCur + Math.sin(phase * 2) * (halfWave * 0.22);
+            const vCur = vMid + Math.cos(phase) * amp;
+            const cur = { x: ux * uBulge + nx * vCur, y: uy * uBulge + ny * vCur };
+            if (prev) {
+              const clipped = clipSegmentToPolygon(prev.x, prev.y, cur.x, cur.y, poly);
+              for (const [x1, y1, x2, y2] of clipped) {
+                pathCmds.push(`M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+              }
+            }
+            prev = cur;
+          }
+        }
+      } else if (pat === 'wood_long') {
+        const rad = angOffsetDeg * Math.PI / 180;
+        const ux = Math.cos(rad), uy = Math.sin(rad);
+        const nx = -uy, ny = ux;
+        let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+        poly.forEach(p => {
+          const u = p.x * ux + p.y * uy, v = p.x * nx + p.y * ny;
+          if (u < minU) minU = u; if (u > maxU) maxU = u;
+          if (v < minV) minV = v; if (v > maxV) maxV = v;
+        });
+        const stepV = Math.max(8 * sc, (maxV - minV) / 40);
+        const segSteps = Math.min(80, Math.max(12, Math.ceil((maxU - minU) / 14)));
+        const du = (maxU - minU) / segSteps;
+        let rowIdx = 0;
+        for (let v0 = minV + stepV * 0.5; v0 < maxV; v0 += stepV, rowIdx++) {
+          let prev = null;
+          for (let s = 0; s <= segSteps; s++) {
+            const uCur = minU + s * du;
+            const wave = Math.sin(uCur * 0.045 + rowIdx * 1.7) * (stepV * 0.28);
+            const cur = { x: ux * uCur + nx * (v0 + wave), y: uy * uCur + ny * (v0 + wave) };
+            if (prev) {
+              const clipped = clipSegmentToPolygon(prev.x, prev.y, cur.x, cur.y, poly);
+              for (const [x1, y1, x2, y2] of clipped) {
+                pathCmds.push(`M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+              }
+            }
+            prev = cur;
+          }
+        }
+      } else if (pat === 'wood_end') {
+        // Concentric annual growth rings radiating from bottom-center / rotated heartwood center
+        const rad = angOffsetDeg * Math.PI / 180;
+        const cx = (minX + maxX) * 0.5 - Math.cos(rad) * (maxX - minX) * 0.38;
+        const cy = (minY + maxY) * 0.5 + Math.sin(rad + Math.PI / 2) * (maxY - minY) * 0.42;
+        const maxR = Math.hypot(maxX - minX, maxY - minY) * 1.25;
+        const stepR = Math.max(7 * sc, maxR / 28);
+        for (let r = stepR * 0.7; r <= maxR; r += stepR) {
+          const arcSteps = Math.min(48, Math.max(16, Math.round(r * 0.45)));
+          let prev = null;
+          for (let s = 0; s <= arcSteps; s++) {
+            const a = (s / arcSteps) * Math.PI * 2;
+            const cur = { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
+            if (prev) {
+              const clipped = clipSegmentToPolygon(prev.x, prev.y, cur.x, cur.y, poly);
+              for (const [x1, y1, x2, y2] of clipped) {
+                pathCmds.push(`M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+              }
+            }
+            prev = cur;
+          }
+        }
+      }
+
+      if (pathCmds.length > 0 || dotCmds.length > 0) {
+        const hatchGrp = createSvgElement('g', {
+          class: 'shape-hatch-group',
+          style: 'pointer-events: none;'
+        });
+        if (pathCmds.length > 0) {
+          hatchGrp.appendChild(createSvgElement('path', {
+            d: pathCmds.join(' '),
+            fill: 'none',
+            stroke: hCol,
+            'stroke-width': hSw,
+            'stroke-opacity': 0.82,
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round'
+          }));
+        }
+        if (dotCmds.length > 0) {
+          hatchGrp.appendChild(createSvgElement('path', {
+            d: dotCmds.join(' '),
+            fill: 'none',
+            stroke: hCol,
+            'stroke-width': Math.max(1.5, hSw * 1.7),
+            'stroke-opacity': 0.85,
+            'stroke-linecap': 'round'
+          }));
+        }
+        grp.appendChild(hatchGrp);
+      }
+    }
+
     function renderShapes() {
       layerShapes.innerHTML = '';
       (state.shapes || []).forEach(shp => {
@@ -5188,8 +6189,12 @@
           grp.appendChild(createSvgElement('path', {
             d, fill: 'none', stroke: 'transparent', 'stroke-width': 14
           }));
+          if (fillOpacity > 0) {
+            grp.appendChild(createSvgElement('path', { d, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
+          }
+          appendShapeHatchToGroup(grp, shp, p1, p2, col);
           grp.appendChild(createSvgElement('path', {
-            d, fill: fillCol, 'fill-opacity': fillOpacity, stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr, 'stroke-linecap': 'round'
+            d, fill: 'none', stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr, 'stroke-linecap': 'round'
           }));
           if (shp.arrowEnd) {
             const tx = p2.x - ctrlX;
@@ -5208,9 +6213,13 @@
           const ry = Math.min(p1.y, p2.y);
           const rw = Math.max(2, Math.abs(p2.x - p1.x));
           const rh = Math.max(2, Math.abs(p2.y - p1.y));
+          if (fillOpacity > 0) {
+            grp.appendChild(createSvgElement('rect', { x: rx, y: ry, width: rw, height: rh, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
+          }
+          appendShapeHatchToGroup(grp, shp, p1, p2, col);
           grp.appendChild(createSvgElement('rect', {
             x: rx, y: ry, width: rw, height: rh,
-            fill: fillCol, 'fill-opacity': fillOpacity, stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr, 'stroke-linejoin': 'round'
+            fill: 'transparent', stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr, 'stroke-linejoin': 'round'
           }));
         } else if (shp.kind === 'triangle') {
           const minX = Math.min(p1.x, p2.x);
@@ -5223,18 +6232,26 @@
           } else if (shp.triangleType === 'right_right') {
             pts = `${maxX.toFixed(1)},${minY.toFixed(1)} ${maxX.toFixed(1)},${maxY.toFixed(1)} ${minX.toFixed(1)},${maxY.toFixed(1)}`;
           }
+          if (fillOpacity > 0) {
+            grp.appendChild(createSvgElement('polygon', { points: pts, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
+          }
+          appendShapeHatchToGroup(grp, shp, p1, p2, col);
           grp.appendChild(createSvgElement('polygon', {
             points: pts,
-            fill: fillCol, 'fill-opacity': fillOpacity, stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr, 'stroke-linejoin': 'round'
+            fill: 'transparent', stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr, 'stroke-linejoin': 'round'
           }));
         } else if (shp.kind === 'ellipse') {
           const cx = (p1.x + p2.x) * 0.5;
           const cy = (p1.y + p2.y) * 0.5;
           const rx = Math.max(2, Math.abs(p2.x - p1.x) * 0.5);
           const ry = Math.max(2, Math.abs(p2.y - p1.y) * 0.5);
+          if (fillOpacity > 0) {
+            grp.appendChild(createSvgElement('ellipse', { cx, cy, rx, ry, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
+          }
+          appendShapeHatchToGroup(grp, shp, p1, p2, col);
           grp.appendChild(createSvgElement('ellipse', {
             cx, cy, rx, ry,
-            fill: fillCol, 'fill-opacity': fillOpacity, stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr
+            fill: 'transparent', stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr
           }));
         } else if (shp.kind === 'path' && Array.isArray(shp.points) && shp.points.length >= 2) {
           const svgPts = shp.points.map(pt => {
@@ -5244,12 +6261,15 @@
           const d = buildCurvatureSvgPathD(svgPts, Boolean(shp.closed));
           // Wide invisible hit stroke so even thin unfilled curves are effortless to click
           grp.appendChild(createSvgElement('path', {
-            d, fill: shp.closed ? 'transparent' : 'none', stroke: 'transparent', 'stroke-width': 14
+            d, fill: (shp.closed || (shp.hatchPattern && shp.hatchPattern !== 'none')) ? 'transparent' : 'none', stroke: 'transparent', 'stroke-width': 14
           }));
+          if (fillOpacity > 0) {
+            grp.appendChild(createSvgElement('path', { d, fill: fillCol, 'fill-opacity': fillOpacity, stroke: 'none' }));
+          }
+          appendShapeHatchToGroup(grp, shp, p1, p2, col);
           grp.appendChild(createSvgElement('path', {
             d,
-            fill: fillCol,
-            'fill-opacity': fillOpacity,
+            fill: 'none',
             stroke: col,
             'stroke-width': sw,
             'stroke-dasharray': dashArr,
@@ -6891,6 +7911,110 @@
       });
     }
 
+    function renderCallouts() {
+      const symScale = Number(state.globalSymbolScale) || 1;
+      const textScale = Number(state.globalTextScale) || 1;
+      (state.callouts || []).forEach(cal => {
+        const p1 = worldToSvg(cal.x1, cal.y1); // Detail tip
+        const p2 = worldToSvg(cal.x2, cal.y2); // Elbow / shelf origin
+        const selected = isSelected('callout', cal.id);
+        const col = selected ? '#2563eb' : (cal.color || '#0f172a');
+        const sw = (Number(cal.strokeWidth) || 1.5) * symScale;
+        const fs = Number(cal.fontSize) || 12;
+        const effFs = fs * textScale;
+        const marker = cal.marker || 'arrow'; // 'arrow' | 'dot' | 'slash' | 'none'
+        const shelfMode = cal.shelfMode || 'short'; // 'short' | 'underline'
+        const dirSign = cal.shelfDir === 'left' ? -1 : (cal.shelfDir === 'right' ? 1 : (p2.x >= p1.x - 1 ? 1 : -1));
+
+        const lines = String(cal.text || 'Detalje').split('\n');
+        const maxCleanChars = Math.max(3, ...lines.map(l => String(l).replace(/\\[a-zA-Z]+/g, 'X').replace(/[_^{}]/g, '').length));
+        const estTextW = maxCleanChars * effFs * 0.58;
+        const shelfLen = shelfMode === 'underline'
+          ? Math.max(24 * symScale, estTextW + 8)
+          : Math.max(18, 22 * symScale);
+        const shelfEndX = p2.x + dirSign * shelfLen;
+
+        const grp = createSvgElement('g', { style: 'cursor: pointer;', 'data-layer-id': cal.layerId || '' });
+
+        const dx = p2.x - p1.x, dy = p2.y - p1.y;
+        const segLen = Math.hypot(dx, dy) || 1;
+        const ux = dx / segLen, uy = dy / segLen;
+        const px = -uy, py = ux;
+        const headLen = Math.min(Math.max(8.5 * symScale, sw * 3.4), segLen * 0.55);
+        const headW = Math.max(3.6 * symScale, sw * 1.5, headLen * 0.44);
+        const tipTrim = marker === 'arrow' ? Math.min(segLen * 0.45, headLen * 0.78) : 0;
+
+        // Wide invisible hit path for leader + shelf
+        grp.appendChild(createSvgElement('polyline', {
+          points: `${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${shelfEndX.toFixed(1)},${p2.y.toFixed(1)}`,
+          fill: 'none', stroke: 'transparent', 'stroke-width': Math.max(14, sw + 10)
+        }));
+
+        // Main kinked leader polyline (tip -> elbow -> horizontal shelf)
+        const sx1 = p1.x + ux * tipTrim;
+        const sy1 = p1.y + uy * tipTrim;
+        grp.appendChild(createSvgElement('polyline', {
+          points: `${sx1.toFixed(1)},${sy1.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${shelfEndX.toFixed(1)},${p2.y.toFixed(1)}`,
+          fill: 'none', stroke: col, 'stroke-width': sw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        }));
+
+        // Tip marker
+        if (marker === 'arrow') {
+          const bx = p1.x + ux * headLen, by = p1.y + uy * headLen;
+          grp.appendChild(createSvgElement('polygon', {
+            points: `${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${(bx + px * headW).toFixed(1)},${(by + py * headW).toFixed(1)} ${(bx - px * headW).toFixed(1)},${(by - py * headW).toFixed(1)}`,
+            fill: col
+          }));
+        } else if (marker === 'dot') {
+          grp.appendChild(createSvgElement('circle', {
+            cx: p1.x, cy: p1.y, r: Math.max(2.6, 3.1 * symScale), fill: col
+          }));
+        } else if (marker === 'slash') {
+          const sl = Math.max(4.5, 5.5 * symScale);
+          const tx = (ux + px) * 0.7071 * sl, ty = (uy + py) * 0.7071 * sl;
+          grp.appendChild(createSvgElement('line', {
+            x1: p1.x - tx, y1: p1.y - ty, x2: p1.x + tx, y2: p1.y + ty,
+            stroke: col, 'stroke-width': Math.max(1.4, sw * 1.1), 'stroke-linecap': 'round'
+          }));
+        }
+
+        // Text placement: either beside the short horizontal kink or neatly resting on top of the full underline shelf
+        const lineH = effFs * 1.26;
+        let txStart, tyFirst, anchor;
+        if (shelfMode === 'underline') {
+          txStart = p2.x + dirSign * 4;
+          tyFirst = p2.y - 6 - (lines.length - 1) * lineH;
+          anchor = dirSign > 0 ? 'start' : 'end';
+        } else {
+          txStart = shelfEndX + dirSign * 6;
+          tyFirst = p2.y + effFs * 0.34 - ((lines.length - 1) * lineH) * 0.5;
+          anchor = dirSign > 0 ? 'start' : 'end';
+        }
+
+        // Invisible text hit box
+        const hitX = anchor === 'start' ? txStart - 3 : txStart - estTextW - 3;
+        grp.appendChild(createSvgElement('rect', {
+          x: hitX, y: tyFirst - effFs, width: estTextW + 8, height: lines.length * lineH + 6, fill: 'transparent'
+        }));
+
+        lines.forEach((lineStr, idx) => {
+          grp.appendChild(createRichSvgText(lineStr, {
+            x: txStart,
+            y: tyFirst + idx * lineH,
+            fill: col,
+            'font-family': cal.fontFamily || state.fontFamily,
+            'font-size': fs,
+            'font-weight': cal.bold ? '700' : '500',
+            'font-style': cal.italic ? 'italic' : 'normal',
+            'text-anchor': anchor
+          }));
+        });
+
+        grp.addEventListener('mousedown', e => handleElementMouseDown(e, 'callout', cal.id));
+        layerTexts.appendChild(grp);
+      });
+    }
+
     function renderCompasses() {
       if (!layerCompasses) return;
       layerCompasses.innerHTML = '';
@@ -7715,6 +8839,17 @@
             d: `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
             fill: 'none', stroke: '#2563eb', 'stroke-width': 2, 'stroke-dasharray': '5 4'
           }));
+        } else if (state.tool === 'callout') {
+          const dir = (p2.x >= p1.x - 1) ? 1 : -1;
+          const shelfEndX = p2.x + dir * 24;
+          overlayGrp.appendChild(createSvgElement('polyline', {
+            points: `${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${shelfEndX.toFixed(1)},${p2.y.toFixed(1)}`,
+            fill: 'none', stroke: '#2563eb', 'stroke-width': 1.8, 'stroke-dasharray': '5 4',
+            'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+          }));
+          overlayGrp.appendChild(createSvgElement('circle', {
+            cx: p1.x, cy: p1.y, r: 3.5, fill: '#2563eb'
+          }));
         } else {
           overlayGrp.appendChild(createSvgElement('line', {
             x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
@@ -7995,6 +9130,20 @@
               dragState = { mode: 'drag_arrow_end', arr, endIdx: 2 };
             });
           }
+        } else if (type === 'callout') {
+          const cal = (state.callouts || []).find(x => x.id === id);
+          if (cal && !isItemLocked('callout', cal)) {
+            const p1 = worldToSvg(cal.x1, cal.y1);
+            const p2 = worldToSvg(cal.x2, cal.y2);
+            addHandle(p1.x, p1.y, '#dc2626', 'move', () => {
+              pushHistory();
+              dragState = { mode: 'drag_callout_end', cal, endIdx: 1 };
+            });
+            addHandle(p2.x, p2.y, '#2563eb', 'move', () => {
+              pushHistory();
+              dragState = { mode: 'drag_callout_end', cal, endIdx: 2 };
+            });
+          }
         } else if (type === 'gridline') {
           const gl = (state.gridLines || []).find(x => x.id === id);
           if (gl && !isItemLocked('gridline', gl)) {
@@ -8257,6 +9406,7 @@
         shape_path: 'Fri form / Kurve (Y): Klik punkter for at tegne polygoner eller kurver (Alt+klik skifter hjørne/kurve). Klik på startpunktet for at lukke & fylde, eller tryk Enter.',
         dimension: 'Mållinje (D): Klik i to punkter eller knuder for at målsætte afstand.',
         angle: 'Vinkelmål (A): Klik i 3 punkter: 1) første ben → 2) toppunkt → 3) andet ben.',
+        callout: 'Henvisningspil (J): Klik først på detaljen (pilspids) og derefter hvor teksten skal stå.',
         text: 'Fritekst / Ligning (T): Klik præcis hvor teksten skal stå (hold Shift for gitter-snap).'
       };
       statusHintEl.textContent = newTool.startsWith('sup_')
@@ -8276,7 +9426,7 @@
       if ((type === 'node' || type === 'member') && state.locks.structure) return true;
       if (type === 'support' && state.locks.supports) return true;
       if ((type === 'pointload' || type === 'lineload' || type === 'moment' || type === 'arrow') && state.locks.loads) return true;
-      if ((type === 'dimension' || type === 'angle' || type === 'text' || type === 'sectioncut' || type === 'beamcut' || type === 'gridline' || type === 'shape' || type === 'compass' || type === 'table') && state.locks.annotations) return true;
+      if ((type === 'dimension' || type === 'angle' || type === 'text' || type === 'callout' || type === 'sectioncut' || type === 'beamcut' || type === 'gridline' || type === 'shape' || type === 'compass' || type === 'table') && state.locks.annotations) return true;
       return false;
     }
 
@@ -8305,7 +9455,7 @@
       if (e.button !== 0 || spacePanning) return;
 
       // If a drawing/placement/selection-box tool is active, delegate click to canvas coordinate handler
-      if (['beam', 'column', 'truss', 'dimension', 'angle', 'text', 'table', 'comment', 'calibrate_image', 'quiz_draw', 'node', 'marquee', 'export_region', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse', 'shape_path'].includes(state.tool)) {
+      if (['beam', 'column', 'truss', 'dimension', 'angle', 'text', 'callout', 'table', 'comment', 'calibrate_image', 'quiz_draw', 'node', 'marquee', 'export_region', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse', 'shape_path'].includes(state.tool)) {
         return;
       }
 
@@ -8719,6 +9869,7 @@
       const moveCompasses = [];
       const moveTables = [];
       const moveComments = [];
+      const moveCallouts = [];
 
       state.selection.forEach(s => {
         if (s.type === 'node') {
@@ -8772,6 +9923,9 @@
         } else if (s.type === 'comment') {
           const cm = (state.comments || []).find(x => x.id === s.id);
           if (cm && !isItemLocked('comment', cm)) moveComments.push(cm);
+        } else if (s.type === 'callout') {
+          const cal = (state.callouts || []).find(x => x.id === s.id);
+          if (cal && !isItemLocked('callout', cal)) moveCallouts.push(cal);
         }
       });
 
@@ -8805,6 +9959,7 @@
         moveCompasses: moveCompasses.map(c => ({ item: c, x: c.x, y: c.y })),
         moveTables: moveTables.map(tb => ({ item: tb, x: tb.x, y: tb.y })),
         moveComments: moveComments.map(cm => ({ item: cm, x: cm.x, y: cm.y })),
+        moveCallouts: moveCallouts.map(cal => ({ item: cal, x1: cal.x1, y1: cal.y1, x2: cal.x2, y2: cal.y2 })),
         preDragSnapshot,
         historyPushed: altDuplicated,
         moved: false
@@ -9116,7 +10271,7 @@
       }
 
       // Two-point tools: supports both click-click and click-drag
-      if (['beam', 'column', 'truss', 'dimension', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
+      if (['beam', 'column', 'truss', 'dimension', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'callout', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
         if (isActiveLayerBlockedForDrawing()) return;
         if (!twoPointStart) {
           twoPointStart = {
@@ -9312,6 +10467,36 @@
         return;
       }
 
+      if (state.tool === 'callout') {
+        const cal = {
+          id: uid('cal'),
+          x1: pStart.x,
+          y1: pStart.y,
+          x2: pEnd.x,
+          y2: pEnd.y,
+          text: 'Tekst',
+          marker: 'arrow',
+          shelfMode: 'short',
+          shelfDir: 'auto',
+          fontSize: 12,
+          bold: false,
+          italic: false,
+          fontFamily: '',
+          strokeWidth: 1.5,
+          color: '#0f172a',
+          layerId: state.activeLayerId || null,
+          locked: false
+        };
+        state.callouts.push(cal);
+        selectSingle('callout', cal.id);
+        setTool('select');
+        setTimeout(() => {
+          const inp = document.getElementById('insp-cal-text');
+          if (inp) { inp.focus(); inp.select(); }
+        }, 20);
+        return;
+      }
+
       if (state.tool.startsWith('shape_')) {
         const kind = state.tool.slice(6);
         const shp = {
@@ -9346,10 +10531,11 @@
       const rawWorld = svgToWorld(sp.x, sp.y);
 
       const excludeNodeIds = dragState?.moveNodeIds || new Set();
-      let snapped = getSnappedWorld(rawWorld.x, rawWorld.y, { excludeNodeIds });
+      const ignoreLocalOriginId = dragState?.mode === 'drag_local_origin' && dragState.lo ? dragState.lo.id : null;
+      let snapped = getSnappedWorld(rawWorld.x, rawWorld.y, { excludeNodeIds, ignoreLocalOriginId });
 
       // Shift angle/square constraint for two-point tools
-      if (twoPointStart && ['beam', 'column', 'truss', 'dimension', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
+      if (twoPointStart && ['beam', 'column', 'truss', 'dimension', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'callout', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
         const dx = snapped.x - twoPointStart.x;
         const dy = snapped.y - twoPointStart.y;
         const dist = Math.hypot(dx, dy);
@@ -9388,12 +10574,8 @@
       mouseWorld = { x: snapped.x, y: snapped.y };
       lastSnapInfo = snapped;
 
-      // Update coordinate readout
-      if (state.unit === 'mm') {
-        coordReadoutEl.textContent = `x: ${Math.round(snapped.x * 1000)} mm | y: ${Math.round(snapped.y * 1000)} mm`;
-      } else {
-        coordReadoutEl.textContent = `x: ${formatNumberDa(snapped.x, 2)} m | y: ${formatNumberDa(snapped.y, 2)} m`;
-      }
+      // Update coordinate readout (supports active local origin!)
+      updateCoordReadoutDisplay(snapped.x, snapped.y);
 
       if (!dragState) {
         // Live hover probe along beams when diagrams are active (updates overlay only so beam DOM elements never detach mid-click)
@@ -9446,6 +10628,31 @@
       if (dragState.mode === 'move_axes') {
         state.coordSystem.x = Number((dragState.origX + (snapped.x - dragState.startWx)).toFixed(3));
         state.coordSystem.y = Number((dragState.origY + (snapped.y - dragState.startWy)).toFixed(3));
+        scheduleRender();
+        return;
+      }
+
+      if (dragState.mode === 'drag_local_origin' && dragState.lo) {
+        if (snapped.snapType === 'node' || snapped.snapType === 'origin') {
+          dragState.lo.x = Number(snapped.x.toFixed(4));
+          dragState.lo.y = Number(snapped.y.toFixed(4));
+        } else {
+          const dx = state.snap ? (snapped.x - dragState.startWx) : (rawWorld.x - dragState.startWx);
+          const dy = state.snap ? (snapped.y - dragState.startWy) : (rawWorld.y - dragState.startWy);
+          dragState.lo.x = Number((dragState.origX + dx).toFixed(4));
+          dragState.lo.y = Number((dragState.origY + dy).toFixed(4));
+        }
+        updateCoordReadoutDisplay(mouseWorld.x, mouseWorld.y);
+        renderGrid();
+        scheduleRender();
+        return;
+      }
+
+      if (dragState.mode === 'drag_pagesheet') {
+        const dx = state.snap ? (snapped.x - dragState.startWx) : (rawWorld.x - dragState.startWx);
+        const dy = state.snap ? (snapped.y - dragState.startWy) : (rawWorld.y - dragState.startWy);
+        state.pageSheet.x = Number((dragState.origX + dx).toFixed(3));
+        state.pageSheet.y = Number((dragState.origY + dy).toFixed(3));
         scheduleRender();
         return;
       }
@@ -9672,6 +10879,19 @@
           dragState.arr.y2 = snapped.y;
         }
         scheduleRender();
+        return;
+      }
+
+      if (dragState.mode === 'drag_callout_end') {
+        if (dragState.endIdx === 1) {
+          dragState.cal.x1 = snapped.x;
+          dragState.cal.y1 = snapped.y;
+        } else {
+          dragState.cal.x2 = snapped.x;
+          dragState.cal.y2 = snapped.y;
+        }
+        scheduleRender();
+        renderRightPanel();
         return;
       }
 
@@ -9924,6 +11144,13 @@
           entry.item.y = Number((entry.y + dy).toFixed(4));
         });
 
+        (dragState.moveCallouts || []).forEach(entry => {
+          entry.item.x1 = Number((entry.x1 + dx).toFixed(4));
+          entry.item.y1 = Number((entry.y1 + dy).toFixed(4));
+          entry.item.x2 = Number((entry.x2 + dx).toFixed(4));
+          entry.item.y2 = Number((entry.y2 + dy).toFixed(4));
+        });
+
         scheduleRender();
       }
     }
@@ -9933,7 +11160,7 @@
       if (twoPointStart && e.button === 0) {
         const sp = getSvgPointFromEvent(e);
         const dragPx = Math.hypot(sp.x - twoPointStart.startSx, sp.y - twoPointStart.startSy) * state.zoom;
-        if (dragPx > 14 && ['beam', 'column', 'truss', 'dimension', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
+        if (dragPx > 14 && ['beam', 'column', 'truss', 'dimension', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'callout', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse'].includes(state.tool)) {
           const w = svgToWorld(sp.x, sp.y);
           const snapped = lastSnapInfo || getSnappedWorld(w.x, w.y);
           finalizeTwoPointTool(twoPointStart, snapped);
@@ -10002,20 +11229,24 @@
             const p = worldToSvg(wx, wy);
             return p.x >= minSx && p.x <= maxSx && p.y >= minSy && p.y <= maxSy;
           };
+          const canMarquee = (type, item) => item && !isItemLocked(type, item) && isItemVisibleOnCanvas(item);
           state.nodes.forEach(n => {
-            if (inBox(n.x, n.y)) newSel.push({ type: 'node', id: n.id });
+            if (canMarquee('node', n) && inBox(n.x, n.y)) newSel.push({ type: 'node', id: n.id });
           });
           state.members.forEach(m => {
+            if (!canMarquee('member', m)) return;
             const g = getMemberGeometry(m);
             if (g && (inBox(g.n1.x, g.n1.y) || inBox(g.n2.x, g.n2.y) || inBox((g.n1.x + g.n2.x) * 0.5, (g.n1.y + g.n2.y) * 0.5))) {
               newSel.push({ type: 'member', id: m.id });
             }
           });
           state.supports.forEach(sup => {
+            if (!canMarquee('support', sup)) return;
             const n = getNodeById(sup.nodeId);
             if (n && inBox(n.x, n.y)) newSel.push({ type: 'support', id: sup.id });
           });
           state.pointLoads.forEach(pl => {
+            if (!canMarquee('pointload', pl)) return;
             if (pl.nodeId) {
               const n = getNodeById(pl.nodeId);
               if (n && inBox(n.x, n.y)) newSel.push({ type: 'pointload', id: pl.id });
@@ -10028,6 +11259,7 @@
             }
           });
           state.lineLoads.forEach(ll => {
+            if (!canMarquee('lineload', ll)) return;
             if (ll.spanMode === 'chain') {
               const ch = getChainForLineLoad(ll);
               if (ch) {
@@ -10044,6 +11276,7 @@
             }
           });
           state.moments.forEach(mo => {
+            if (!canMarquee('moment', mo)) return;
             if (mo.nodeId) {
               const n = getNodeById(mo.nodeId);
               if (n && inBox(n.x, n.y)) newSel.push({ type: 'moment', id: mo.id });
@@ -10054,15 +11287,16 @@
             }
           });
           state.dimensions.forEach(d => {
-            if (inBox((d.x1 + d.x2) * 0.5, (d.y1 + d.y2) * 0.5)) newSel.push({ type: 'dimension', id: d.id });
+            if (canMarquee('dimension', d) && (inBox(d.x1, d.y1) || inBox(d.x2, d.y2) || inBox((d.x1 + d.x2) * 0.5, (d.y1 + d.y2) * 0.5))) newSel.push({ type: 'dimension', id: d.id });
           });
           state.angles.forEach(a => {
-            if (inBox(a.vertex.x, a.vertex.y)) newSel.push({ type: 'angle', id: a.id });
+            if (canMarquee('angle', a) && inBox(a.vertex.x, a.vertex.y)) newSel.push({ type: 'angle', id: a.id });
           });
           state.sectionCuts.forEach(sc => {
-            if (inBox((sc.x1 + sc.x2) * 0.5, (sc.y1 + sc.y2) * 0.5)) newSel.push({ type: 'sectioncut', id: sc.id });
+            if (canMarquee('sectioncut', sc) && (inBox(sc.x1, sc.y1) || inBox(sc.x2, sc.y2) || inBox((sc.x1 + sc.x2) * 0.5, (sc.y1 + sc.y2) * 0.5))) newSel.push({ type: 'sectioncut', id: sc.id });
           });
           (state.beamCuts || []).forEach(bc => {
+            if (!canMarquee('beamcut', bc)) return;
             if (bc.memberId) {
               const m = getMemberById(bc.memberId);
               const g = m ? getMemberGeometry(m) : null;
@@ -10072,30 +11306,42 @@
             }
           });
           (state.gridLines || []).forEach(gl => {
-            if (inBox(gl.x1, gl.y1) || inBox(gl.x2, gl.y2) || inBox((gl.x1 + gl.x2) * 0.5, (gl.y1 + gl.y2) * 0.5)) {
+            if (canMarquee('gridline', gl) && (inBox(gl.x1, gl.y1) || inBox(gl.x2, gl.y2) || inBox((gl.x1 + gl.x2) * 0.5, (gl.y1 + gl.y2) * 0.5))) {
               newSel.push({ type: 'gridline', id: gl.id });
             }
           });
           state.arrows.forEach(ar => {
-            if (inBox((ar.x1 + ar.x2) * 0.5, (ar.y1 + ar.y2) * 0.5)) newSel.push({ type: 'arrow', id: ar.id });
+            if (canMarquee('arrow', ar) && (inBox(ar.x1, ar.y1) || inBox(ar.x2, ar.y2) || inBox((ar.x1 + ar.x2) * 0.5, (ar.y1 + ar.y2) * 0.5))) newSel.push({ type: 'arrow', id: ar.id });
           });
           (state.shapes || []).forEach(sh => {
-            if (inBox((sh.x1 + sh.x2) * 0.5, (sh.y1 + sh.y2) * 0.5)) newSel.push({ type: 'shape', id: sh.id });
+            if (!canMarquee('shape', sh)) return;
+            if (sh.kind === 'path' && Array.isArray(sh.points) && sh.points.length) {
+              if (sh.points.some(pt => inBox(pt.x, pt.y)) || inBox((sh.x1 + sh.x2) * 0.5, (sh.y1 + sh.y2) * 0.5)) {
+                newSel.push({ type: 'shape', id: sh.id });
+              }
+            } else if (inBox(sh.x1, sh.y1) || inBox(sh.x2, sh.y2) || inBox((sh.x1 + sh.x2) * 0.5, (sh.y1 + sh.y2) * 0.5)) {
+              newSel.push({ type: 'shape', id: sh.id });
+            }
           });
           (state.images || []).forEach(im => {
-            if (!isItemLocked('image', im) && inBox((im.x1 + im.x2) * 0.5, (im.y1 + im.y2) * 0.5)) newSel.push({ type: 'image', id: im.id });
+            if (canMarquee('image', im) && inBox((im.x1 + im.x2) * 0.5, (im.y1 + im.y2) * 0.5)) newSel.push({ type: 'image', id: im.id });
           });
           state.texts.forEach(t => {
-            if (inBox(t.x, t.y)) newSel.push({ type: 'text', id: t.id });
+            if (canMarquee('text', t) && inBox(t.x, t.y)) newSel.push({ type: 'text', id: t.id });
           });
           (state.compasses || []).forEach(c => {
-            if (inBox(c.x, c.y)) newSel.push({ type: 'compass', id: c.id });
+            if (canMarquee('compass', c) && inBox(c.x, c.y)) newSel.push({ type: 'compass', id: c.id });
           });
           (state.tables || []).forEach(tb => {
-            if (inBox(tb.x, tb.y)) newSel.push({ type: 'table', id: tb.id });
+            if (canMarquee('table', tb) && inBox(tb.x, tb.y)) newSel.push({ type: 'table', id: tb.id });
           });
           (state.comments || []).forEach(cm => {
-            if (inBox(cm.x, cm.y)) newSel.push({ type: 'comment', id: cm.id });
+            if (canMarquee('comment', cm) && inBox(cm.x, cm.y)) newSel.push({ type: 'comment', id: cm.id });
+          });
+          (state.callouts || []).forEach(cal => {
+            if (canMarquee('callout', cal) && (inBox(cal.x1, cal.y1) || inBox(cal.x2, cal.y2) || inBox((cal.x1 + cal.x2) * 0.5, (cal.y1 + cal.y2) * 0.5))) {
+              newSel.push({ type: 'callout', id: cal.id });
+            }
           });
           state.selection = newSel;
           renderRightPanel();
@@ -10178,6 +11424,7 @@
       state.texts.forEach(t => pts.push({ x: t.x, y: t.y }));
       (state.compasses || []).forEach(c => pts.push({ x: c.x, y: c.y }));
       (state.tables || []).forEach(tb => pts.push({ x: tb.x, y: tb.y }));
+      (state.callouts || []).forEach(cal => pts.push({ x: cal.x1, y: cal.y1 }, { x: cal.x2, y: cal.y2 }));
 
       if (pts.length === 0) {
         state.zoom = 1;
@@ -10293,6 +11540,58 @@
         return;
       }
 
+      // Precision Arrow-key nudging (↑ ↓ ← →, Shift = 5x step) with coalesced undo history
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && state.selection.length > 0 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        const baseStep = Math.max(0.01, Number((getAdaptiveGridStepMeters() * 0.25).toFixed(4)));
+        const step = e.shiftKey ? baseStep * 5 : baseStep;
+        const dx = e.key === 'ArrowRight' ? step : (e.key === 'ArrowLeft' ? -step : 0);
+        const dy = e.key === 'ArrowUp' ? step : (e.key === 'ArrowDown' ? -step : 0);
+        const now = Date.now();
+        if (!window.__lastArrowNudgeMs || (now - window.__lastArrowNudgeMs) > 700) {
+          pushHistory();
+        } else {
+          scheduleAutosave();
+        }
+        window.__lastArrowNudgeMs = now;
+
+        const movedNodeIds = new Set();
+        state.selection.forEach(s => {
+          const col = getCollectionByType(s.type);
+          const it = col ? col.find(x => x.id === s.id) : null;
+          if (!it || isItemLocked(s.type, it)) return;
+          if (s.type === 'node') {
+            movedNodeIds.add(it.id);
+          } else if (s.type === 'member') {
+            movedNodeIds.add(it.startNodeId);
+            movedNodeIds.add(it.endNodeId);
+          } else if (s.type === 'support') {
+            movedNodeIds.add(it.nodeId);
+          } else if ((s.type === 'pointload' || s.type === 'moment' || s.type === 'beamcut') && it.memberId) {
+            const m = getMemberById(it.memberId);
+            const g = m ? getMemberGeometry(m) : null;
+            if (g && Math.abs(dx) > 0) {
+              it.xPos = Math.max(0, Math.min(g.L, Number(((Number(it.xPos) || 0) + dx).toFixed(4))));
+            }
+          } else {
+            shiftEntryByWorldDelta({ type: s.type, item: it }, dx, dy);
+          }
+        });
+        movedNodeIds.forEach(nid => {
+          const n = getNodeById(nid);
+          if (n && !isItemLocked('node', n)) {
+            n.x = Number((n.x + dx).toFixed(4));
+            n.y = Number((n.y + dy).toFixed(4));
+          }
+        });
+        scheduleRender();
+        renderRightPanel();
+        return;
+      }
+
+      // Never let Ctrl / Cmd / Alt / AltGr combinations trigger single-letter tool shortcuts!
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
       const keyMap = {
         v: 'select',
         r: 'marquee',
@@ -10314,6 +11613,7 @@
         y: 'shape_path',
         d: 'dimension',
         a: 'angle',
+        j: 'callout',
         t: 'text',
         w: 'table',
         o: 'comment'
@@ -10347,6 +11647,7 @@
       (state.compasses || []).forEach(item => entries.push({ type: 'compass', item }));
       (state.tables || []).forEach(item => entries.push({ type: 'table', item }));
       (state.comments || []).forEach(item => entries.push({ type: 'comment', item }));
+      (state.callouts || []).forEach(item => entries.push({ type: 'callout', item }));
       return entries;
     }
 
@@ -10356,7 +11657,25 @@
       if (ent.type === 'node' || ent.type === 'text' || ent.type === 'compass' || ent.type === 'table' || ent.type === 'comment') {
         return { minX: it.x, maxX: it.x, minY: it.y, maxY: it.y, cx: it.x, cy: it.y };
       }
-      if (['shape', 'image', 'arrow', 'dimension', 'gridline', 'sectioncut'].includes(ent.type)) {
+      if (ent.type === 'beamcut' && !it.memberId) {
+        const bx = it.x || 0, by = it.y || 0;
+        return { minX: bx, maxX: bx, minY: by, maxY: by, cx: bx, cy: by };
+      }
+      if (ent.type === 'lineload' && !it.memberId) {
+        return {
+          minX: Math.min(it.wx1, it.wx2), maxX: Math.max(it.wx1, it.wx2),
+          minY: Math.min(it.wy1, it.wy2), maxY: Math.max(it.wy1, it.wy2),
+          cx: (it.wx1 + it.wx2) * 0.5, cy: (it.wy1 + it.wy2) * 0.5
+        };
+      }
+      if (ent.type === 'angle' && it.p1 && it.vertex && it.p2) {
+        const xs = [it.p1.x, it.vertex.x, it.p2.x];
+        const ys = [it.p1.y, it.vertex.y, it.p2.y];
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        const minY = Math.min(...ys), maxY = Math.max(...ys);
+        return { minX, maxX, minY, maxY, cx: (minX + maxX) * 0.5, cy: (minY + maxY) * 0.5 };
+      }
+      if (['shape', 'image', 'arrow', 'callout', 'dimension', 'gridline', 'sectioncut'].includes(ent.type)) {
         return {
           minX: Math.min(it.x1, it.x2), maxX: Math.max(it.x1, it.x2),
           minY: Math.min(it.y1, it.y2), maxY: Math.max(it.y1, it.y2),
@@ -10372,7 +11691,18 @@
       if (ent.type === 'node' || ent.type === 'text' || ent.type === 'compass' || ent.type === 'table' || ent.type === 'comment') {
         it.x = Number((it.x + dx).toFixed(4));
         it.y = Number((it.y + dy).toFixed(4));
-      } else if (['shape', 'image', 'arrow', 'dimension', 'gridline', 'sectioncut'].includes(ent.type)) {
+      } else if (ent.type === 'beamcut' && !it.memberId) {
+        it.x = Number(((it.x || 0) + dx).toFixed(4));
+        it.y = Number(((it.y || 0) + dy).toFixed(4));
+      } else if (ent.type === 'lineload' && !it.memberId) {
+        it.wx1 = Number((it.wx1 + dx).toFixed(4)); it.wy1 = Number((it.wy1 + dy).toFixed(4));
+        it.wx2 = Number((it.wx2 + dx).toFixed(4)); it.wy2 = Number((it.wy2 + dy).toFixed(4));
+      } else if (ent.type === 'angle' && it.p1 && it.vertex && it.p2) {
+        it.p1.x = Number((it.p1.x + dx).toFixed(4)); it.p1.y = Number((it.p1.y + dy).toFixed(4));
+        it.vertex.x = Number((it.vertex.x + dx).toFixed(4)); it.vertex.y = Number((it.vertex.y + dy).toFixed(4));
+        it.p2.x = Number((it.p2.x + dx).toFixed(4)); it.p2.y = Number((it.p2.y + dy).toFixed(4));
+        it.n1Id = null; it.vId = null; it.n2Id = null;
+      } else if (['shape', 'image', 'arrow', 'callout', 'dimension', 'gridline', 'sectioncut'].includes(ent.type)) {
         if (ent.type === 'shape' && it.kind === 'path' && Array.isArray(it.points)) {
           it.points.forEach(pt => {
             pt.x = Number((pt.x + dx).toFixed(4));
@@ -10432,7 +11762,7 @@
       const defaults = {
         node: 13.5, member: 12, pointload: 12.5, lineload: 12.5, moment: 12.5,
         dimension: 12, angle: 11.5, arrow: 12.5, shape: 12.5, gridline: 12,
-        sectioncut: 13, beamcut: 12, text: 14, compass: 14, table: 12
+        sectioncut: 13, beamcut: 12, text: 14, callout: 12, compass: 14, table: 12
       };
       return defaults[type] || 12.5;
     }
@@ -10445,7 +11775,7 @@
 
       let html = '';
       // Individual text size control for all text-bearing elements (plain text has its own dedicated slider)
-      const showIndTextSize = sel.type !== 'support' && sel.type !== 'image' && !(sel.type === 'text' && !item.crossSection);
+      const showIndTextSize = sel.type !== 'support' && sel.type !== 'image' && sel.type !== 'callout' && !(sel.type === 'text' && !item.crossSection);
       if (showIndTextSize) {
         const defFs = getDefaultFontSizeForType(sel.type);
         const curFs = Number(item.fontSize) || defFs;
@@ -10465,7 +11795,7 @@
             <label class="block font-semibold text-slate-600 mb-1">Lag</label>
             <select id="insp-layer-sel" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-slate-700">
               <option value="" ${!item.layerId ? 'selected' : ''}>Standard (intet brugerlag)</option>
-              ${state.layers.map(l => `<option value="${l.id}" ${item.layerId === l.id ? 'selected' : ''}>${l.name}</option>`).join('')}
+              ${state.layers.map(l => `<option value="${escapeAttr(l.id)}" ${item.layerId === l.id ? 'selected' : ''}>${escapeAttr(l.name)}</option>`).join('')}
             </select>
           </div>`;
       }
@@ -10608,14 +11938,16 @@
           lineload: 'linjelaster', moment: 'momenter', node: 'knuder',
           dimension: 'mållinjer', angle: 'vinkelmål', arrow: 'pile',
           shape: 'figurer', gridline: 'modullinjer', text: 'tekster',
-          sectioncut: 'snitlinjer', beamcut: 'bjælkesnit', image: 'billeder'
+          sectioncut: 'snitlinjer', beamcut: 'bjælkesnit', image: 'billeder',
+          compass: 'kompasser', table: 'tabeller', comment: 'kommentarer', callout: 'henvisningspile'
         };
         const titleTxt = sameType
           ? `${selectedEntries.length} ${typeNames[sameType] || 'elementer'} markeret`
           : `${selectedEntries.length} elementer markeret`;
 
-        const firstColor = (selectedEntries.find(e => e.item.color) || { item: {} }).item.color || '#0f172a';
-        const hasColorable = selectedEntries.some(e => e.type !== 'node' && e.type !== 'image' && e.type !== 'beamcut');
+        const firstColorEntry = selectedEntries.find(e => e.type !== 'node' && e.type !== 'image');
+        const firstColor = firstColorEntry ? getItemPrimaryColor(firstColorEntry.type, firstColorEntry.item) : '#0f172a';
+        const hasColorable = Boolean(firstColorEntry);
         const hasTextable = selectedEntries.some(e => e.type !== 'support' && e.type !== 'image');
 
         let sameTypeHtml = '';
@@ -10791,6 +12123,7 @@
             </div>`;
         } else if (sameType === 'shape' || sameType === 'arrow' || sameType === 'gridline') {
           const sw0 = Number(firstItem.strokeWidth) || 2;
+          const op0 = Number(firstItem.fillOpacity) || 0;
           sameTypeHtml = `
             <div class="bg-white/90 p-2.5 rounded-lg border border-blue-200/80 space-y-2">
               <div class="font-bold text-slate-800 text-[11px]">Fælles egenskaber (${typeNames[sameType]})</div>
@@ -10808,6 +12141,24 @@
                   <option value="dashdot">Streg-prik</option>
                 </select>
               </div>
+              ${sameType === 'shape' ? `
+              <div class="pt-1 border-t border-slate-100 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-slate-600">Fyldfarve (markerede)</span>
+                  <button id="multi-shp-fill-btn" type="button" class="w-6 h-6 rounded-lg border border-slate-300 shadow-sm" style="background:${firstItem.fillColor || '#3b82f6'}"></button>
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Fyld-gennemsigtighed: <span id="multi-shp-op-val">${Math.round(op0 * 100)}%</span></label>
+                  <input id="multi-shp-op-inp" type="range" min="0" max="1" step="0.05" value="${op0}" class="w-full accent-blue-600" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Skravering / Mønster</label>
+                  <select id="multi-shp-hatch-sel" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white">
+                    <option value="__keep__">(Behold eksisterende)</option>
+                    ${HATCH_OPTIONS.map(h => `<option value="${h.value}">${escapeAttr(h.label)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>` : ''}
             </div>`;
         } else if (sameType === 'dimension') {
           const off0 = Number(firstItem.offsetPx) || 34;
@@ -10873,7 +12224,7 @@
               <select id="multi-layer-sel" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white text-xs">
                 <option value="__keep__">(Behold nuværende lag)</option>
                 <option value="">Standard (intet brugerlag)</option>
-                ${state.layers.map(l => `<option value="${l.id}">${l.name}</option>`).join('')}
+                ${state.layers.map(l => `<option value="${escapeAttr(l.id)}">${escapeAttr(l.name)}</option>`).join('')}
               </select>
             </div>` : ''}
             <div class="grid grid-cols-2 gap-1.5 pt-1">
@@ -10888,12 +12239,54 @@
         });
         if (multiColBtn) {
           multiColBtn.onclick = e => openColorWheel(e.currentTarget, firstColor, hex => {
-            selectedEntries.forEach(ent => {
-              if (ent.type !== 'node' && ent.type !== 'image' && ent.type !== 'beamcut') ent.item.color = hex;
-            });
+            selectedEntries.forEach(ent => setItemPrimaryColor(ent.type, ent.item, hex));
             e.currentTarget.style.background = hex;
             scheduleRender();
           });
+        }
+        const multiShpFillBtn = document.getElementById('multi-shp-fill-btn');
+        if (multiShpFillBtn) {
+          multiShpFillBtn.onclick = e => openColorWheel(e.currentTarget, firstItem.fillColor || '#3b82f6', hex => {
+            selectedEntries.forEach(ent => {
+              if (ent.type === 'shape') {
+                ent.item.fillColor = hex;
+                if ((Number(ent.item.fillOpacity) || 0) === 0) ent.item.fillOpacity = 0.25;
+              }
+            });
+            e.currentTarget.style.background = hex;
+            const opInp = document.getElementById('multi-shp-op-inp');
+            const opVal = document.getElementById('multi-shp-op-val');
+            if (opInp && (parseFloat(opInp.value) || 0) === 0) {
+              opInp.value = '0.25';
+              if (opVal) opVal.textContent = '25%';
+            }
+            scheduleRender();
+          });
+        }
+        const multiShpOpInp = document.getElementById('multi-shp-op-inp');
+        if (multiShpOpInp) {
+          multiShpOpInp.oninput = e => {
+            const val = parseFloat(e.target.value) || 0;
+            const opVal = document.getElementById('multi-shp-op-val');
+            if (opVal) opVal.textContent = `${Math.round(val * 100)}%`;
+            selectedEntries.forEach(ent => { if (ent.type === 'shape') ent.item.fillOpacity = val; });
+            scheduleRender();
+          };
+        }
+        const multiShpHatchSel = document.getElementById('multi-shp-hatch-sel');
+        if (multiShpHatchSel) {
+          multiShpHatchSel.onchange = e => {
+            if (e.target.value === '__keep__') return;
+            pushHistory();
+            const pat = e.target.value;
+            selectedEntries.forEach(ent => {
+              if (ent.type === 'shape' && ent.item.kind !== 'line') {
+                ent.item.hatchPattern = pat;
+                if (pat !== 'none' && ent.item.kind === 'path') ent.item.closed = true;
+              }
+            });
+            scheduleRender();
+          };
         }
         const multiFsInp = document.getElementById('multi-fs-inp');
         if (multiFsInp) {
@@ -11131,14 +12524,40 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block font-semibold text-slate-600 mb-1">X (${unitStr})</label>
+              <label class="block font-semibold text-slate-600 mb-1">Global X (${unitStr})</label>
               <input id="insp-node-x" type="number" step="any" value="${Number((n.x * unitMul).toFixed(3))}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono" />
             </div>
             <div>
-              <label class="block font-semibold text-slate-600 mb-1">Y (${unitStr})</label>
+              <label class="block font-semibold text-slate-600 mb-1">Global Y (${unitStr})</label>
               <input id="insp-node-y" type="number" step="any" value="${Number((n.y * unitMul).toFixed(3))}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono" />
             </div>
           </div>
+          ${(() => {
+            const activeLo = getActiveLocalOrigin();
+            if (!activeLo) {
+              return `<button id="insp-node-make-lo" type="button" class="w-full py-1.5 px-2.5 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-900 font-semibold border border-cyan-200 text-[11px]">📍 Sæt lokalt origo (0,0) i denne knude</button>`;
+            }
+            const loc = worldToLocalCoords(n.x, n.y, activeLo);
+            const xl = escapeAttr(activeLo.xLabel || "x'");
+            const yl = escapeAttr(activeLo.yLabel || "y'");
+            return `
+              <div class="p-2 rounded-xl bg-cyan-50/70 border border-cyan-200 space-y-1.5">
+                <div class="flex items-center justify-between text-[10.5px]">
+                  <span class="font-bold text-cyan-950">📍 Lokalt i "${escapeAttr(activeLo.name || 'Lokal')}"</span>
+                  <button id="insp-node-make-lo" type="button" class="text-cyan-700 hover:underline font-semibold">Flyt origo hertil</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block font-semibold text-cyan-800 mb-0.5 text-[10.5px]">${xl} (${unitStr})</label>
+                    <input id="insp-node-lx" type="number" step="any" value="${Number((loc.x * unitMul).toFixed(3))}" class="w-full px-2 py-1 border border-cyan-200 rounded-lg bg-white font-mono text-xs" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-cyan-800 mb-0.5 text-[10.5px]">${yl} (${unitStr})</label>
+                    <input id="insp-node-ly" type="number" step="any" value="${Number((loc.y * unitMul).toFixed(3))}" class="w-full px-2 py-1 border border-cyan-200 rounded-lg bg-white font-mono text-xs" />
+                  </div>
+                </div>
+              </div>`;
+          })()}
           <div>
             <div class="flex items-center justify-between mb-1">
               <label class="font-semibold text-slate-600">Knudestørrelse: <span id="insp-node-scale-val">${Math.round((Number(n.scale) || 1) * 100)}%</span></label>
@@ -11152,8 +12571,46 @@
 
         document.getElementById('insp-node-lbl').oninput = e => { n.label = e.target.value; scheduleRender(); };
         document.getElementById('insp-node-hinge').onchange = e => { pushHistory(); n.isHinge = e.target.checked; scheduleRender(); };
-        document.getElementById('insp-node-x').onchange = e => { pushHistory(); n.x = (parseFloat(e.target.value) || 0) / unitMul; scheduleRender(); };
-        document.getElementById('insp-node-y').onchange = e => { pushHistory(); n.y = (parseFloat(e.target.value) || 0) / unitMul; scheduleRender(); };
+        document.getElementById('insp-node-x').onchange = e => { pushHistory(); n.x = (parseFloat(e.target.value) || 0) / unitMul; scheduleRender(); renderInspectorTab(); bindLayerSelectorForInspector(); };
+        document.getElementById('insp-node-y').onchange = e => { pushHistory(); n.y = (parseFloat(e.target.value) || 0) / unitMul; scheduleRender(); renderInspectorTab(); bindLayerSelectorForInspector(); };
+        const lxInp = document.getElementById('insp-node-lx');
+        const lyInp = document.getElementById('insp-node-ly');
+        if (lxInp && lyInp) {
+          const applyLocalNodeCoords = () => {
+            const activeLo = getActiveLocalOrigin();
+            if (!activeLo) return;
+            const lx = (parseFloat(lxInp.value) || 0) / unitMul;
+            const ly = (parseFloat(lyInp.value) || 0) / unitMul;
+            const wPt = localToWorldCoords(lx, ly, activeLo);
+            pushHistory();
+            n.x = Number(wPt.x.toFixed(4));
+            n.y = Number(wPt.y.toFixed(4));
+            scheduleRender();
+            renderInspectorTab();
+            bindLayerSelectorForInspector();
+          };
+          lxInp.onchange = applyLocalNodeCoords;
+          lyInp.onchange = applyLocalNodeCoords;
+        }
+        const makeLoBtn = document.getElementById('insp-node-make-lo');
+        if (makeLoBtn) {
+          makeLoBtn.onclick = () => {
+            const activeLo = getActiveLocalOrigin();
+            if (activeLo) {
+              pushHistory();
+              activeLo.x = Number(n.x.toFixed(4));
+              activeLo.y = Number(n.y.toFixed(4));
+              updateCoordReadoutDisplay(mouseWorld.x, mouseWorld.y);
+              renderGrid();
+              scheduleRender();
+              renderInspectorTab();
+              bindLayerSelectorForInspector();
+              showToast(`Flyttede "${activeLo.name}" til knude ${n.label || ''}`);
+            } else {
+              createLocalOriginAt(n.x, n.y, n.label ? `Del (${n.label})` : '');
+            }
+          };
+        }
         document.getElementById('insp-node-scale').oninput = e => {
           const pct = parseInt(e.target.value, 10) || 100;
           n.scale = pct / 100;
@@ -11636,7 +13093,7 @@
           <div class="p-2.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2">
             <div class="flex items-center justify-between gap-1">
               <span class="font-bold text-blue-900 text-[11px]">Fag på gennemgående bjælke</span>
-              <button id="insp-ll-fullchain" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[10.5px]">Hele ${(chain.startNode.label || 'A').trim()}–${(chain.endNode.label || 'B').trim()}</button>
+              <button id="insp-ll-fullchain" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[10.5px]">Hele ${escapeAttr((chain.startNode.label || 'A').trim())}–${escapeAttr((chain.endNode.label || 'B').trim())}</button>
             </div>
             ${ll.spanMode === 'chain' ? `
             <div class="flex flex-wrap gap-1">
@@ -12637,6 +14094,34 @@
             <input id="insp-shp-op" type="range" min="0" max="1" step="0.05" value="${Number(shp.fillOpacity) || 0}" class="w-full accent-blue-600" />
           </div>
 
+          ${shp.kind !== 'line' ? `
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+            <div>
+              <label class="block font-bold text-slate-700 text-[11px] mb-1">Skravering / Materialemønster</label>
+              <select id="insp-shp-hatch" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white text-xs">
+                ${HATCH_OPTIONS.map(h => `<option value="${h.value}" ${(shp.hatchPattern || 'none') === h.value ? 'selected' : ''}>${escapeAttr(h.label)}</option>`).join('')}
+              </select>
+            </div>
+            ${(shp.hatchPattern && shp.hatchPattern !== 'none') ? `
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1 text-[10.5px]">Afstand: <span id="insp-shp-hsc-val">${Math.round((Number(shp.hatchScale) || 1) * 100)}%</span></label>
+                <input id="insp-shp-hsc" type="range" min="35" max="300" step="5" value="${Math.round((Number(shp.hatchScale) || 1) * 100)}" class="w-full accent-blue-600" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1 text-[10.5px]">Vinkel: <span id="insp-shp-hang-val">${Number(shp.hatchAngle) || 0}°</span></label>
+                <input id="insp-shp-hang" type="range" min="-90" max="90" step="5" value="${Number(shp.hatchAngle) || 0}" class="w-full accent-blue-600" />
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-0.5">
+              <div class="flex items-center gap-1.5">
+                <span class="font-semibold text-slate-600 text-[11px]">Mønsterfarve</span>
+                ${shp.hatchColor ? `<button id="insp-shp-hcol-reset" type="button" class="text-[10px] text-blue-600 font-semibold hover:underline">(Følg streg)</button>` : ''}
+              </div>
+              <button id="insp-shp-hcol-btn" type="button" class="w-6 h-6 rounded-lg border border-slate-300 shadow-sm" style="background:${shp.hatchColor || shp.strokeColor || '#334155'}"></button>
+            </div>` : ''}
+          </div>` : ''}
+
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Tekst ved figur (valfri)</label>
             <input id="insp-shp-lbl" type="text" placeholder="f.eks. M(x) eller h" value="${escapeAttr(shp.label || '')}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
@@ -12762,6 +14247,53 @@
           document.getElementById('insp-shp-op-val').textContent = `${Math.round(shp.fillOpacity * 100)}%`;
           scheduleRender();
         };
+        const hatchSel = document.getElementById('insp-shp-hatch');
+        if (hatchSel) {
+          hatchSel.onchange = e => {
+            pushHistory();
+            shp.hatchPattern = e.target.value;
+            if (shp.hatchPattern !== 'none' && shp.kind === 'path') shp.closed = true;
+            scheduleRender();
+            renderInspectorTab();
+            bindLayerSelectorForInspector();
+          };
+        }
+        const hatchScInp = document.getElementById('insp-shp-hsc');
+        if (hatchScInp) {
+          hatchScInp.oninput = e => {
+            shp.hatchScale = (parseFloat(e.target.value) || 100) / 100;
+            const lbl = document.getElementById('insp-shp-hsc-val');
+            if (lbl) lbl.textContent = `${Math.round(shp.hatchScale * 100)}%`;
+            scheduleRender();
+          };
+        }
+        const hatchAngInp = document.getElementById('insp-shp-hang');
+        if (hatchAngInp) {
+          hatchAngInp.oninput = e => {
+            shp.hatchAngle = parseInt(e.target.value, 10) || 0;
+            const lbl = document.getElementById('insp-shp-hang-val');
+            if (lbl) lbl.textContent = `${shp.hatchAngle}°`;
+            scheduleRender();
+          };
+        }
+        const hatchColBtn = document.getElementById('insp-shp-hcol-btn');
+        if (hatchColBtn) {
+          hatchColBtn.onclick = e => openColorWheel(e.currentTarget, shp.hatchColor || shp.strokeColor || '#334155', hex => {
+            shp.hatchColor = hex;
+            e.currentTarget.style.background = hex;
+            scheduleRender();
+          });
+        }
+        const hatchColReset = document.getElementById('insp-shp-hcol-reset');
+        if (hatchColReset) {
+          hatchColReset.onclick = () => {
+            pushHistory();
+            delete shp.hatchColor;
+            scheduleRender();
+            renderInspectorTab();
+            bindLayerSelectorForInspector();
+          };
+        }
         document.getElementById('insp-shp-lbl').oninput = e => { shp.label = e.target.value; scheduleRender(); };
         bindCommonLockAndDelete();
         return;
@@ -12788,7 +14320,7 @@
           ${!t.crossSection ? `
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Tekst (understøtter ^2, _A og \\lambda)</label>
-            <textarea id="insp-txt-val" rows="2" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-medium">${t.text || ''}</textarea>
+            <textarea id="insp-txt-val" rows="2" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-medium">${escapeAttr(t.text || '')}</textarea>
           </div>
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Skrifttype (kun denne tekst)</label>
@@ -13272,7 +14804,7 @@
           </div>
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Kommentar</label>
-            <textarea id="insp-cmt-val" rows="3" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">${cm.text || ''}</textarea>
+            <textarea id="insp-cmt-val" rows="3" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">${escapeAttr(cm.text || '')}</textarea>
           </div>
           <label class="flex items-center gap-2 cursor-pointer font-semibold text-emerald-700">
             <input id="insp-cmt-res" type="checkbox" ${cm.resolved ? 'checked' : ''} class="rounded accent-emerald-600" />
@@ -13288,6 +14820,110 @@
         document.getElementById('insp-cmt-val').oninput = e => { cm.text = e.target.value; scheduleRender(); };
         document.getElementById('insp-cmt-res').onchange = e => { pushHistory(); cm.resolved = e.target.checked; scheduleRender(); };
         document.getElementById('insp-color-btn').onclick = e => openColorWheel(e.currentTarget, cm.color || '#f59e0b', hex => { cm.color = hex; e.currentTarget.style.background = hex; scheduleRender(); });
+        bindCommonLockAndDelete();
+        return;
+      }
+
+      // 12B. CALLOUT / LEADER INSPECTOR (Henvisningspil med vandret hylde)
+      if (type === 'callout') {
+        const cal = item;
+        const fsVal = Number(cal.fontSize) || 12;
+        const swVal = Number(cal.strokeWidth) || 1.5;
+        rightPanel.innerHTML = `
+          ${lockHeader('Henvisningspil (Callout)')}
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-semibold text-slate-600">Tekst (flere linjer med Enter)</label>
+              <span class="text-[10px] text-slate-400">f.eks. Laske 18 mm</span>
+            </div>
+            <textarea id="insp-cal-text" rows="2" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">${escapeAttr(cal.text || '')}</textarea>
+            <div class="text-[10px] text-slate-400 mt-0.5">Understøtter indeks &amp; potens (fx a_1,søm, Ø3,4, cm^2)</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Spids / Markør</label>
+              <select id="insp-cal-marker" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white text-xs">
+                <option value="arrow" ${(cal.marker || 'arrow') === 'arrow' ? 'selected' : ''}>Pilspids</option>
+                <option value="dot" ${cal.marker === 'dot' ? 'selected' : ''}>Prik (i materiale)</option>
+                <option value="slash" ${cal.marker === 'slash' ? 'selected' : ''}>Skråstreg (45°)</option>
+                <option value="none" ${cal.marker === 'none' ? 'selected' : ''}>Ingen markør</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Vandret hylde</label>
+              <select id="insp-cal-shelf" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white text-xs">
+                <option value="short" ${(cal.shelfMode || 'short') === 'short' ? 'selected' : ''}>Kort knæk ud til tekst</option>
+                <option value="underline" ${cal.shelfMode === 'underline' ? 'selected' : ''}>Streg under teksten</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Tekstretning fra knæk</label>
+            <select id="insp-cal-dir" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-xs">
+              <option value="auto" ${(cal.shelfDir || 'auto') === 'auto' ? 'selected' : ''}>Automatisk (følger pilens retning)</option>
+              <option value="right" ${cal.shelfDir === 'right' ? 'selected' : ''}>Mod højre</option>
+              <option value="left" ${cal.shelfDir === 'left' ? 'selected' : ''}>Mod venstre</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Skrifttype</label>
+            <select id="insp-cal-font" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-xs">
+              ${renderFontOptionsHtml(cal.fontFamily || '', true)}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Tekst: <span id="insp-cal-fs-val">${fsVal} px</span></label>
+              <input id="insp-cal-fs" type="range" min="8" max="36" step="0.5" value="${fsVal}" class="w-full accent-blue-600" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Streg: <span id="insp-cal-sw-val">${swVal.toFixed(1)} px</span></label>
+              <input id="insp-cal-sw" type="range" min="0.8" max="6" step="0.1" value="${swVal}" class="w-full accent-blue-600" />
+            </div>
+          </div>
+          <div class="flex items-center gap-4 text-[11px] text-slate-700">
+            <label class="flex items-center gap-1.5 cursor-pointer font-bold">
+              <input id="insp-cal-bold" type="checkbox" ${cal.bold ? 'checked' : ''} class="rounded accent-blue-600" />
+              <span>Fed (B)</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer italic">
+              <input id="insp-cal-italic" type="checkbox" ${cal.italic ? 'checked' : ''} class="rounded accent-blue-600" />
+              <span>Kursiv (I)</span>
+            </label>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="font-semibold text-slate-600">Farve</span>
+            <button id="insp-color-btn" class="w-7 h-7 rounded-lg border border-slate-300" style="background:${cal.color || '#0f172a'}"></button>
+          </div>
+          <div class="text-[10px] text-slate-400">Tip: Træk i den røde prik for at flytte pilspidsen, og den blå prik for at flytte knækket/teksten.</div>
+          ${renderLayerSelectorForInspector()}
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button id="insp-dup-btn" class="py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold border border-blue-200">Duplikér</button>
+            <button id="insp-del-btn" class="py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold border border-rose-200">Slet</button>
+          </div>`;
+
+        document.getElementById('insp-cal-text').oninput = e => { cal.text = e.target.value; scheduleRender(); };
+        document.getElementById('insp-cal-marker').onchange = e => { pushHistory(); cal.marker = e.target.value; scheduleRender(); };
+        document.getElementById('insp-cal-shelf').onchange = e => { pushHistory(); cal.shelfMode = e.target.value; scheduleRender(); };
+        document.getElementById('insp-cal-dir').onchange = e => { pushHistory(); cal.shelfDir = e.target.value; scheduleRender(); };
+        document.getElementById('insp-cal-font').onchange = e => { pushHistory(); cal.fontFamily = e.target.value || ''; scheduleRender(); };
+        document.getElementById('insp-cal-fs').oninput = e => {
+          cal.fontSize = parseFloat(e.target.value) || 12;
+          document.getElementById('insp-cal-fs-val').textContent = `${cal.fontSize} px`;
+          scheduleRender();
+        };
+        document.getElementById('insp-cal-sw').oninput = e => {
+          cal.strokeWidth = parseFloat(e.target.value) || 1.5;
+          document.getElementById('insp-cal-sw-val').textContent = `${cal.strokeWidth.toFixed(1)} px`;
+          scheduleRender();
+        };
+        document.getElementById('insp-cal-bold').onchange = e => { pushHistory(); cal.bold = e.target.checked; scheduleRender(); };
+        document.getElementById('insp-cal-italic').onchange = e => { pushHistory(); cal.italic = e.target.checked; scheduleRender(); };
+        document.getElementById('insp-color-btn').onclick = e => openColorWheel(e.currentTarget, cal.color || '#0f172a', hex => {
+          cal.color = hex;
+          e.currentTarget.style.background = hex;
+          scheduleRender();
+        });
         bindCommonLockAndDelete();
         return;
       }
@@ -13466,7 +15102,7 @@
               </button>
               <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${layer.color || '#2563eb'}"></span>
               <div data-act="select-layer" data-lid="${layer.id}" class="flex-1 min-w-0 cursor-pointer">
-                <div class="font-semibold text-slate-800 truncate flex items-center gap-1" title="Dobbeltklik for at omdøbe">${layer.isImageLayer ? '<svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>' : ''}<span class="truncate">${layer.name}</span></div>
+                <div class="font-semibold text-slate-800 truncate flex items-center gap-1" title="Dobbeltklik for at omdøbe">${layer.isImageLayer ? '<svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>' : ''}<span class="truncate">${escapeAttr(layer.name)}</span></div>
                 <div class="text-[10px] text-slate-400">${count} objekt${count === 1 ? '' : 'er'}${layer.isImageLayer ? ' • Baggrund' : ''} ${isActive ? '• Aktivt lag' : ''}</div>
               </div>
               <div class="flex flex-col gap-0.5 shrink-0">
@@ -13480,7 +15116,7 @@
 
         ${state.layers.length > 0 && state.selection.length > 0 && state.activeLayerId ? `
         <button id="btn-assign-sel-layer" class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold">
-          + Flyt ${state.selection.length} valgte ind i "${(state.layers.find(l => l.id === state.activeLayerId) || {}).name || 'aktivt lag'}"
+          + Flyt ${state.selection.length} valgte ind i "${escapeAttr((state.layers.find(l => l.id === state.activeLayerId) || {}).name || 'aktivt lag')}"
         </button>` : ''}
       `;
 
@@ -13636,7 +15272,7 @@
             let spanTag = '';
             if (ll.spanMode === 'chain') {
               const ch = getChainForLineLoad(ll);
-              if (ch) spanTag = ` (${(ch.startNode.label || 'A').trim()}–${(ch.endNode.label || 'B').trim()})`;
+              if (ch) spanTag = ` (${escapeAttr((ch.startNode.label || 'A').trim())}–${escapeAttr((ch.endNode.label || 'B').trim())})`;
             }
             return `
             <div class="p-2 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
@@ -13695,18 +15331,21 @@
         };
       });
       rightPanel.querySelectorAll('.all-ll-q').forEach(inp => {
+        inp.onfocus = () => pushHistory();
         inp.oninput = e => {
           const ll = state.lineLoads.find(x => x.id === inp.dataset.id);
           if (ll) { ll.q1 = parseFloat(e.target.value) || 0; scheduleRender(); }
         };
       });
       rightPanel.querySelectorAll('.all-pl-mag').forEach(inp => {
+        inp.onfocus = () => pushHistory();
         inp.oninput = e => {
           const pl = state.pointLoads.find(x => x.id === inp.dataset.id);
           if (pl) { pl.magnitude = parseFloat(e.target.value) || 0; scheduleRender(); }
         };
       });
       rightPanel.querySelectorAll('.all-mo-mag').forEach(inp => {
+        inp.onfocus = () => pushHistory();
         inp.oninput = e => {
           const mo = state.moments.find(x => x.id === inp.dataset.id);
           if (mo) { mo.magnitude = parseFloat(e.target.value) || 0; scheduleRender(); }
@@ -13731,15 +15370,55 @@
     // =========================================================================
     // CURVES & REACTIONS TAB
     // =========================================================================
+    function computeStaticIndeterminacy() {
+      if (state.members.length === 0) return 0;
+      const frameCountByNode = {};
+      const trussCountByNode = {};
+      let sFrame = 0, sTruss = 0;
+      state.members.forEach(m => {
+        if (!getNodeById(m.startNodeId) || !getNodeById(m.endNodeId)) return;
+        if (m.kind === 'truss') {
+          sTruss++;
+          trussCountByNode[m.startNodeId] = (trussCountByNode[m.startNodeId] || 0) + 1;
+          trussCountByNode[m.endNodeId] = (trussCountByNode[m.endNodeId] || 0) + 1;
+        } else {
+          sFrame++;
+          frameCountByNode[m.startNodeId] = (frameCountByNode[m.startNodeId] || 0) + 1;
+          frameCountByNode[m.endNodeId] = (frameCountByNode[m.endNodeId] || 0) + 1;
+        }
+      });
+      let kFrame = 0, kTrussOnly = 0, rConn = 0, cReleases = 0;
+      state.nodes.forEach(n => {
+        const mf = frameCountByNode[n.id] || 0;
+        const mt = trussCountByNode[n.id] || 0;
+        if (mf === 0 && mt === 0) return; // ignore isolated stray nodes
+        let rNode = 0, rMom = 0;
+        state.supports.forEach(sup => {
+          if (sup.nodeId !== n.id) return;
+          if (sup.type === 'pinned') rNode += 2;
+          else if (sup.type === 'roller' || sup.type === 'spring') rNode += 1;
+          else if (sup.type === 'fixed') { rNode += 3; rMom = 1; }
+          else if (sup.type === 'guided') { rNode += 2; rMom = 1; }
+        });
+        if (mf > 0) {
+          kFrame++;
+          rConn += rNode;
+          if (n.isHinge) cReleases += Math.max(0, mf + rMom - 1);
+        } else {
+          // Pure truss joint: only 2 translational equilibrium equations apply (ignore unused rotational restraint)
+          kTrussOnly++;
+          rConn += (rNode - rMom);
+        }
+      });
+      return (3 * sFrame + sTruss + rConn) - (3 * kFrame + 2 * kTrussOnly) - cReleases;
+    }
+
     function renderCurvesTab() {
       const analysis = solveStructuralSystem();
       const d = state.diagrams;
       const eq = analysis.equilibrium || { sumFx: 0, sumFy: 0, sumM0: 0, nodes: 0, members: 0, reactionsDof: 0, hinges: 0 };
       const eqOk = Math.abs(eq.sumFx) < 0.05 && Math.abs(eq.sumFy) < 0.05 && Math.abs(eq.sumM0) < 0.1;
-      const allTruss = state.members.length > 0 && state.members.every(m => m.kind === 'truss');
-      const degStat = allTruss
-        ? (eq.reactionsDof + eq.members - 2 * eq.nodes)
-        : (eq.reactionsDof - 3 - eq.hinges);
+      const degStat = computeStaticIndeterminacy();
       const statLabel = state.members.length === 0
         ? 'Ingen konstruktion'
         : (degStat === 0 ? 'Statisk bestemt (0)' : (degStat > 0 ? `${degStat}× statisk ubestemt` : `Underbestemt (${degStat})`));
@@ -13925,10 +15604,14 @@
     function renderAxesAndFontTab() {
       const cs = state.coordSystem;
       rightPanel.innerHTML = `
-        <div class="font-bold text-slate-900 pb-1.5 border-b border-slate-200">Koordinatsystem</div>
+        <div class="font-bold text-slate-900 pb-1.5 border-b border-slate-200">Origo &amp; Koordinatsystem</div>
+        <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+          <input id="ax-origin-guide" type="checkbox" ${state.showOriginGuide ? 'checked' : ''} class="rounded accent-blue-600" />
+          <span>Vis diskret origo (0,0) i programmet <span class="text-[10.5px] text-slate-400">(eksporteres ikke)</span></span>
+        </label>
         <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
           <input id="ax-show" type="checkbox" ${cs.show ? 'checked' : ''} class="rounded accent-blue-600" />
-          <span>Medtag koordinatsystem i tegning &amp; eksport</span>
+          <span>Medtag koordinatsystem (x, y) i tegning &amp; eksport</span>
         </label>
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -13959,6 +15642,44 @@
         <div class="flex items-center justify-between">
           <span class="font-semibold text-slate-600">Aksefarve</span>
           <button id="ax-col-btn" class="w-7 h-7 rounded-lg border border-slate-300" style="background:${cs.color}"></button>
+        </div>
+
+        <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200 flex items-center justify-between">
+          <span>Lokale koordinatsystemer</span>
+          ${state.activeLocalOriginId ? `<button id="lo-use-global-btn" type="button" class="text-[10.5px] font-semibold text-cyan-700 hover:underline">Brug globalt (0,0)</button>` : ''}
+        </div>
+        <div class="p-2.5 rounded-xl bg-cyan-50/40 border border-cyan-200/80 space-y-2">
+          <div class="text-[10.5px] text-slate-600 leading-snug">
+            Opret lokale <strong>(0,0)</strong>-punkter når du har flere del-tegninger på samme lærred. Kun synlige i programmet medmindre <em>Eksport</em> vælges.
+          </div>
+          <button id="lo-add-btn" type="button" class="w-full py-1.5 px-2.5 rounded-lg bg-cyan-700 hover:bg-cyan-800 text-white font-semibold text-xs">+ Nyt lokalt origo</button>
+          ${(state.localOrigins || []).length === 0
+            ? `<div class="text-[10.5px] text-slate-400 text-center py-1">Ingen lokale koordinatsystemer endnu.</div>`
+            : `<div class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
+                ${(state.localOrigins || []).map(lo => {
+                  const isAct = state.activeLocalOriginId === lo.id;
+                  return `
+                    <div class="p-2 rounded-lg border ${isAct ? 'border-cyan-500 bg-white shadow-sm' : 'border-slate-200 bg-white/80'} space-y-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <button data-loact="${escapeAttr(lo.id)}" type="button" class="lo-act-btn px-2 py-0.5 rounded-md text-[10.5px] font-bold shrink-0 ${isAct ? 'bg-cyan-600 text-white' : 'bg-slate-100 hover:bg-cyan-100 text-slate-700'}" title="${isAct ? 'Klik for at slå fra (tilbage til globalt 0,0)' : 'Gør dette til aktivt (0,0)'}">
+                          ${isAct ? '● Aktiv' : '○ Aktivér'}
+                        </button>
+                        <input data-loname="${escapeAttr(lo.id)}" type="text" value="${escapeAttr(lo.name || 'Del')}" class="lo-name-inp flex-1 min-w-0 px-1.5 py-0.5 border border-slate-200 rounded text-[11px] font-semibold" />
+                        <button data-lojump="${escapeAttr(lo.id)}" type="button" class="lo-jump-btn px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold shrink-0" title="Panorér hertil">Hop</button>
+                        <button data-lodel="${escapeAttr(lo.id)}" type="button" class="lo-del-btn px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold shrink-0" title="Slet lokalt origo">✕</button>
+                      </div>
+                      <div class="flex items-center justify-between gap-1.5 text-[10.5px] text-slate-600">
+                        <span class="font-mono text-[10px] text-slate-500">(${formatNumberDa(lo.x || 0, 2)}; ${formatNumberDa(lo.y || 0, 2)}) m</span>
+                        <div class="flex items-center gap-2">
+                          <label class="flex items-center gap-1 cursor-pointer" title="Medtag dette lokale koordinatsystem når du eksporterer til SVG/PNG/PDF">
+                            <input data-loexp="${escapeAttr(lo.id)}" type="checkbox" ${lo.exportable ? 'checked' : ''} class="lo-exp-chk rounded accent-cyan-600" />
+                            <span>Eksport</span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>`}
         </div>
 
         <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Kompas / Nordpil</div>
@@ -13997,6 +15718,54 @@
           <div class="grid grid-cols-2 gap-1.5">
             <button id="ax-gl-renum" type="button" class="py-1.5 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold text-[11px]">Omnummerér alle</button>
             <button id="ax-gl-fit" type="button" class="py-1.5 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold text-[11px]">Tilpas til model</button>
+          </div>
+        </div>
+
+        <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Arkramme &amp; Målestok (A4 / A3)</div>
+        <div class="p-2.5 rounded-xl bg-indigo-50/50 border border-indigo-200/80 space-y-2">
+          <label class="flex items-center gap-2 cursor-pointer font-semibold text-indigo-950">
+            <input id="ps-show" type="checkbox" ${state.pageSheet && state.pageSheet.show ? 'checked' : ''} class="rounded accent-indigo-600" />
+            <span>Vis A4/A3-arkramme på lærredet</span>
+          </label>
+          <div class="text-[10.5px] text-slate-600 leading-snug">
+            Viser det fysiske papir i fast målestok mens du tegner (selve hjælperammen er kun synlig i programmet).
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Papirformat</label>
+              <select id="ps-paper" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white text-xs font-semibold">
+                <option value="A4" ${(state.pageSheet?.paper || 'A4') === 'A4' ? 'selected' : ''}>A4 (297 × 210 mm)</option>
+                <option value="A3" ${state.pageSheet?.paper === 'A3' ? 'selected' : ''}>A3 (420 × 297 mm)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Retning</label>
+              <select id="ps-orient" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white text-xs font-semibold">
+                <option value="landscape" ${(state.pageSheet?.orientation || 'landscape') === 'landscape' ? 'selected' : ''}>Liggende</option>
+                <option value="portrait" ${state.pageSheet?.orientation === 'portrait' ? 'selected' : ''}>Stående</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Målestok (1 : N)</label>
+            <div class="flex items-center gap-1.5">
+              <select id="ps-scale-preset" class="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg bg-white text-xs font-semibold">
+                ${[1, 2, 5, 10, 20, 25, 50, 75, 100, 200, 500].map(s => `<option value="${s}" ${Number(state.pageSheet?.scaleDenom || 50) === s ? 'selected' : ''}>1 : ${s}</option>`).join('')}
+                ${![1, 2, 5, 10, 20, 25, 50, 75, 100, 200, 500].includes(Number(state.pageSheet?.scaleDenom || 50)) ? `<option value="custom" selected>Brugerdefineret</option>` : ''}
+              </select>
+              <div class="flex items-center gap-1 shrink-0 font-mono text-xs">
+                <span class="font-bold text-slate-500">1:</span>
+                <input id="ps-scale-num" type="number" min="0.1" step="any" value="${Number(state.pageSheet?.scaleDenom || 50)}" class="w-16 px-2 py-1 border border-slate-200 rounded-lg bg-white font-bold text-right" />
+              </div>
+            </div>
+          </div>
+          ${(() => {
+            const pm = getPageSheetMetrics();
+            return `<div id="ps-dim-readout" class="text-[10.5px] font-mono text-indigo-900 bg-white/90 border border-indigo-100 rounded-lg px-2 py-1">Dækker: ${formatLength(pm.widthM)} × ${formatLength(pm.heightM)} på papiret</div>`;
+          })()}
+          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button id="ps-center-btn" type="button" class="py-1.5 px-2 rounded-lg bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold text-[11px]">🎯 Centrér ark</button>
+            <button id="ps-export-pdf-btn" type="button" class="py-1.5 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px]">📄 Målfast PDF</button>
           </div>
         </div>
 
@@ -14053,12 +15822,101 @@
           </label>
         </div>`;
 
+      document.getElementById('ax-origin-guide').onchange = e => {
+        state.showOriginGuide = e.target.checked;
+        scheduleRender();
+      };
       document.getElementById('ax-show').onchange = e => { cs.show = e.target.checked; scheduleRender(); };
       document.getElementById('ax-xlbl').oninput = e => { cs.xLabel = e.target.value; scheduleRender(); };
       document.getElementById('ax-ylbl').oninput = e => { cs.yLabel = e.target.value; scheduleRender(); };
       document.getElementById('ax-xdir').onchange = e => { cs.xDir = parseInt(e.target.value, 10); scheduleRender(); };
       document.getElementById('ax-ydir').onchange = e => { cs.yDir = parseInt(e.target.value, 10); scheduleRender(); };
       document.getElementById('ax-col-btn').onclick = e => openColorWheel(e.currentTarget, cs.color, hex => { cs.color = hex; e.currentTarget.style.background = hex; scheduleRender(); });
+
+      const useGlobBtn = document.getElementById('lo-use-global-btn');
+      if (useGlobBtn) {
+        useGlobBtn.onclick = () => {
+          state.activeLocalOriginId = null;
+          updateCoordReadoutDisplay(mouseWorld.x, mouseWorld.y);
+          renderGrid();
+          scheduleRender();
+          renderAxesAndFontTab();
+          enhanceRangeInputsWithNumberFields(rightPanel);
+        };
+      }
+      document.getElementById('lo-add-btn').onclick = () => {
+        let wx = 0, wy = 0;
+        if (state.selection.length === 1 && state.selection[0].type === 'node') {
+          const nd = getNodeById(state.selection[0].id);
+          if (nd) { wx = nd.x; wy = nd.y; }
+        } else {
+          const rect = svgEl.getBoundingClientRect();
+          const c = screenToWorld(rect.width * 0.5, rect.height * 0.5);
+          const sn = getSnappedWorld(c.x, c.y, { ignoreLocalOriginId: '__new__' });
+          wx = sn.x; wy = sn.y;
+        }
+        createLocalOriginAt(wx, wy);
+      };
+      rightPanel.querySelectorAll('.lo-act-btn').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.loact;
+          state.activeLocalOriginId = (state.activeLocalOriginId === id) ? null : id;
+          updateCoordReadoutDisplay(mouseWorld.x, mouseWorld.y);
+          renderGrid();
+          scheduleRender();
+          renderAxesAndFontTab();
+          enhanceRangeInputsWithNumberFields(rightPanel);
+        };
+      });
+      rightPanel.querySelectorAll('.lo-name-inp').forEach(inp => {
+        inp.oninput = e => {
+          const lo = (state.localOrigins || []).find(x => x.id === inp.dataset.loname);
+          if (lo) {
+            lo.name = e.target.value;
+            updateCoordReadoutDisplay(mouseWorld.x, mouseWorld.y);
+            scheduleRender();
+          }
+        };
+      });
+      rightPanel.querySelectorAll('.lo-jump-btn').forEach(btn => {
+        btn.onclick = () => {
+          const lo = (state.localOrigins || []).find(x => x.id === btn.dataset.lojump);
+          if (!lo) return;
+          state.activeLocalOriginId = lo.id;
+          const rect = svgEl.getBoundingClientRect();
+          const ppm = getPxPerMeter();
+          state.panX = rect.width * 0.5 - (Number(lo.x) || 0) * ppm;
+          state.panY = rect.height * 0.5 + (Number(lo.y) || 0) * ppm;
+          updateCoordReadoutDisplay(mouseWorld.x, mouseWorld.y);
+          scheduleRender();
+          renderAxesAndFontTab();
+          enhanceRangeInputsWithNumberFields(rightPanel);
+          showToast(`Panorerede til "${lo.name}"`);
+        };
+      });
+      rightPanel.querySelectorAll('.lo-exp-chk').forEach(chk => {
+        chk.onchange = e => {
+          const lo = (state.localOrigins || []).find(x => x.id === chk.dataset.loexp);
+          if (lo) {
+            pushHistory();
+            lo.exportable = e.target.checked;
+            scheduleRender();
+          }
+        };
+      });
+      rightPanel.querySelectorAll('.lo-del-btn').forEach(btn => {
+        btn.onclick = () => {
+          pushHistory();
+          const id = btn.dataset.lodel;
+          state.localOrigins = (state.localOrigins || []).filter(x => x.id !== id);
+          if (state.activeLocalOriginId === id) state.activeLocalOriginId = null;
+          updateCoordReadoutDisplay(mouseWorld.x, mouseWorld.y);
+          renderGrid();
+          scheduleRender();
+          renderAxesAndFontTab();
+          enhanceRangeInputsWithNumberFields(rightPanel);
+        };
+      });
       document.getElementById('ax-cmp-insert').onclick = () => {
         if (isActiveLayerBlockedForDrawing()) return;
         pushHistory();
@@ -14087,6 +15945,65 @@
       };
       document.getElementById('ax-gl-renum').onclick = () => renumberAllGridLines();
       document.getElementById('ax-gl-fit').onclick = () => fitGridLinesToModel();
+
+      const refreshSheetReadout = () => {
+        const el = document.getElementById('ps-dim-readout');
+        if (el) {
+          const pm = getPageSheetMetrics();
+          el.textContent = `Dækker: ${formatLength(pm.widthM)} × ${formatLength(pm.heightM)} på papiret`;
+        }
+      };
+      document.getElementById('ps-show').onchange = e => {
+        const wasShown = Boolean(state.pageSheet.show);
+        state.pageSheet.show = e.target.checked;
+        if (!wasShown && state.pageSheet.show && hasAnyCanvasContent()) {
+          centerPageSheetOnModel(true);
+        } else {
+          scheduleRender();
+        }
+      };
+      document.getElementById('ps-paper').onchange = e => {
+        state.pageSheet.paper = e.target.value === 'A3' ? 'A3' : 'A4';
+        refreshSheetReadout();
+        scheduleRender();
+      };
+      document.getElementById('ps-orient').onchange = e => {
+        state.pageSheet.orientation = e.target.value === 'portrait' ? 'portrait' : 'landscape';
+        refreshSheetReadout();
+        scheduleRender();
+      };
+      document.getElementById('ps-scale-preset').onchange = e => {
+        const v = parseFloat(e.target.value);
+        if (Number.isFinite(v) && v > 0) {
+          state.pageSheet.scaleDenom = v;
+          state.exportSettings.frameScaleLabel = `1:${v}`;
+          const numEl = document.getElementById('ps-scale-num');
+          if (numEl) numEl.value = String(v);
+          refreshSheetReadout();
+          scheduleRender();
+        }
+      };
+      document.getElementById('ps-scale-num').oninput = e => {
+        const v = parseFloat(e.target.value);
+        if (Number.isFinite(v) && v >= 0.1) {
+          state.pageSheet.scaleDenom = v;
+          state.exportSettings.frameScaleLabel = `1:${v}`;
+          const sel = document.getElementById('ps-scale-preset');
+          if (sel && [1, 2, 5, 10, 20, 25, 50, 75, 100, 200, 500].includes(v)) sel.value = String(v);
+          refreshSheetReadout();
+          scheduleRender();
+        }
+      };
+      document.getElementById('ps-center-btn').onclick = () => {
+        state.pageSheet.show = true;
+        const chk = document.getElementById('ps-show');
+        if (chk) chk.checked = true;
+        centerPageSheetOnModel(false);
+      };
+      document.getElementById('ps-export-pdf-btn').onclick = () => {
+        state.exportSettings.format = 'pdf';
+        openExportModal('sheet');
+      };
       rightPanel.querySelectorAll('.theme-pick-btn').forEach(btn => {
         btn.onclick = () => {
           applyVisualTheme(btn.dataset.theme);
@@ -14630,6 +16547,9 @@
       state.compasses = [];
       state.tables = [];
       state.comments = [];
+      state.callouts = [];
+      state.localOrigins = [];
+      state.activeLocalOriginId = null;
       state.selection = [];
     }
 
@@ -15065,13 +16985,19 @@
           snap: state.snap,
           showGrid: state.showGrid,
           fontFamily: state.fontFamily,
+          theme: state.theme || 'light',
           globalTextScale: Number(state.globalTextScale) || 1,
           globalSymbolScale: Number(state.globalSymbolScale) || 1,
           gridLineScheme: state.gridLineScheme || 'vert_letters',
           italicSymbols: state.italicSymbols,
           diagrams: JSON.parse(JSON.stringify(state.diagrams)),
           coordSystem: JSON.parse(JSON.stringify(state.coordSystem)),
-          locks: JSON.parse(JSON.stringify(state.locks))
+          showOriginGuide: Boolean(state.showOriginGuide),
+          localOrigins: JSON.parse(JSON.stringify(state.localOrigins || [])),
+          activeLocalOriginId: state.activeLocalOriginId || null,
+          pageSheet: JSON.parse(JSON.stringify(state.pageSheet)),
+          locks: JSON.parse(JSON.stringify(state.locks)),
+          exportSettings: JSON.parse(JSON.stringify(state.exportSettings))
         },
         model: {
           ...cloneStateSnapshot(),
@@ -15129,7 +17055,7 @@
         return false;
       }
       const model = rawData.model || rawData.snapshot || rawData;
-      const hasKnownArrays = ['nodes', 'members', 'supports', 'pointLoads', 'lineLoads', 'moments', 'shapes', 'images', 'texts', 'arrows', 'dimensions', 'compasses', 'tables'].some(k => Array.isArray(model[k]));
+      const hasKnownArrays = MODEL_COLLECTION_KEYS.some(k => Array.isArray(model[k]));
       if (!hasKnownArrays) {
         showToast('Filen indeholder ingen genkendelig StatikTegner-model');
         return false;
@@ -15142,6 +17068,7 @@
       if (typeof s.snap === 'boolean') state.snap = s.snap;
       if (typeof s.showGrid === 'boolean') state.showGrid = s.showGrid;
       if (s.fontFamily) state.fontFamily = s.fontFamily;
+      if (s.theme) applyVisualTheme(s.theme);
       state.globalTextScale = Number.isFinite(Number(s.globalTextScale)) && Number(s.globalTextScale) > 0 ? Number(s.globalTextScale) : 1;
       state.globalSymbolScale = Number.isFinite(Number(s.globalSymbolScale)) && Number(s.globalSymbolScale) > 0 ? Number(s.globalSymbolScale) : 1;
       state.gridLineScheme = s.gridLineScheme === 'vert_numbers' ? 'vert_numbers' : 'vert_letters';
@@ -15152,8 +17079,23 @@
       if (s.coordSystem && typeof s.coordSystem === 'object') {
         state.coordSystem = { ...state.coordSystem, ...s.coordSystem };
       }
+      if (typeof s.showOriginGuide === 'boolean') {
+        state.showOriginGuide = s.showOriginGuide;
+      }
+      if (Array.isArray(s.localOrigins)) {
+        state.localOrigins = JSON.parse(JSON.stringify(s.localOrigins));
+      }
+      if (s.activeLocalOriginId !== undefined) {
+        state.activeLocalOriginId = s.activeLocalOriginId || null;
+      }
+      if (s.pageSheet && typeof s.pageSheet === 'object') {
+        state.pageSheet = { ...state.pageSheet, ...s.pageSheet };
+      }
       if (s.locks && typeof s.locks === 'object') {
         state.locks = { ...state.locks, ...s.locks };
+      }
+      if (s.exportSettings && typeof s.exportSettings === 'object') {
+        state.exportSettings = { ...state.exportSettings, ...s.exportSettings };
       }
       state.exportRegion = model.exportRegion || null;
 
@@ -15182,7 +17124,7 @@
         return false;
       }
       const model = rawData.model || rawData.snapshot || rawData;
-      const hasKnownArrays = ['nodes', 'members', 'supports', 'pointLoads', 'lineLoads', 'moments', 'shapes', 'images', 'texts', 'arrows', 'dimensions', 'compasses', 'tables'].some(k => Array.isArray(model[k]));
+      const hasKnownArrays = MODEL_COLLECTION_KEYS.some(k => Array.isArray(model[k]));
       if (!hasKnownArrays) {
         showToast('Filen indeholder ingen genkendelig StatikTegner-model');
         return false;
@@ -15635,7 +17577,8 @@
     }
 
     function openSavedDrawingsModal(initialTab = null) {
-      const tab = initialTab || (currentUser ? 'cloud' : 'local');
+      const validTabs = ['cloud', 'local', 'shared', 'friends'];
+      const tab = validTabs.includes(initialTab) ? initialTab : (currentUser ? 'cloud' : 'local');
       const localList = getSavedDrawings();
       const tabBtnCls = t => `lib-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${tab === t ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
 
@@ -15891,9 +17834,10 @@
         };
       });
       modalBody.querySelectorAll('.load-cloud-btn').forEach(btn => {
-        btn.onclick = () => {
+        btn.onclick = async () => {
           const found = cloudDrawingsCache.find(x => x.id === btn.dataset.cloadid);
           if (found) {
+            await flushActiveFileBeforeSwitch();
             loadProjectFromData({ projectName: found.name, settings: found.settings || {}, model: found.snapshot }, found.name);
             activeLibraryFolder = String(found.folder || '').trim();
             setActiveLibraryDrawing(found.id, found.name, 'cloud');
@@ -15962,9 +17906,10 @@
         };
       });
       modalBody.querySelectorAll('.load-shared-btn').forEach(btn => {
-        btn.onclick = () => {
+        btn.onclick = async () => {
           const found = sharedDrawingsCache.find(x => x.id === btn.dataset.sloadid);
           if (found) {
+            await flushActiveFileBeforeSwitch();
             loadProjectFromData({ projectName: found.name, settings: found.settings || {}, model: found.snapshot }, found.name);
             setActiveLibraryDrawing(null, '', 'local');
             modalBackdrop.classList.add('hidden');
@@ -16005,9 +17950,10 @@
 
       // Local tab handlers
       modalBody.querySelectorAll('.load-sav-btn').forEach(btn => {
-        btn.onclick = () => {
+        btn.onclick = async () => {
           const found = getSavedDrawings().find(x => x.id === btn.dataset.loadid);
           if (found) {
+            await flushActiveFileBeforeSwitch();
             loadProjectFromData({ projectName: found.name, settings: found.settings || {}, model: found.snapshot }, found.name);
             setActiveLibraryDrawing(found.id, found.name, 'local');
             markCurrentStateAsSaved();
@@ -16065,6 +18011,25 @@
     }
 
     function getCleanExportBounds(regionMode = 'all') {
+      if (regionMode === 'sheet') {
+        const pm = getPageSheetMetrics();
+        return {
+          vx: Number(pm.vx.toFixed(2)),
+          vy: Number(pm.vy.toFixed(2)),
+          vw: Math.max(10, Number(pm.vw.toFixed(2))),
+          vh: Math.max(10, Number(pm.vh.toFixed(2))),
+          marginPx: pm.marginPx,
+          clipped: true,
+          isPhysicalSheet: true,
+          widthPt: pm.widthPt,
+          heightPt: pm.heightPt,
+          widthMm: pm.wMm,
+          heightMm: pm.hMm,
+          scaleDenom: pm.scaleDenom,
+          sheetLabel: pm.label
+        };
+      }
+
       if (regionMode === 'region' && state.exportRegion) {
         const p1 = worldToSvg(state.exportRegion.x1, state.exportRegion.y1);
         const p2 = worldToSvg(state.exportRegion.x2, state.exportRegion.y2);
@@ -16091,6 +18056,7 @@
       const vtEl = document.getElementById('viewport-transform') || svgEl;
       const children = svgEl.querySelectorAll('#layer-images *, #bg-user-layers-container *, #layer-axes *, #layer-gridlines *, #layer-diagrams *, #layer-shapes *, #layer-dimensions *, #layer-members *, #layer-supports *, #layer-reactions *, #layer-loads *, #layer-sections *, #layer-nodes *, #layer-texts *, #layer-compasses *, #layer-tables *, #user-layers-container *');
       children.forEach(el => {
+        if (el.closest('.ui-only-helper')) return;
         const hiddenParent = el.closest('[style*="display: none"], [style*="display:none"]');
         if (hiddenParent) return;
         if (typeof el.getBBox === 'function') {
@@ -16267,7 +18233,7 @@
 
       let outX = vx, outY = vy, outW = vw, outH = vh;
       const tbH = 60;
-      if (includeFrame) {
+      if (includeFrame && !bounds.isPhysicalSheet) {
         const margin = 18;
         outW = Math.max(vw + margin * 2, 520);
         const extraSide = (outW - vw) * 0.5;
@@ -16291,15 +18257,27 @@
       }
 
       if (includeFrame) {
-        appendEngineeringTitleBlock(clone, outX, outY, outW, outH, tbH, state.exportSettings);
+        const esEff = bounds.isPhysicalSheet
+          ? { ...state.exportSettings, frameScaleLabel: `1:${formatNumberDa(bounds.scaleDenom, bounds.scaleDenom % 1 === 0 ? 0 : 1)}` }
+          : state.exportSettings;
+        appendEngineeringTitleBlock(clone, outX, outY, outW, outH, tbH, esEff);
       }
 
-      const finalBounds = { vx: outX, vy: outY, vw: outW, vh: outH, clipped };
+      const finalBounds = {
+        vx: outX, vy: outY, vw: outW, vh: outH, clipped,
+        isPhysicalSheet: Boolean(bounds.isPhysicalSheet),
+        widthPt: bounds.widthPt || null,
+        heightPt: bounds.heightPt || null,
+        widthMm: bounds.widthMm || null,
+        heightMm: bounds.heightMm || null,
+        scaleDenom: bounds.scaleDenom || null,
+        sheetLabel: bounds.sheetLabel || null
+      };
       clone.setAttribute('viewBox', `${outX} ${outY} ${outW} ${outH}`);
       clone.setAttribute('width', outW);
       clone.setAttribute('height', outH);
       clone.setAttribute('overflow', 'hidden');
-      clone.style.background = '#ffffff';
+      clone.style.background = state.theme === 'blueprint' ? '#12396d' : '#ffffff';
 
       const serializer = new XMLSerializer();
       return { svgStr: serializer.serializeToString(clone), width: outW, height: outH, viewBox: finalBounds, clone };
@@ -16315,7 +18293,7 @@
       a.download = `${getExportFileBaseName('statik-tegning')}.svg`;
       a.click();
       URL.revokeObjectURL(url);
-      const modeTxt = mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen');
+      const modeTxt = mode === 'sheet' ? getPageSheetMetrics().label : (mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen'));
       showToast(`Eksporterede SVG (${modeTxt})`);
     }
 
@@ -16359,14 +18337,14 @@
         a.download = `${getExportFileBaseName('statik-tegning')}.png`;
         a.click();
         URL.revokeObjectURL(pngUrl);
-        const modeTxt = mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen');
+        const modeTxt = mode === 'sheet' ? getPageSheetMetrics().label : (mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen'));
         showToast(`Eksporterede PNG (${modeTxt})`);
       }).catch(() => showToast('Kunne ikke eksportere PNG'));
     }
 
     function copyPngToClipboard(regionMode = null, scale = 3) {
       const mode = regionMode || (state.exportRegion ? 'region' : 'all');
-      const modeTxt = mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen');
+      const modeTxt = mode === 'sheet' ? getPageSheetMetrics().label : (mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen'));
       if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem === 'undefined') {
         showToast('Udklipsholder kræver HTTPS — downloader PNG i stedet');
         exportPng(mode, scale);
@@ -16607,9 +18585,11 @@
 
     function buildPdfFromSvgClone(svgClone, bounds) {
       const { vx, vy, vw, vh } = bounds;
-      const ptPerPx = 0.75;
-      const pageW = Math.max(72, vw * ptPerPx);
-      const pageH = Math.max(72, vh * ptPerPx);
+      const isSheet = Boolean(bounds && bounds.isPhysicalSheet && Number(bounds.widthPt) > 0 && Number(bounds.heightPt) > 0);
+      const pageW = isSheet ? Number(bounds.widthPt) : Math.max(72, vw * 0.75);
+      const pageH = isSheet ? Number(bounds.heightPt) : Math.max(72, vh * 0.75);
+      const scaleX = pageW / Math.max(1e-6, vw);
+      const scaleY = pageH / Math.max(1e-6, vh);
 
       const extGStates = {};
       const getGsName = (fillA, strokeA) => {
@@ -16642,7 +18622,7 @@
       // White page background + global SVG->PDF coordinate transform + clip to viewBox
       stream.push(`1 1 1 rg 0 0 ${pageW.toFixed(2)} ${pageH.toFixed(2)} re f`);
       stream.push('q');
-      stream.push(`${ptPerPx} 0 0 ${-ptPerPx} ${(-vx * ptPerPx).toFixed(3)} ${(pageH + vy * ptPerPx).toFixed(3)} cm`);
+      stream.push(`${scaleX.toFixed(6)} 0 0 ${(-scaleY).toFixed(6)} ${(-vx * scaleX).toFixed(3)} ${(pageH + vy * scaleY).toFixed(3)} cm`);
       stream.push(`${vx} ${vy} ${vw} ${vh} re W n`);
 
       const walk = (el, inherited) => {
@@ -17073,7 +19053,7 @@
       a.download = `${getExportFileBaseName('statik-tegning')}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
-      const modeTxt = mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen');
+      const modeTxt = mode === 'sheet' ? `målfast ${getPageSheetMetrics().label}` : (mode === 'region' ? 'markeret område' : (mode === 'viewport' ? 'synligt udsnit' : 'hele modellen'));
       showToast(`Eksporterede vektor-PDF (${modeTxt})`);
     }
 
@@ -17087,6 +19067,10 @@
       const hasRegion = Boolean(state.exportRegion);
 
       const getSizeInfo = (rMode) => {
+        if (rMode === 'sheet') {
+          const pm = getPageSheetMetrics();
+          return `${pm.label} (${pm.wMm}×${pm.hMm} mm)`;
+        }
         const b = getCleanExportBounds(rMode);
         return `${b.vw} × ${b.vh} px`;
       };
@@ -17095,11 +19079,16 @@
         <div class="space-y-4">
           <div>
             <div class="font-bold text-slate-800 mb-2">1. Vælg eksportområde</div>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-2 gap-2">
               <label class="cursor-pointer p-2.5 rounded-xl border ${reg === 'all' ? 'border-blue-500 bg-blue-50/70' : 'border-slate-200 hover:bg-slate-50'}">
                 <input type="radio" name="exp-region" value="all" ${reg === 'all' ? 'checked' : ''} class="sr-only" />
                 <div class="font-bold text-slate-900">Hele modellen</div>
                 <div class="text-[10.5px] text-slate-500 mt-0.5">${getSizeInfo('all')}</div>
+              </label>
+              <label class="cursor-pointer p-2.5 rounded-xl border ${reg === 'sheet' ? 'border-indigo-500 bg-indigo-50/70' : 'border-slate-200 hover:bg-slate-50'}">
+                <input type="radio" name="exp-region" value="sheet" ${reg === 'sheet' ? 'checked' : ''} class="sr-only" />
+                <div class="font-bold text-indigo-950">Arkramme (målfast A4/A3)</div>
+                <div class="text-[10.5px] text-indigo-700 mt-0.5">${getSizeInfo('sheet')}</div>
               </label>
               <label class="cursor-pointer p-2.5 rounded-xl border ${reg === 'viewport' ? 'border-blue-500 bg-blue-50/70' : 'border-slate-200 hover:bg-slate-50'}">
                 <input type="radio" name="exp-region" value="viewport" ${reg === 'viewport' ? 'checked' : ''} class="sr-only" />
@@ -17178,7 +19167,7 @@
                 <div>
                   <label class="block text-[10.5px] font-semibold text-slate-600 mb-0.5">Målestok-tekst</label>
                   <select id="exp-frame-scale" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white">
-                    ${['1:20', '1:50', '1:100', '1:200', '1:500', 'Ej i mål'].map(sc => `<option value="${sc}" ${(state.exportSettings.frameScaleLabel || '1:50') === sc ? 'selected' : ''}>${sc}</option>`).join('')}
+                    ${['1:1', '1:2', '1:5', '1:10', '1:20', '1:25', '1:50', '1:100', '1:200', '1:500', 'Ej i mål'].map(sc => `<option value="${sc}" ${(state.exportSettings.frameScaleLabel || '1:50') === sc ? 'selected' : ''}>${sc}</option>`).join('')}
                   </select>
                 </div>
               </div>
@@ -17437,6 +19426,35 @@
         btn.addEventListener('click', () => setTool(btn.dataset.tool));
       });
 
+      if (coordReadoutEl) {
+        coordReadoutEl.addEventListener('click', () => {
+          const list = state.localOrigins || [];
+          if (list.length === 0) {
+            state.activeTab = 'axes';
+            document.querySelectorAll('.right-tab-btn').forEach(b => {
+              const act = b.dataset.tab === 'axes';
+              b.classList.toggle('text-blue-700', act);
+              b.classList.toggle('border-b-2', act);
+              b.classList.toggle('border-blue-600', act);
+              b.classList.toggle('bg-white', act);
+              b.classList.toggle('text-slate-600', !act);
+            });
+            renderRightPanel();
+            return;
+          }
+          const curIdx = list.findIndex(lo => lo.id === state.activeLocalOriginId);
+          if (curIdx === -1) state.activeLocalOriginId = list[0].id;
+          else if (curIdx + 1 < list.length) state.activeLocalOriginId = list[curIdx + 1].id;
+          else state.activeLocalOriginId = null;
+          updateCoordReadoutDisplay(mouseWorld.x, mouseWorld.y);
+          renderGrid();
+          scheduleRender();
+          if (state.activeTab === 'axes') renderRightPanel();
+          const activeLo = getActiveLocalOrigin();
+          showToast(activeLo ? `Aktivt lokalt origo: "${activeLo.name}"` : 'Skiftede til globalt origo (0,0)');
+        });
+      }
+
       // Header dropdown menus (Filer, + Byg, Eksportér)
       const fileBtn = document.getElementById('btn-file-menu');
       const fileDropdown = document.getElementById('file-dropdown');
@@ -17538,8 +19556,12 @@
 
       // Templates dropdown
       const tplSel = document.getElementById('template-select');
-      tplSel.addEventListener('change', e => {
-        if (e.target.value) loadTemplate(e.target.value);
+      tplSel.addEventListener('change', async e => {
+        if (e.target.value) {
+          await flushActiveFileBeforeSwitch();
+          setActiveLibraryDrawing(null, '', 'local');
+          loadTemplate(e.target.value);
+        }
       });
 
       // Clear canvas
@@ -17702,7 +19724,7 @@
       const menuQuickSaveBtn = document.getElementById('btn-save-quick');
       if (menuQuickSaveBtn) menuQuickSaveBtn.onclick = quickSaveToLibrary;
       document.getElementById('btn-save-drawing').onclick = saveCurrentDrawing;
-      document.getElementById('btn-open-saved').onclick = openSavedDrawingsModal;
+      document.getElementById('btn-open-saved').onclick = () => openSavedDrawingsModal();
       document.getElementById('btn-export-statik').onclick = openExportStatikModal;
       const statikInput = document.getElementById('statik-file-input');
       document.getElementById('btn-import-statik').onclick = () => statikInput.click();
