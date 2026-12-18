@@ -83,7 +83,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.8 • Opdateret 17-12-2026 kl. 13:44</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.9 • Opdateret 18-12-2026 kl. 10:09</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -818,8 +818,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.5.8';
-    const APP_BUILD_TIME = '17-12-2026 kl. 13:44';
+    const APP_VERSION = 'v1.5.9';
+    const APP_BUILD_TIME = '18-12-2026 kl. 10:09';
 
     const FONT_OPTIONS = [
       { value: "'Inter', sans-serif", label: 'Inter (Moderne teknisk)' },
@@ -18783,12 +18783,18 @@
       const mCtx = measureCanvas.getContext('2d');
 
       const getPdfFontKey = (fontFamily, bold, italic) => {
-        let base = 0; // 0 = Helvetica, 4 = Times, 8 = Courier
+        let base = 0; // 0 = Helvetica (sans-serif), 4 = Times (serif), 8 = Courier (mono)
         const ff = String(fontFamily || state.fontFamily || '');
-        if (/serif|times|georgia|playfair/i.test(ff)) base = 4;
-        else if (/mono|jetbrains|courier/i.test(ff)) base = 8;
+        const ffNoSans = ff.replace(/sans-serif/gi, '');
+        if (/times|georgia|playfair|source serif|\bserif\b/i.test(ffNoSans)) base = 4;
+        else if (/mono|jetbrains|courier/i.test(ffNoSans)) base = 8;
         const styleIdx = (bold ? 1 : 0) + (italic ? 2 : 0);
         return `F${base + styleIdx + 1}`;
+      };
+
+      const isDistinctWebFont = (fontFamily) => {
+        const ff = String(fontFamily || state.fontFamily || '');
+        return /montserrat|space grotesk|playfair|caveat/i.test(ff);
       };
 
       const getCanvasFontStr = (fontFamily, fs, bold, italic) => {
@@ -18886,7 +18892,7 @@
             const gs = getGsName(ctxStyle.fillOp, 1);
             stream.push(`/${gs} gs`);
 
-            if (allWinAnsi && runs.length > 0) {
+            if (allWinAnsi && !isDistinctWebFont(ff) && runs.length > 0) {
               const fontKey = getPdfFontKey(ff, bold, italic);
               stream.push(`BT ${fillRgb[0].toFixed(3)} ${fillRgb[1].toFixed(3)} ${fillRgb[2].toFixed(3)} rg`);
               let cx = startX;
@@ -18902,8 +18908,8 @@
               });
               stream.push('ET');
             } else if (runs.length > 0 && totalW > 0.5) {
-              // High-res RGBA raster fallback for Greek/math Unicode glyphs (α, ∑, ∫, →, etc.)
-              const padPx = 4;
+              // High-res 4x RGBA raster rendering for Greek/math Unicode glyphs AND distinct Google Fonts (Caveat, Montserrat, Space Grotesk, Playfair)
+              const padPx = Math.max(5, Math.ceil(fs * 0.35));
               const boxX = startX - padPx;
               const boxY = y0 + minDy - padPx;
               const boxW = Math.ceil(totalW + padPx * 2);
