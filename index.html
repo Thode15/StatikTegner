@@ -83,7 +83,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.9 • Opdateret 18-12-2026 kl. 10:09</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.9 • Opdateret 19-12-2026 kl. 15:29</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -819,7 +819,7 @@
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
     const APP_VERSION = 'v1.5.9';
-    const APP_BUILD_TIME = '18-12-2026 kl. 10:09';
+    const APP_BUILD_TIME = '19-12-2026 kl. 15:29';
 
     const FONT_OPTIONS = [
       { value: "'Inter', sans-serif", label: 'Inter (Moderne teknisk)' },
@@ -7158,11 +7158,13 @@
             topPts.push({ x: tx, y: ty, bx, by, qVal, h, sign });
             botPts.push({ x: bx, y: by });
 
+            const baseOutward = (fux * sideUx + fuy * sideUy) > 0.1;
+            const effOutward = arrowsOutward ? !baseOutward : baseOutward;
             if (Math.abs(qVal) > 1e-4) {
-              const ax1 = arrowsOutward ? bx : tx;
-              const ay1 = arrowsOutward ? by : ty;
-              const ax2 = arrowsOutward ? tx : bx;
-              const ay2 = arrowsOutward ? ty : by;
+              const ax1 = effOutward ? bx : tx;
+              const ay1 = effOutward ? by : ty;
+              const ax2 = effOutward ? tx : bx;
+              const ay2 = effOutward ? ty : by;
               const adx = ax2 - ax1;
               const ady = ay2 - ay1;
               const alen = Math.hypot(adx, ady) || 1;
@@ -13285,7 +13287,7 @@
           renderInspectorTab();
           bindLayerSelectorForInspector();
         };
-        document.getElementById('insp-ll-dir').onchange = e => { pushHistory(); ll.direction = e.target.value; scheduleRender(); };
+        document.getElementById('insp-ll-dir').onchange = e => { pushHistory(); ll.direction = e.target.value; ll.arrowsOutward = false; scheduleRender(); };
 
         const q1Inp = document.getElementById('insp-ll-q1');
         if (q1Inp) q1Inp.oninput = e => { ll.q1 = parseFloat(e.target.value) || 0; scheduleRender(); };
