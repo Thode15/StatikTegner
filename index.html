@@ -83,7 +83,7 @@
       <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.5.9 • Opdateret 19-12-2026 kl. 15:29</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.6.0 • Opdateret 20-12-2026 kl. 14:26</div>
       </div>
 
       <div class="h-5 w-px bg-slate-200 shrink-0"></div>
@@ -818,7 +818,7 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.5.9';
+    const APP_VERSION = 'v1.6.0';
     const APP_BUILD_TIME = '19-12-2026 kl. 15:29';
 
     const FONT_OPTIONS = [
@@ -874,6 +874,16 @@
         scaleU: 45,
         diagramFontSize: 11,
         reactionFontSize: 12,
+        zOrder: 'default',
+        layerIdM: '',
+        layerIdV: '',
+        layerIdN: '',
+        layerIdR: '',
+        fillOpacity: 0.14,
+        lineWidth: 2,
+        dashStyle: 'solid',
+        invertV: false,
+        showZeroPoints: true,
         colorM: '#2563eb',
         colorV: '#dc2626',
         colorN: '#059669',
@@ -4685,8 +4695,28 @@
       renderCompasses();
       renderTables();
       renderComments();
+      applyDiagramZOrder();
       applyUserLayers();
       renderInteraction();
+    }
+
+    function applyDiagramZOrder() {
+      const vt = document.getElementById('viewport-transform');
+      if (!vt || !layerDiagrams) return;
+      const z = (state.diagrams && state.diagrams.zOrder) || 'default';
+      let refNode = null;
+      if (z === 'back') {
+        refNode = document.getElementById('layer-axes');
+      } else if (z === 'above_members') {
+        refNode = document.getElementById('layer-reactions');
+      } else if (z === 'front') {
+        refNode = document.getElementById('layer-comments');
+      } else {
+        refNode = document.getElementById('layer-shapes');
+      }
+      if (refNode && refNode.parentNode === vt) {
+        try { vt.insertBefore(layerDiagrams, refNode); } catch (_) { }
+      }
     }
 
     function renderGridLines() {
@@ -5244,8 +5274,18 @@
       const d = state.diagrams;
       if (!d.showM && !d.showV && !d.showN && !d.showU) return;
 
+      const fillOp = d.fillOpacity !== undefined ? Math.max(0, Math.min(1, Number(d.fillOpacity))) : 0.14;
+      const baseSw = d.lineWidth !== undefined ? Math.max(0.5, Number(d.lineWidth)) : 2;
+      const diagDash = d.dashStyle === 'dashed' ? '6 4' : (d.dashStyle === 'dotted' ? '2.5 3.5' : null);
+
       const drawCurveForType = (kind, maxVal, scalePx, color, invertSign = false, opts = {}) => {
         if (maxVal < 1e-5) return;
+        const layerProp = kind === 'M' ? 'layerIdM' : (kind === 'V' ? 'layerIdV' : (kind === 'N' ? 'layerIdN' : null));
+        const targetLayerId = layerProp && d[layerProp] ? d[layerProp] : '';
+        const curveGrp = createSvgElement('g', { id: `diag-grp-${kind}`, style: 'pointer-events: none;' });
+        if (targetLayerId) curveGrp.setAttribute('data-layer-id', targetLayerId);
+        layerDiagrams.appendChild(curveGrp);
+
         for (const m of state.members) {
           const geo = getMemberGeometry(m);
           const diag = analysis.memberDiagrams[m.id];
@@ -5285,16 +5325,16 @@
             }
           });
 
-          if (!opts.lineOnly) {
+          if (!opts.lineOnly && fillOp > 0) {
             const polyPts = [
               ...basePts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`),
               ...[...curvePts].reverse().map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
             ].join(' ');
 
-            layerDiagrams.appendChild(createSvgElement('polygon', {
+            curveGrp.appendChild(createSvgElement('polygon', {
               points: polyPts,
               fill: memColor,
-              'fill-opacity': 0.14,
+              'fill-opacity': fillOp,
               stroke: 'none'
             }));
           }
@@ -5307,16 +5347,16 @@
                 `${basePts[basePts.length - 1].x.toFixed(1)},${basePts[basePts.length - 1].y.toFixed(1)}`
               ].join(' ');
 
-          layerDiagrams.appendChild(createSvgElement('polyline', {
+          curveGrp.appendChild(createSvgElement('polyline', {
             points: outlinePts,
             fill: 'none',
             stroke: memColor,
-            'stroke-width': opts.lineOnly ? 2.4 : 2,
-            'stroke-dasharray': opts.dashed ? '6 4' : null
+            'stroke-width': opts.lineOnly ? Math.max(baseSw, 2.4) : baseSw,
+            'stroke-dasharray': opts.dashed ? '6 4' : diagDash
           }));
 
-          // Mark zero crossings on M-curve (when showExtrema and showValues are active)
-          if (kind === 'M' && d.showExtrema !== false && d.showValues !== false) {
+          // Mark zero crossings on M-curve (when showZeroPoints, showExtrema and showValues are active)
+          if (kind === 'M' && d.showZeroPoints !== false && d.showExtrema !== false && d.showValues !== false) {
             for (let i = 1; i < diag.pts.length; i++) {
               const v0 = diag.pts[i - 1].M;
               const v1 = diag.pts[i].M;
@@ -5327,10 +5367,10 @@
                   const t = xZero / geo.L;
                   const zx = pStart.x + dx * t;
                   const zy = pStart.y + dy * t;
-                  layerDiagrams.appendChild(createSvgElement('circle', {
+                  curveGrp.appendChild(createSvgElement('circle', {
                     cx: zx, cy: zy, r: 3.5, fill: '#ffffff', stroke: memColor, 'stroke-width': 1.8
                   }));
-                  layerDiagrams.appendChild(createRichSvgText(`0 (${formatNumberDa(xZero, 2)} m)`, {
+                  curveGrp.appendChild(createRichSvgText(`0 (${formatNumberDa(xZero, 2)} m)`, {
                     x: zx, y: zy - 8, fill: memColor, 'font-size': Math.max(7.5, (Number(d.diagramFontSize) || 11) - 1.5), 'font-weight': '600', 'text-anchor': 'middle'
                   }));
                 }
@@ -5352,11 +5392,11 @@
               }
             }
             if (d.showExtrema !== false) {
-              layerDiagrams.appendChild(createSvgElement('circle', {
+              curveGrp.appendChild(createSvgElement('circle', {
                 cx: extremePt.x, cy: extremePt.y, r: 3.4, fill: memColor, stroke: '#ffffff', 'stroke-width': 1.4
               }));
             }
-            layerDiagrams.appendChild(createRichSvgText(lblTxt, {
+            curveGrp.appendChild(createRichSvgText(lblTxt, {
               x: extremePt.x + nx * 14 * pushDir,
               y: extremePt.y + ny * 14 * pushDir + 4,
               fill: memColor,
@@ -5369,7 +5409,7 @@
       };
 
       if (d.showN) drawCurveForType('N', analysis.maxN, d.scaleN, d.colorN, false);
-      if (d.showV) drawCurveForType('V', analysis.maxV, d.scaleV, d.colorV, false);
+      if (d.showV) drawCurveForType('V', analysis.maxV, d.scaleV, d.colorV, Boolean(d.invertV));
       if (d.showM) drawCurveForType('M', analysis.maxM, d.scaleM, d.colorM, d.tensionSideDown);
     }
 
@@ -6755,6 +6795,10 @@
       layerReactions.innerHTML = '';
       if (!state.diagrams.showR || !analysis.reactions) return;
 
+      const rGrp = createSvgElement('g', { id: 'react-grp-R', style: 'pointer-events: none;' });
+      if (state.diagrams.layerIdR) rGrp.setAttribute('data-layer-id', state.diagrams.layerIdR);
+      layerReactions.appendChild(rGrp);
+
       const col = state.diagrams.colorR || '#059669';
       const rFs = Number(state.diagrams.reactionFontSize) || 12;
       const symScale = Number(state.globalSymbolScale) || 1;
@@ -6773,15 +6817,15 @@
           const tailY = up ? yBot : yTop;
           const dir = up ? -1 : 1;
 
-          layerReactions.appendChild(createSvgElement('line', {
+          rGrp.appendChild(createSvgElement('line', {
             x1: p.x, y1: tailY, x2: p.x, y2: tipY - dir * 7 * symScale,
             stroke: col, 'stroke-width': 2.3 * symScale
           }));
-          layerReactions.appendChild(createSvgElement('polygon', {
+          rGrp.appendChild(createSvgElement('polygon', {
             points: `${p.x},${tipY} ${p.x - 4.5 * symScale},${tipY - dir * 8 * symScale} ${p.x + 4.5 * symScale},${tipY - dir * 8 * symScale}`,
             fill: col
           }));
-          layerReactions.appendChild(createRichSvgText(`R_${lblName} = ${formatForce(r.ry)}`, {
+          rGrp.appendChild(createRichSvgText(`R_${lblName} = ${formatForce(r.ry)}`, {
             x: p.x,
             y: yBot + 15 * symScale,
             fill: col,
@@ -6809,15 +6853,15 @@
           const tailX = (rightForce ? Math.min(xNear, xFar) : Math.max(xNear, xFar));
           const dir = rightForce ? 1 : -1;
 
-          layerReactions.appendChild(createSvgElement('line', {
+          rGrp.appendChild(createSvgElement('line', {
             x1: tailX, y1: yLine, x2: tipX - dir * 7 * symScale, y2: yLine,
             stroke: col, 'stroke-width': 2.3 * symScale
           }));
-          layerReactions.appendChild(createSvgElement('polygon', {
+          rGrp.appendChild(createSvgElement('polygon', {
             points: `${tipX},${yLine} ${tipX - dir * 8 * symScale},${yLine - 4.5 * symScale} ${tipX - dir * 8 * symScale},${yLine + 4.5 * symScale}`,
             fill: col
           }));
-          layerReactions.appendChild(createRichSvgText(`H_${lblName} = ${formatForce(r.rx)}`, {
+          rGrp.appendChild(createRichSvgText(`H_${lblName} = ${formatForce(r.rx)}`, {
             x: xFar + outerSide * 6 * symScale,
             y: yLine + 4,
             fill: col,
@@ -6846,18 +6890,18 @@
           const ay = p.y + rad * Math.sin(a1Arc);
           const ex = p.x + rad * Math.cos(a1);
           const ey = p.y + rad * Math.sin(a1);
-          layerReactions.appendChild(createSvgElement('path', {
+          rGrp.appendChild(createSvgElement('path', {
             d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${rad} ${rad} 0 0 ${ccw ? 0 : 1} ${ax.toFixed(1)} ${ay.toFixed(1)}`,
             fill: 'none', stroke: col, 'stroke-width': sw, 'stroke-linecap': 'round'
           }));
           const tangAngle = a1 + (ccw ? -Math.PI / 2 : Math.PI / 2);
           const tux = Math.cos(tangAngle), tuy = Math.sin(tangAngle);
           const px = -tuy, py = tux;
-          layerReactions.appendChild(createSvgElement('polygon', {
+          rGrp.appendChild(createSvgElement('polygon', {
             points: `${ex.toFixed(1)},${ey.toFixed(1)} ${(ex - tux * headL + px * headW).toFixed(1)},${(ey - tuy * headL + py * headW).toFixed(1)} ${(ex - tux * headL - px * headW).toFixed(1)},${(ey - tuy * headL - py * headW).toFixed(1)}`,
             fill: col
           }));
-          layerReactions.appendChild(createRichSvgText(`M_${lblName} = ${formatMoment(r.m)}`, {
+          rGrp.appendChild(createRichSvgText(`M_${lblName} = ${formatMoment(r.m)}`, {
             x: p.x - 14 * symScale,
             y: p.y - 28 * symScale,
             fill: col,
@@ -15298,6 +15342,18 @@
         <button id="btn-assign-sel-layer" class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold">
           + Flyt ${state.selection.length} valgte ind i "${escapeAttr((state.layers.find(l => l.id === state.activeLayerId) || {}).name || 'aktivt lag')}"
         </button>` : ''}
+
+        ${state.layers.length > 0 && state.activeLayerId ? `
+        <div class="pt-2 border-t border-slate-200 space-y-1.5">
+          <div class="text-[11px] font-semibold text-slate-600">Tilknyt snitkræfter til "${escapeAttr((state.layers.find(l => l.id === state.activeLayerId) || {}).name || 'aktivt lag')}"</div>
+          <div class="grid grid-cols-4 gap-1.5">
+            ${[['layerIdM','M'], ['layerIdV','V'], ['layerIdN','N'], ['layerIdR','Reakt.']].map(([prop, lbl]) => {
+              const inActive = state.diagrams[prop] === state.activeLayerId;
+              return `<button class="btn-layer-assign-diag py-1.5 px-1 rounded-lg border text-[11px] font-bold transition ${inActive ? 'bg-blue-600 text-white border-blue-600' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'}" data-prop="${prop}">${lbl}</button>`;
+            }).join('')}
+          </div>
+          <div class="text-[10px] text-slate-400">Klik for at flytte kurve ind i eller ud af det aktive lag, og styr rækkefølgen med pilene ovenfor.</div>
+        </div>` : ''}
       `;
 
       document.getElementById('btn-add-layer').onclick = () => {
@@ -15332,6 +15388,17 @@
           showToast('Flyttet til aktivt lag');
         };
       }
+
+      rightPanel.querySelectorAll('.btn-layer-assign-diag').forEach(btn => {
+        btn.onclick = () => {
+          if (!state.activeLayerId) return;
+          pushHistory();
+          const prop = btn.dataset.prop;
+          state.diagrams[prop] = state.diagrams[prop] === state.activeLayerId ? '' : state.activeLayerId;
+          renderLayersTab();
+          scheduleRender();
+        };
+      });
 
       rightPanel.querySelectorAll('[data-act]').forEach(el => {
         el.onclick = e => {
@@ -15611,16 +15678,87 @@
             <span>Tegn +M på træksiden (nedad — dansk standard)</span>
           </label>
           <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+            <input id="cur-invert-v" type="checkbox" ${d.invertV ? 'checked' : ''} class="rounded accent-blue-600" />
+            <span>Vend forskydningskurve (V) om</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
             <input id="cur-show-values" type="checkbox" ${d.showValues !== false ? 'checked' : ''} class="rounded accent-blue-600" />
             <span>Vis talværdier på kurver (M, V, N)</span>
           </label>
           <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
             <input id="cur-show-extrema" type="checkbox" ${d.showExtrema !== false ? 'checked' : ''} class="rounded accent-blue-600" />
-            <span>Vis nulpunkter &amp; M_maks-placering</span>
+            <span>Vis M_maks-placering</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+            <input id="cur-show-zero" type="checkbox" ${d.showZeroPoints !== false ? 'checked' : ''} class="rounded accent-blue-600" />
+            <span>Vis nulpunkter på momentkurve</span>
           </label>
           <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
             <input id="cur-truss-colors" type="checkbox" ${d.showTrussColors ? 'checked' : ''} class="rounded accent-blue-600" />
             <span>Farvekod gitter (Træk = blå, Tryk = rød, 0 = stiplet)</span>
+          </label>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-700 uppercase tracking-wider text-[10.5px]">Lag &amp; Rækkefølge</span>
+            <button id="cur-new-layer" class="px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10.5px] font-semibold">+ Nyt kurvelag</button>
+          </div>
+          <label class="block">
+            <div class="flex justify-between text-[11px] font-medium text-slate-600 mb-1">
+              <span>Standard placering (når ikke i brugerlag)</span>
+            </div>
+            <select id="cur-z-order" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium">
+              <option value="back" ${(d.zOrder || 'default') === 'back' ? 'selected' : ''}>Bagest (bag akser, bjælker og former)</option>
+              <option value="default" ${(d.zOrder || 'default') === 'default' ? 'selected' : ''}>Standard (bag bjælker og laster)</option>
+              <option value="above_members" ${(d.zOrder || 'default') === 'above_members' ? 'selected' : ''}>Over bjælker (bag laster og tekst)</option>
+              <option value="front" ${(d.zOrder || 'default') === 'front' ? 'selected' : ''}>Forrest (over bjælker, laster og tekst)</option>
+            </select>
+          </label>
+          <div class="grid grid-cols-2 gap-1.5">
+            ${[
+              ['layerIdM', 'Moment (M)'],
+              ['layerIdV', 'Forskydning (V)'],
+              ['layerIdN', 'Normalkraft (N)'],
+              ['layerIdR', 'Reaktioner (R)']
+            ].map(([prop, lbl]) => `
+              <label class="block">
+                <span class="block text-[10px] font-semibold text-slate-500 mb-0.5">${lbl}</span>
+                <select class="cur-layer-select w-full px-1.5 py-1 rounded-md border border-slate-200 bg-white text-[11px] text-slate-700" data-prop="${prop}">
+                  <option value="">Standard lag</option>
+                  ${state.layers.map(l => `<option value="${escapeAttr(l.id)}" ${d[prop] === l.id ? 'selected' : ''}>${escapeAttr(l.name)}</option>`).join('')}
+                </select>
+              </label>
+            `).join('')}
+          </div>
+          <div class="text-[10px] text-slate-400">Flyt enkelte kurver til et brugerlag, så du kan rykke dem op/ned eller skjule dem i fanen <b>Lag</b>.</div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <div class="font-bold text-slate-700 uppercase tracking-wider text-[10.5px]">Udseende på kurver</div>
+          <label class="block">
+            <div class="flex justify-between text-[11px] font-medium text-slate-600 mb-0.5">
+              <span>Fyldgennemsigtighed</span>
+              <span id="cur-fill-op-val" class="font-mono text-slate-800">${Math.round((d.fillOpacity !== undefined ? d.fillOpacity : 0.14) * 100)}%</span>
+            </div>
+            <input id="cur-fill-op" type="range" min="0" max="60" step="2" value="${Math.round((d.fillOpacity !== undefined ? d.fillOpacity : 0.14) * 100)}" class="w-full accent-blue-600" />
+          </label>
+          <label class="block">
+            <div class="flex justify-between text-[11px] font-medium text-slate-600 mb-0.5">
+              <span>Stregtykkelse</span>
+              <span id="cur-line-w-val" class="font-mono text-slate-800">${(d.lineWidth !== undefined ? d.lineWidth : 2).toFixed(1)} px</span>
+            </div>
+            <input id="cur-line-w" type="range" min="0.5" max="5" step="0.5" value="${d.lineWidth !== undefined ? d.lineWidth : 2}" class="w-full accent-blue-600" />
+          </label>
+          <label class="block">
+            <div class="flex justify-between text-[11px] font-medium text-slate-600 mb-0.5">
+              <span>Stregtype</span>
+            </div>
+            <select id="cur-dash-style" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium">
+              <option value="solid" ${(d.dashStyle || 'solid') === 'solid' ? 'selected' : ''}>Fuldt optrukket</option>
+              <option value="dashed" ${d.dashStyle === 'dashed' ? 'selected' : ''}>Stiplet</option>
+              <option value="dotted" ${d.dashStyle === 'dotted' ? 'selected' : ''}>Prikket</option>
+            </select>
           </label>
         </div>
 
@@ -15717,9 +15855,38 @@
         </div>`;
 
       document.getElementById('cur-tension-down').onchange = e => { d.tensionSideDown = e.target.checked; scheduleRender(); };
+      document.getElementById('cur-invert-v').onchange = e => { d.invertV = e.target.checked; scheduleRender(); };
       document.getElementById('cur-show-extrema').onchange = e => { d.showExtrema = e.target.checked; scheduleRender(); };
+      document.getElementById('cur-show-zero').onchange = e => { d.showZeroPoints = e.target.checked; scheduleRender(); };
       document.getElementById('cur-show-values').onchange = e => { d.showValues = e.target.checked; scheduleRender(); };
       document.getElementById('cur-truss-colors').onchange = e => { d.showTrussColors = e.target.checked; syncUiWithState(); scheduleRender(); };
+      document.getElementById('cur-z-order').onchange = e => { d.zOrder = e.target.value; scheduleRender(); };
+      document.getElementById('cur-new-layer').onclick = () => {
+        pushHistory();
+        const nl = { id: uid('layer'), name: `Kurvelag ${state.layers.length + 1}`, color: '#2563eb', visible: true, locked: false };
+        state.layers.unshift(nl);
+        state.activeLayerId = nl.id;
+        if (!d.layerIdM) d.layerIdM = nl.id;
+        renderCurvesTab();
+        scheduleRender();
+      };
+      document.querySelectorAll('.cur-layer-select').forEach(sel => {
+        sel.onchange = e => {
+          d[sel.dataset.prop] = e.target.value;
+          scheduleRender();
+        };
+      });
+      document.getElementById('cur-fill-op').oninput = e => {
+        d.fillOpacity = parseInt(e.target.value, 10) / 100;
+        document.getElementById('cur-fill-op-val').textContent = `${e.target.value}%`;
+        scheduleRender();
+      };
+      document.getElementById('cur-line-w').oninput = e => {
+        d.lineWidth = parseFloat(e.target.value);
+        document.getElementById('cur-line-w-val').textContent = `${d.lineWidth.toFixed(1)} px`;
+        scheduleRender();
+      };
+      document.getElementById('cur-dash-style').onchange = e => { d.dashStyle = e.target.value; scheduleRender(); };
       document.getElementById('cur-scale-M').oninput = e => { d.scaleM = parseInt(e.target.value, 10); document.getElementById('cur-scale-M-val').textContent = `${d.scaleM} px`; scheduleRender(); };
       document.getElementById('cur-scale-V').oninput = e => { d.scaleV = parseInt(e.target.value, 10); document.getElementById('cur-scale-V-val').textContent = `${d.scaleV} px`; scheduleRender(); };
       document.getElementById('cur-scale-N').oninput = e => { d.scaleN = parseInt(e.target.value, 10); document.getElementById('cur-scale-N-val').textContent = `${d.scaleN} px`; scheduleRender(); };
