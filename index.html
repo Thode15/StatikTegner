@@ -2,7 +2,7 @@
 <html lang="da">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>StatikTegner — Professionel Statisk Tegningseditor</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -72,6 +72,127 @@
     body.theme-blueprint #main-svg circle[fill="#ffffff"], body.theme-blueprint #main-svg rect[fill="#ffffff"] { fill: #12396d; }
     body.theme-blueprint #main-svg [stroke="#2563eb"] { stroke: #7dd3fc; }
     body.theme-blueprint #main-svg [fill="#2563eb"] { fill: #7dd3fc; }
+
+    /* Responsive Mobile & Touch Support (strictly scoped so desktop > 900px is 100% unchanged) */
+    .mobile-only-btn { display: none; }
+    .mobile-drawer-header { display: none; }
+    #mobile-drawer-backdrop { display: none; }
+    #cp-sv-wrap, #cp-hue-wrap { touch-action: none; }
+
+    @media (max-width: 900px) {
+      .mobile-only-btn { display: inline-flex; }
+      .mobile-drawer-header { display: flex; }
+      .mobile-hide-sm { display: none !important; }
+      header {
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+        gap: 4px !important;
+      }
+      #resizer-left, #resizer-right { display: none !important; }
+      #left-sidebar {
+        position: fixed !important;
+        top: 48px;
+        bottom: 0;
+        left: 0;
+        width: 260px !important;
+        max-width: 82vw;
+        z-index: 45;
+        transform: translateX(-105%);
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow: 4px 0 24px rgba(15, 23, 42, 0.18);
+      }
+      #right-sidebar {
+        position: fixed !important;
+        top: 48px;
+        bottom: 0;
+        right: 0;
+        width: 320px !important;
+        max-width: 88vw;
+        z-index: 45;
+        transform: translateX(105%);
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow: -4px 0 24px rgba(15, 23, 42, 0.18);
+      }
+      body.mobile-left-open #left-sidebar { transform: translateX(0); }
+      body.mobile-right-open #right-sidebar { transform: translateX(0); }
+      body.mobile-left-open #mobile-drawer-backdrop,
+      body.mobile-right-open #mobile-drawer-backdrop {
+        display: block;
+        position: fixed;
+        inset: 48px 0 0 0;
+        background: rgba(15, 23, 42, 0.32);
+        backdrop-filter: blur(1px);
+        z-index: 40;
+      }
+      #file-dropdown, #builders-dropdown, #auth-user-menu {
+        max-width: calc(100vw - 16px);
+      }
+      #status-hint { display: none; }
+      #coord-readout { min-width: 8.5rem !important; font-size: 10px !important; padding-left: 6px !important; padding-right: 6px !important; }
+      .sub-toolbar-scroll {
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+      }
+      .sub-toolbar-scroll::-webkit-scrollbar { display: none; }
+    }
+    @media (max-width: 680px) {
+      .mobile-hide-phone { display: none !important; }
+      header > div { gap: 4px !important; }
+      header button { padding-left: 7px !important; padding-right: 7px !important; }
+      #btn-file-menu, #btn-builders-menu, #btn-open-export { font-size: 11px !important; gap: 3px !important; }
+      #btn-file-menu svg, #btn-builders-menu svg { width: 12px; height: 12px; }
+      #saved-count-badge { display: none !important; }
+      #file-dropdown, #builders-dropdown {
+        position: fixed !important;
+        left: 8px !important;
+        right: auto !important;
+        top: 52px !important;
+        width: min(290px, calc(100vw - 16px)) !important;
+        max-height: calc(100vh - 68px);
+        overflow-y: auto;
+      }
+      #auth-user-menu {
+        position: fixed !important;
+        right: 8px !important;
+        left: auto !important;
+        top: 52px !important;
+        max-height: calc(100vh - 68px);
+        overflow-y: auto;
+      }
+    }
+    @media (max-width: 560px) {
+      .mobile-hide-xs { display: none !important; }
+    }
+    @media (max-width: 400px) {
+      #btn-open-export { font-size: 10.5px !important; padding-left: 6px !important; padding-right: 6px !important; }
+      #btn-undo, #btn-redo { padding: 5px !important; }
+    }
+    @media (pointer: coarse) {
+      .tool-btn { padding-top: 8px; padding-bottom: 8px; }
+      .right-tab-btn { padding-top: 10px; padding-bottom: 10px; }
+    }
+
+    /* Easter egg: Pig Rain */
+    @keyframes pigRainFall {
+      0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+      6% { opacity: 1; }
+      92% { opacity: 1; }
+      100% { transform: translate3d(var(--pig-drift, 30px), calc(100vh + 170px), 0) rotate(var(--pig-rot, 360deg)); opacity: 0.9; }
+    }
+    .pig-rain-drop {
+      position: fixed;
+      top: -85px;
+      opacity: 0;
+      pointer-events: none;
+      user-select: none;
+      will-change: transform, opacity;
+      animation-name: pigRainFall;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.18));
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 h-screen w-screen flex flex-col overflow-hidden">
@@ -80,13 +201,16 @@
   <header class="h-12 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 shrink-0 z-30">
     <!-- Left: Brand + File menu + Builders menu -->
     <div class="flex items-center gap-2 min-w-0">
-      <div id="app-brand" class="relative group flex items-center gap-2 shrink-0 cursor-default">
+      <button id="btn-mobile-tools" type="button" class="mobile-only-btn items-center justify-center p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 shrink-0" title="Åbn værktøjer" aria-label="Værktøjer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div id="app-brand" class="mobile-hide-phone relative group flex items-center gap-2 shrink-0 cursor-default">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.6.0 • Opdateret 20-12-2026 kl. 14:26</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.6.1 • Opdateret 22-12-2026 kl. 17:48</div>
       </div>
 
-      <div class="h-5 w-px bg-slate-200 shrink-0"></div>
+      <div class="mobile-hide-phone h-5 w-px bg-slate-200 shrink-0"></div>
 
       <!-- Filer & Skabeloner dropdown -->
       <div class="relative shrink-0">
@@ -156,7 +280,7 @@
       </div>
 
       <!-- Hurtig-gem i browserens bibliotek (Ctrl+S) -->
-      <button id="btn-quick-save" title="Gem i browserens bibliotek (Ctrl+S)" class="px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-200 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
+      <button id="btn-quick-save" title="Gem i browserens bibliotek (Ctrl+S)" class="mobile-hide-phone px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-200 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
         <span id="quick-save-label" class="max-w-[125px] truncate">Gem</span>
       </button>
@@ -194,7 +318,7 @@
 
     <!-- Center: Units + Undo/Redo -->
     <div class="flex items-center gap-2 shrink-0">
-      <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold">
+      <div class="mobile-hide-xs flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold">
         <button data-unit="m" class="unit-btn px-2 py-1 rounded-md bg-white text-blue-700 shadow-sm">m</button>
         <button data-unit="mm" class="unit-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">mm</button>
         <button data-unit="sym" class="unit-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900" title="Symbolsk visning (L, q, P, M)">Sym.</button>
@@ -212,7 +336,7 @@
 
     <!-- Right: Zoom + Export menu -->
     <div class="flex items-center gap-2 shrink-0">
-      <div class="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-1 py-0.5 text-xs">
+      <div class="mobile-hide-sm flex items-center bg-slate-50 border border-slate-200 rounded-lg px-1 py-0.5 text-xs">
         <button id="btn-zoom-out" class="p-1 hover:bg-slate-200 rounded" title="Zoom ud">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
         </button>
@@ -223,13 +347,13 @@
         <button id="btn-zoom-fit" class="px-1.5 py-0.5 ml-0.5 bg-white border border-slate-200 rounded text-[11px] font-medium hover:bg-slate-100" title="Tilpas til skærm">Tilpas</button>
       </div>
 
-      <button id="btn-export-region-quick" class="p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 hover:text-emerald-700" title="Markér eksportområde på tegningen (X)">
+      <button id="btn-export-region-quick" class="mobile-hide-sm p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 hover:text-emerald-700" title="Markér eksportområde på tegningen (X)">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
       </button>
       <button id="btn-open-export" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm" title="Eksport-indstillinger, område &amp; tegningsramme">
         Eksportér
       </button>
-      <div class="hidden sm:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold gap-0.5">
+      <div class="mobile-hide-sm hidden sm:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold gap-0.5">
         <button id="btn-export-svg" class="px-2 py-1 rounded-md hover:bg-white text-slate-700" title="Hurtig vektor-SVG eksport">SVG</button>
         <button id="btn-export-png" class="px-2 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white shadow-sm" title="Download PNG">PNG</button>
         <button id="btn-copy-png" class="px-1.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1" title="Kopiér PNG til udklipsholder (markeret område eller hele modellen) — klar til Ctrl+V">
@@ -277,14 +401,26 @@
           <button id="auth-menu-logout" class="w-full text-left px-3 py-2 hover:bg-rose-50 font-semibold text-rose-700">Log ud</button>
         </div>
       </div>
+      <button id="btn-mobile-panel" type="button" class="mobile-only-btn items-center justify-center p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 shrink-0" title="Åbn Egenskaber / Lag / Kurver" aria-label="Panel">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
     </div>
   </header>
+
+  <div id="mobile-drawer-backdrop"></div>
 
   <!-- MAIN WORKSPACE -->
   <div class="flex-1 flex min-h-0 overflow-hidden">
 
     <!-- LEFT TOOL PALETTE -->
     <aside id="left-sidebar" style="width: 215px;" class="bg-white border-r border-slate-200 flex flex-col overflow-y-auto shrink-0 select-none">
+      <div class="mobile-drawer-header items-center justify-between px-3 py-2 border-b border-slate-200 bg-slate-50 shrink-0">
+        <div id="mobile-drawer-brand" class="flex items-center gap-2">
+          <div class="w-5 h-5 rounded bg-slate-900 text-white flex items-center justify-center font-bold text-[10px]">ST</div>
+          <span class="text-xs font-bold text-slate-800">Værktøjer</span>
+        </div>
+        <button id="btn-close-left-drawer" type="button" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 text-xs font-bold">✕</button>
+      </div>
       <div class="p-2.5 space-y-3">
 
         <!-- Markering & Navigation -->
@@ -541,7 +677,7 @@
     <!-- CENTER CANVAS AREA -->
     <main class="flex-1 flex flex-col min-w-0 bg-slate-50 relative">
       <!-- Sub-toolbar: Analysis curves + Snap/Grid + Live Coordinates -->
-      <div class="h-10 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
+      <div class="sub-toolbar-scroll h-10 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
         <div class="flex items-center gap-1.5 shrink-0">
           <span class="text-[11px] font-semibold text-slate-500 hidden xl:inline">Snitkræfter:</span>
           <button id="toggle-M" class="diagram-toggle px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">M-kurve</button>
@@ -652,6 +788,17 @@
           </div>
         </div>
 
+        <!-- Touch / Mobile floating quick-action bar (only shown on touch devices or mobile widths <= 900px) -->
+        <div id="touch-quick-bar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur border border-slate-200 rounded-2xl shadow-xl px-2 py-1.5 flex items-center gap-1.5 text-xs max-w-[96vw] overflow-x-auto">
+          <button id="tq-btn-tools" type="button" class="mobile-only-btn items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-800 font-semibold shrink-0">🛠️ Værktøj</button>
+          <button id="tq-btn-cancel" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-semibold shrink-0">✕ Vælg</button>
+          <button id="tq-btn-props" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-blue-600 text-white font-semibold shrink-0">⚙️ Redigér</button>
+          <button id="tq-btn-dup" type="button" class="hidden px-2 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-semibold shrink-0" title="Duplikér">⧉</button>
+          <button id="tq-btn-del" type="button" class="hidden px-2 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-semibold shrink-0" title="Slet">🗑️</button>
+          <button id="tq-btn-menu" type="button" class="hidden px-2 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-semibold shrink-0" title="Flere valgmuligheder">⋯</button>
+          <button id="tq-btn-fit" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-semibold shrink-0" title="Tilpas tegning til skærm">Tilpas</button>
+        </div>
+
         <!-- Bottom status bar -->
         <div class="pointer-events-none absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
           <div id="status-hint" class="bg-white/90 backdrop-blur border border-slate-200 rounded-lg px-2.5 py-1 text-[11px] text-slate-600 shadow-sm truncate">
@@ -667,6 +814,10 @@
 
     <!-- RIGHT INSPECTOR & SETTINGS PANEL -->
     <aside id="right-sidebar" style="width: 315px;" class="bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-hidden">
+      <div class="mobile-drawer-header items-center justify-between px-3 py-2 border-b border-slate-200 bg-slate-50 shrink-0">
+        <span class="text-xs font-bold text-slate-800">Indstillinger &amp; Egenskaber</span>
+        <button id="btn-close-right-drawer" type="button" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 text-xs font-bold">✕</button>
+      </div>
       <div class="grid grid-cols-5 border-b border-slate-200 bg-slate-50 text-[10.5px] font-semibold shrink-0">
         <button data-tab="inspector" class="right-tab-btn py-2.5 text-blue-700 border-b-2 border-blue-600 bg-white truncate px-1">Egenskaber</button>
         <button data-tab="layers" class="right-tab-btn py-2.5 text-slate-600 hover:text-slate-900 truncate px-1">Lag</button>
@@ -818,7 +969,7 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.6.0';
+    const APP_VERSION = 'v1.6.1';
     const APP_BUILD_TIME = '19-12-2026 kl. 15:29';
 
     const FONT_OPTIONS = [
@@ -1990,6 +2141,8 @@
     let lastAnalysisCache = null;
     let spacePanning = false;
     let draggedLayerId = null;
+    let isTouchMode = false;
+    let lastTouchTimestamp = 0;
 
     // DOM References
     const svgEl = document.getElementById('main-svg');
@@ -9079,10 +9232,11 @@
       // 5. Direct manipulation handles on single selected object
       if (state.selection.length === 1) {
         const { type, id } = state.selection[0];
+        const touchHScale = isTouchMode ? 1.65 : 1;
         const addHandle = (hx, hy, fill, cursor, onDown) => {
           const h = createSvgElement('circle', {
-            cx: hx, cy: hy, r: (5.2 * invZ).toFixed(3),
-            fill, stroke: '#ffffff', 'stroke-width': (1.7 * invZ).toFixed(3),
+            cx: hx, cy: hy, r: (5.2 * invZ * touchHScale).toFixed(3),
+            fill, stroke: '#ffffff', 'stroke-width': (1.7 * invZ * touchHScale).toFixed(3),
             style: `cursor: ${cursor};`
           });
           h.addEventListener('mousedown', e => {
@@ -9290,13 +9444,13 @@
               // Vertex anchor handles: square = corner, circle = smooth curve; dblclick toggles; Alt+click deletes
               pts.forEach((pt, idx) => {
                 const sp = worldToSvg(pt.x, pt.y);
-                const hs = 4.8 * invZ;
+                const hs = 4.8 * invZ * touchHScale;
                 const h = pt.smooth
                   ? createSvgElement('circle', {
-                      cx: sp.x, cy: sp.y, r: (5.2 * invZ).toFixed(3), fill: '#ffffff', stroke: '#0891b2', 'stroke-width': (2.0 * invZ).toFixed(3), style: 'cursor: move;'
+                      cx: sp.x, cy: sp.y, r: (5.2 * invZ * touchHScale).toFixed(3), fill: '#ffffff', stroke: '#0891b2', 'stroke-width': (2.0 * invZ * touchHScale).toFixed(3), style: 'cursor: move;'
                     })
                   : createSvgElement('rect', {
-                      x: (sp.x - hs).toFixed(3), y: (sp.y - hs).toFixed(3), width: (hs * 2).toFixed(3), height: (hs * 2).toFixed(3), fill: '#ffffff', stroke: '#2563eb', 'stroke-width': (2.0 * invZ).toFixed(3), style: 'cursor: move;'
+                      x: (sp.x - hs).toFixed(3), y: (sp.y - hs).toFixed(3), width: (hs * 2).toFixed(3), height: (hs * 2).toFixed(3), fill: '#ffffff', stroke: '#2563eb', 'stroke-width': (2.0 * invZ * touchHScale).toFixed(3), style: 'cursor: move;'
                     });
                 h.addEventListener('mousedown', e => {
                   e.stopPropagation();
@@ -9525,6 +9679,10 @@
         ? 'Understøtning: Klik på en knude, en bjælke eller frit på lærredet (opretter automatisk knude).'
         : (hints[newTool] || '');
 
+      if (typeof closeMobileDrawers === 'function' && typeof window !== 'undefined' && window.innerWidth <= 900) {
+        closeMobileDrawers();
+      }
+      if (typeof updateTouchQuickBar === 'function') updateTouchQuickBar();
       scheduleRender();
     }
 
@@ -12029,6 +12187,7 @@
         renderAxesAndFontTab();
       }
       enhanceRangeInputsWithNumberFields(rightPanel);
+      if (typeof updateTouchQuickBar === 'function') updateTouchQuickBar();
     }
 
     function renderInspectorTab() {
@@ -16806,6 +16965,27 @@
       else if (cpDragMode === 'hue') pickHueFromEvent(e);
     });
     window.addEventListener('mouseup', () => { cpDragMode = null; });
+    cpSvWrap.addEventListener('touchstart', e => {
+      if (!e.touches || !e.touches[0]) return;
+      e.stopPropagation();
+      e.preventDefault();
+      cpDragMode = 'sv';
+      pickSvFromEvent(e.touches[0]);
+    }, { passive: false });
+    cpHueWrap.addEventListener('touchstart', e => {
+      if (!e.touches || !e.touches[0]) return;
+      e.stopPropagation();
+      e.preventDefault();
+      cpDragMode = 'hue';
+      pickHueFromEvent(e.touches[0]);
+    }, { passive: false });
+    window.addEventListener('touchmove', e => {
+      if (!cpDragMode || !e.touches || !e.touches[0]) return;
+      e.preventDefault();
+      if (cpDragMode === 'sv') pickSvFromEvent(e.touches[0]);
+      else if (cpDragMode === 'hue') pickHueFromEvent(e.touches[0]);
+    }, { passive: false });
+    window.addEventListener('touchend', () => { cpDragMode = null; });
 
     // Close popover when clicking outside or pressing Escape
     window.addEventListener('mousedown', e => {
@@ -20248,6 +20428,375 @@
           canvasWrapper.classList.remove('panning');
         }
       });
+
+      initTouchAndMobileSupport();
+      initPigRainEasterEgg();
+    }
+
+    // =========================================================================
+    // EASTER EGG: 10 clicks on StatikTegner logo -> Pig Rain!
+    // =========================================================================
+    function triggerPigRainEasterEgg() {
+      if (!document.body) return;
+      const overlay = document.createElement('div');
+      overlay.id = 'pig-rain-overlay';
+      overlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden;';
+      const emojis = ['🐷', '🐷', '🐷', '🐖', '🐽', '🐷'];
+      const count = 48;
+      for (let i = 0; i < count; i++) {
+        const drop = document.createElement('div');
+        drop.className = 'pig-rain-drop';
+        drop.textContent = i === 15 ? '👑🐷' : emojis[i % emojis.length];
+        const size = 24 + Math.round(Math.random() * 30);
+        const leftPct = Math.random() * 96;
+        const durSec = (2.2 + Math.random() * 2.2).toFixed(2);
+        const delaySec = (Math.random() * 2.4).toFixed(2);
+        const driftPx = Math.round((Math.random() - 0.5) * 140);
+        const rotDeg = Math.round((Math.random() < 0.5 ? -1 : 1) * (180 + Math.random() * 360));
+        drop.style.left = `${leftPct.toFixed(1)}vw`;
+        drop.style.fontSize = `${size}px`;
+        drop.style.animationDuration = `${durSec}s`;
+        drop.style.animationDelay = `${delaySec}s`;
+        if (drop.style.setProperty) {
+          drop.style.setProperty('--pig-drift', `${driftPx}px`);
+          drop.style.setProperty('--pig-rot', `${rotDeg}deg`);
+        }
+        overlay.appendChild(drop);
+      }
+      document.body.appendChild(overlay);
+      showToast('🐷 ØF ØF! Grise-regn aktiveret!');
+      setTimeout(() => {
+        if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }, 7200);
+    }
+
+    function initPigRainEasterEgg() {
+      let clicks = 0;
+      let lastClickMs = 0;
+      const onLogoClick = () => {
+        const now = Date.now();
+        if (now - lastClickMs > 2500) clicks = 0;
+        lastClickMs = now;
+        clicks += 1;
+        if (clicks >= 10) {
+          clicks = 0;
+          triggerPigRainEasterEgg();
+        }
+      };
+      const brandEl = document.getElementById('app-brand');
+      if (brandEl) {
+        brandEl.style.cursor = 'pointer';
+        brandEl.addEventListener('click', onLogoClick);
+      }
+      const mobBrand = document.getElementById('mobile-drawer-brand');
+      if (mobBrand) mobBrand.addEventListener('click', onLogoClick);
+    }
+
+    // =========================================================================
+    // TOUCH & MOBILE / TABLET RESPONSIVE SUPPORT (additive — desktop mouse untouched)
+    // =========================================================================
+    function closeMobileDrawers() {
+      if (document.body && document.body.classList) {
+        document.body.classList.remove('mobile-left-open');
+        document.body.classList.remove('mobile-right-open');
+      }
+    }
+
+    function openMobileLeftDrawer() {
+      if (!document.body || !document.body.classList) return;
+      const wasOpen = document.body.classList.contains('mobile-left-open');
+      closeMobileDrawers();
+      if (!wasOpen) document.body.classList.add('mobile-left-open');
+    }
+
+    function openMobileRightDrawer(tabName) {
+      if (!document.body || !document.body.classList) return;
+      if (tabName) {
+        state.activeTab = tabName;
+        renderRightPanel();
+      }
+      const wasOpen = document.body.classList.contains('mobile-right-open');
+      closeMobileDrawers();
+      if (!wasOpen || tabName) document.body.classList.add('mobile-right-open');
+    }
+
+    function updateTouchQuickBar() {
+      const bar = document.getElementById('touch-quick-bar');
+      if (!bar) return;
+      const isNarrow = typeof window !== 'undefined' && (window.innerWidth || 1200) <= 900;
+      const showBar = (isTouchMode || isNarrow) && !quizActive && !(state.tool === 'shape_path' && activePathPoints.length > 0);
+      bar.classList.toggle('hidden', !showBar);
+      if (!showBar) return;
+
+      const hasSel = state.selection.length > 0;
+      const isDrawingTool = state.tool !== 'select' || Boolean(twoPointStart) || angleClickPoints.length > 0;
+      const btnCancel = document.getElementById('tq-btn-cancel');
+      const btnProps = document.getElementById('tq-btn-props');
+      const btnDup = document.getElementById('tq-btn-dup');
+      const btnDel = document.getElementById('tq-btn-del');
+      const btnMenu = document.getElementById('tq-btn-menu');
+      if (btnCancel) btnCancel.classList.toggle('hidden', !isDrawingTool);
+      if (btnProps) btnProps.classList.toggle('hidden', !hasSel || !isNarrow);
+      if (btnDup) btnDup.classList.toggle('hidden', !hasSel);
+      if (btnDel) btnDel.classList.toggle('hidden', !hasSel);
+      if (btnMenu) btnMenu.classList.toggle('hidden', !hasSel);
+    }
+
+    function findTouchSvgTarget(clientX, clientY, fallbackEl) {
+      const getAt = (x, y) => (document.elementFromPoint ? document.elementFromPoint(x, y) : null);
+      const isInteractiveSvgHit = (el) => {
+        if (!el || el === svgEl || el.id === 'grid-bg') return false;
+        return typeof svgEl.contains === 'function' ? svgEl.contains(el) : true;
+      };
+      const direct = getAt(clientX, clientY);
+      if (isInteractiveSvgHit(direct)) return direct;
+      // Only expand touch hit-tolerance in select mode so drawing tools keep exact coordinate placement
+      if (state.tool === 'select' && document.elementFromPoint) {
+        const radii = [9, 17];
+        for (const r of radii) {
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4;
+            const probe = getAt(clientX + Math.cos(a) * r, clientY + Math.sin(a) * r);
+            if (isInteractiveSvgHit(probe)) return probe;
+          }
+        }
+      }
+      if (direct && typeof svgEl.contains === 'function' && svgEl.contains(direct)) return direct;
+      return fallbackEl || svgEl;
+    }
+
+    function makeSyntheticMouseEvent(type, touch, extra = {}) {
+      const init = {
+        bubbles: true,
+        cancelable: true,
+        view: typeof window !== 'undefined' ? window : undefined,
+        clientX: touch.clientX || 0,
+        clientY: touch.clientY || 0,
+        screenX: touch.screenX || touch.clientX || 0,
+        screenY: touch.screenY || touch.clientY || 0,
+        button: extra.button !== undefined ? extra.button : 0,
+        buttons: extra.buttons !== undefined ? extra.buttons : (type === 'mouseup' ? 0 : 1),
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        metaKey: false
+      };
+      if (typeof MouseEvent === 'function') {
+        return new MouseEvent(type, init);
+      }
+      return Object.assign({ type, preventDefault() {}, stopPropagation() {} }, init);
+    }
+
+    function initTouchAndMobileSupport() {
+      // Mobile drawer buttons & backdrop
+      const btnMobileTools = document.getElementById('btn-mobile-tools');
+      const btnMobilePanel = document.getElementById('btn-mobile-panel');
+      const btnCloseLeft = document.getElementById('btn-close-left-drawer');
+      const btnCloseRight = document.getElementById('btn-close-right-drawer');
+      const backdrop = document.getElementById('mobile-drawer-backdrop');
+      if (btnMobileTools) btnMobileTools.onclick = e => { e.stopPropagation(); openMobileLeftDrawer(); };
+      if (btnMobilePanel) btnMobilePanel.onclick = e => { e.stopPropagation(); openMobileRightDrawer(); };
+      if (btnCloseLeft) btnCloseLeft.onclick = closeMobileDrawers;
+      if (btnCloseRight) btnCloseRight.onclick = closeMobileDrawers;
+      if (backdrop) backdrop.onclick = closeMobileDrawers;
+
+      // Touch Quick-Action Bar buttons
+      const tqTools = document.getElementById('tq-btn-tools');
+      const tqCancel = document.getElementById('tq-btn-cancel');
+      const tqProps = document.getElementById('tq-btn-props');
+      const tqDup = document.getElementById('tq-btn-dup');
+      const tqDel = document.getElementById('tq-btn-del');
+      const tqMenu = document.getElementById('tq-btn-menu');
+      const tqFit = document.getElementById('tq-btn-fit');
+      if (tqTools) tqTools.onclick = e => { e.stopPropagation(); openMobileLeftDrawer(); };
+      if (tqCancel) tqCancel.onclick = () => {
+        twoPointStart = null;
+        angleClickPoints = [];
+        activePathPoints = [];
+        updatePathHudUi();
+        setTool('select');
+      };
+      if (tqProps) tqProps.onclick = e => { e.stopPropagation(); openMobileRightDrawer('inspector'); };
+      if (tqDup) tqDup.onclick = () => { duplicateSelection(); updateTouchQuickBar(); };
+      if (tqDel) tqDel.onclick = () => { deleteSelection(); updateTouchQuickBar(); };
+      if (tqMenu) tqMenu.onclick = e => {
+        e.stopPropagation();
+        const r = tqMenu.getBoundingClientRect ? tqMenu.getBoundingClientRect() : { left: 120, top: 200 };
+        openCanvasContextMenu(Math.max(12, r.left - 80), Math.max(60, r.top - 220));
+      };
+      if (tqFit) tqFit.onclick = () => zoomToFit();
+
+      // Switch back to mouse mode seamlessly on 2-in-1 laptops when a real mouse moves
+      window.addEventListener('mousemove', e => {
+        if (isTouchMode && e && e.isTrusted && (Date.now() - lastTouchTimestamp) > 700) {
+          isTouchMode = false;
+          updateTouchQuickBar();
+          if (state.selection.length === 1) renderInteraction();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if ((window.innerWidth || 1200) > 900) closeMobileDrawers();
+        updateTouchQuickBar();
+      });
+
+      // Touch gesture controller on SVG canvas
+      let touchActive = false;
+      let pinchState = null;
+      let longPressTimer = null;
+      let longPressFired = false;
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchStartTime = 0;
+      let touchMovedDist = 0;
+      let touchTarget = null;
+      let hadTwoPointBeforeTouch = false;
+      let lastTapTime = 0;
+      let lastTapX = 0;
+      let lastTapY = 0;
+
+      const clearLongPress = () => {
+        if (longPressTimer) {
+          clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+      };
+
+      svgEl.addEventListener('touchstart', e => {
+        if (!e.touches || e.touches.length === 0) return;
+        const wasTouch = isTouchMode;
+        isTouchMode = true;
+        lastTouchTimestamp = Date.now();
+        if (!wasTouch) updateTouchQuickBar();
+        emptyHintCard.style.opacity = '0';
+        e.preventDefault();
+
+        // 2-finger pinch-to-zoom & pan
+        if (e.touches.length >= 2) {
+          clearLongPress();
+          if (touchActive) {
+            // Cleanly abort a 1-finger drag/pan that just started before the 2nd finger landed
+            dragState = null;
+            canvasWrapper.classList.remove('panning');
+            if (!hadTwoPointBeforeTouch && (Date.now() - touchStartTime) < 260) {
+              twoPointStart = null;
+            }
+            touchActive = false;
+            renderInteraction();
+          }
+          const t1 = e.touches[0];
+          const t2 = e.touches[1];
+          pinchState = {
+            midX: (t1.clientX + t2.clientX) * 0.5,
+            midY: (t1.clientY + t2.clientY) * 0.5,
+            dist: Math.max(10, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY))
+          };
+          return;
+        }
+
+        // 1-finger tap / drag / draw / long-press
+        pinchState = null;
+        longPressFired = false;
+        touchActive = true;
+        hadTwoPointBeforeTouch = Boolean(twoPointStart);
+        const t = e.touches[0];
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+        touchStartTime = Date.now();
+        touchMovedDist = 0;
+        hideCanvasContextMenu();
+        if (!colorPopover.classList.contains('hidden')) closeColorPopover();
+
+        touchTarget = findTouchSvgTarget(t.clientX, t.clientY, e.target || svgEl);
+        if (touchTarget && typeof touchTarget.dispatchEvent === 'function') {
+          touchTarget.dispatchEvent(makeSyntheticMouseEvent('mousedown', t, { button: 0, buttons: 1 }));
+        } else {
+          handleCanvasMouseDown(makeSyntheticMouseEvent('mousedown', t, { button: 0, buttons: 1 }));
+        }
+
+        clearLongPress();
+        longPressTimer = setTimeout(() => {
+          if (!touchActive || touchMovedDist > 10) return;
+          longPressFired = true;
+          touchActive = false;
+          dragState = null;
+          canvasWrapper.classList.remove('panning');
+          if (!hadTwoPointBeforeTouch) twoPointStart = null;
+          renderInteraction();
+          openCanvasContextMenu(touchStartX, touchStartY);
+          if (typeof navigator !== 'undefined' && navigator.vibrate) {
+            try { navigator.vibrate(18); } catch (_) {}
+          }
+        }, 520);
+      }, { passive: false });
+
+      window.addEventListener('touchmove', e => {
+        if (!e.touches || e.touches.length === 0) return;
+
+        if (pinchState && e.touches.length >= 2) {
+          e.preventDefault();
+          const t1 = e.touches[0];
+          const t2 = e.touches[1];
+          const midX = (t1.clientX + t2.clientX) * 0.5;
+          const midY = (t1.clientY + t2.clientY) * 0.5;
+          const dist = Math.max(10, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+          state.panX += (midX - pinchState.midX);
+          state.panY += (midY - pinchState.midY);
+          const factor = dist / pinchState.dist;
+          const rect = svgEl.getBoundingClientRect();
+          zoomAtPoint(factor, midX - rect.left, midY - rect.top);
+          pinchState = { midX, midY, dist };
+          lastTouchTimestamp = Date.now();
+          return;
+        }
+
+        if (touchActive && e.touches.length === 1) {
+          e.preventDefault();
+          const t = e.touches[0];
+          touchMovedDist = Math.max(touchMovedDist, Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY));
+          if (touchMovedDist > 10) clearLongPress();
+          const mv = makeSyntheticMouseEvent('mousemove', t, { button: 0, buttons: 1 });
+          if (typeof window.dispatchEvent === 'function') window.dispatchEvent(mv);
+          else handleWindowMouseMove(mv);
+          lastTouchTimestamp = Date.now();
+        }
+      }, { passive: false });
+
+      const finishTouch = (e) => {
+        clearLongPress();
+        lastTouchTimestamp = Date.now();
+        if (pinchState) {
+          if (!e.touches || e.touches.length < 2) pinchState = null;
+          return;
+        }
+        if (!touchActive) return;
+        touchActive = false;
+        const t = (e.changedTouches && e.changedTouches[0]) || { clientX: touchStartX, clientY: touchStartY };
+        const upEv = makeSyntheticMouseEvent('mouseup', t, { button: 0, buttons: 0 });
+        if (typeof window.dispatchEvent === 'function') window.dispatchEvent(upEv);
+        else handleWindowMouseUp(upEv);
+
+        const now = Date.now();
+        if (!longPressFired && touchMovedDist < 14) {
+          if ((now - lastTapTime) < 330 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 28) {
+            const dblTarget = touchTarget || svgEl;
+            if (dblTarget && typeof dblTarget.dispatchEvent === 'function') {
+              dblTarget.dispatchEvent(makeSyntheticMouseEvent('dblclick', t, { button: 0, buttons: 0 }));
+            }
+            lastTapTime = 0;
+          } else {
+            lastTapTime = now;
+            lastTapX = t.clientX;
+            lastTapY = t.clientY;
+          }
+        }
+        updateTouchQuickBar();
+      };
+
+      window.addEventListener('touchend', finishTouch, { passive: false });
+      window.addEventListener('touchcancel', finishTouch, { passive: false });
+
+      updateTouchQuickBar();
     }
 
     // Boot application
