@@ -35,6 +35,55 @@
       border-color: #93c5fd;
       box-shadow: 0 1px 2px rgba(37, 99, 235, 0.12);
     }
+    .tool-btn kbd {
+      font-size: 9.5px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: #64748b;
+      font-family: 'JetBrains Mono', monospace;
+      flex-shrink: 0;
+    }
+    .tool-btn.active kbd {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    details.doc-acc {
+      border: 1px solid #e2e8f0;
+      border-radius: 0.75rem;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    details.doc-acc > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 0.55rem 0.75rem;
+      font-weight: 700;
+      font-size: 11.5px;
+      color: #0f172a;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+    details.doc-acc > summary::-webkit-details-marker { display: none; }
+    details.doc-acc > summary::after {
+      content: '▸';
+      font-size: 10px;
+      color: #64748b;
+      transition: transform 0.15s ease;
+    }
+    details.doc-acc[open] > summary {
+      border-bottom: 1px solid #e2e8f0;
+    }
+    details.doc-acc[open] > summary::after {
+      transform: rotate(90deg);
+    }
+    details.doc-acc > .doc-acc-body {
+      padding: 0.65rem 0.75rem;
+    }
     .diagram-toggle {
       transition: background-color 0.12s, color 0.12s, border-color 0.12s;
     }
@@ -64,14 +113,6 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-    /* Visual Theme: Architectural Blueprint */
-    body.theme-blueprint #canvas-wrapper { background-color: #12396d; }
-    body.theme-blueprint #main-svg [stroke="#0f172a"], body.theme-blueprint #main-svg [stroke="#334155"], body.theme-blueprint #main-svg [stroke="#475569"] { stroke: #f8fafc; }
-    body.theme-blueprint #main-svg [fill="#0f172a"], body.theme-blueprint #main-svg [fill="#334155"], body.theme-blueprint #main-svg [fill="#475569"] { fill: #f8fafc; }
-    body.theme-blueprint #main-svg circle[fill="#ffffff"], body.theme-blueprint #main-svg rect[fill="#ffffff"] { fill: #12396d; }
-    body.theme-blueprint #main-svg [stroke="#2563eb"] { stroke: #7dd3fc; }
-    body.theme-blueprint #main-svg [fill="#2563eb"] { fill: #7dd3fc; }
 
     /* Responsive Mobile & Touch Support (strictly scoped so desktop > 900px is 100% unchanged) */
     .mobile-only-btn { display: none; }
@@ -128,6 +169,7 @@
         max-width: calc(100vw - 16px);
       }
       #status-hint { display: none; }
+      #floating-zoom-bar { display: none !important; }
       #coord-readout { min-width: 8.5rem !important; font-size: 10px !important; padding-left: 6px !important; padding-right: 6px !important; }
       .sub-toolbar-scroll {
         -webkit-overflow-scrolling: touch;
@@ -199,18 +241,18 @@
 
   <!-- TOP HEADER BAR -->
   <header class="h-12 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 shrink-0 z-30">
-    <!-- Left: Brand + File menu + Builders menu -->
-    <div class="flex items-center gap-2 min-w-0">
+    <!-- Left: Brand + File menu + New/Save + Builders -->
+    <div class="flex items-center gap-1.5 min-w-0">
       <button id="btn-mobile-tools" type="button" class="mobile-only-btn items-center justify-center p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 shrink-0" title="Åbn værktøjer" aria-label="Værktøjer">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
-      <div id="app-brand" class="mobile-hide-phone relative group flex items-center gap-2 shrink-0 cursor-default">
+      <div id="app-brand" class="mobile-hide-phone relative group flex items-center gap-2 shrink-0 cursor-default mr-0.5">
         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">ST</div>
         <span class="font-bold text-sm tracking-tight text-slate-900 hidden sm:inline">StatikTegner</span>
-        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.6.1 • Opdateret 22-12-2026 kl. 17:48</div>
+        <div id="app-version-tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 shadow-lg">StatikTegner v1.6.5 • Opdateret 27-12-2026 kl. 20:35</div>
       </div>
 
-      <div class="mobile-hide-phone h-5 w-px bg-slate-200 shrink-0"></div>
+      <div class="mobile-hide-phone h-5 w-px bg-slate-200 shrink-0 mx-0.5"></div>
 
       <!-- Filer & Skabeloner dropdown -->
       <div class="relative shrink-0">
@@ -220,6 +262,14 @@
           <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
         <div id="file-dropdown" class="hidden absolute left-0 top-full mt-1.5 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50">
+          <button id="btn-new-file" class="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 flex items-center justify-between">
+            <span class="font-semibold text-slate-900 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+              Ny fil (tom tegning)
+            </span>
+            <span class="text-[10px] font-mono text-slate-400">Alt+N</span>
+          </button>
+          <div class="border-t border-slate-100 my-1"></div>
           <button id="btn-export-statik" class="w-full text-left px-3 py-2 text-xs hover:bg-emerald-50 flex items-center justify-between">
             <span class="font-semibold text-emerald-800">Gem projektfil (.statik)</span>
             <span class="text-[10px] font-mono text-emerald-600">.statik</span>
@@ -251,10 +301,10 @@
           </label>
           <div class="border-t border-slate-100 my-1"></div>
           <button id="btn-share-link-menu" class="w-full text-left px-3 py-2 text-xs hover:bg-indigo-50 flex items-center justify-between">
-            <span class="font-semibold text-indigo-700">🔗 Del tegning via link</span>
+            <span class="font-semibold text-indigo-700">Del tegning via link</span>
           </button>
           <button id="btn-live-collab-menu" class="w-full text-left px-3 py-2 text-xs hover:bg-emerald-50 flex items-center justify-between">
-            <span class="font-semibold text-emerald-700">🤝 Live-samarbejde</span>
+            <span class="font-semibold text-emerald-700">Live-samarbejde</span>
           </button>
           <div class="border-t border-slate-100 my-1 px-3 py-1.5">
             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Indlæs skabelon</label>
@@ -279,15 +329,21 @@
         <input id="image-file-input" type="file" accept="image/*" class="hidden" />
       </div>
 
-      <!-- Hurtig-gem i browserens bibliotek (Ctrl+S) -->
-      <button id="btn-quick-save" title="Gem i browserens bibliotek (Ctrl+S)" class="mobile-hide-phone px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-200 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
+      <!-- Hurtig Ny fil (Alt+N) -->
+      <button id="btn-new-file-quick" type="button" title="Opret ny tom fil (Alt+N) — bevarer din nuværende fil i biblioteket" class="mobile-hide-phone px-2 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1 shrink-0 transition">
+        <svg class="w-3.5 h-3.5 shrink-0 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        <span class="hidden lg:inline">Ny</span>
+      </button>
+
+      <!-- Hurtig-gem i bibliotek (Ctrl+S) -->
+      <button id="btn-quick-save" title="Gem i bibliotek (Ctrl+S)" class="mobile-hide-phone px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-200 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-        <span id="quick-save-label" class="max-w-[125px] truncate">Gem</span>
+        <span id="quick-save-label" class="max-w-[130px] truncate">Gem</span>
       </button>
 
       <!-- Builders dropdown -->
       <div class="relative shrink-0">
-        <button id="btn-builders-menu" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold flex items-center gap-1">
+        <button id="btn-builders-menu" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold flex items-center gap-1">
           <span>+ Byg</span>
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
@@ -307,10 +363,6 @@
           <button id="open-sign-convention" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex flex-col border-t border-slate-100">
             <span class="font-semibold text-slate-800">Snitkraft-definition (N, V, M)</span>
             <span class="text-[11px] text-slate-500">Indsæt fortegnsdefinition &amp; stiplet underside</span>
-          </button>
-          <button id="open-moment-quiz" class="w-full text-left px-3 py-2 text-xs hover:bg-emerald-50 flex flex-col border-t border-slate-100">
-            <span class="font-semibold text-emerald-800">🎯 M-kurve Quiz (Tegn &amp; tjek)</span>
-            <span class="text-[11px] text-slate-500">Tegn dit eget gæt på M-kurven &amp; få score</span>
           </button>
         </div>
       </div>
@@ -334,39 +386,47 @@
       </div>
     </div>
 
-    <!-- Right: Zoom + Export menu -->
-    <div class="flex items-center gap-2 shrink-0">
-      <div class="mobile-hide-sm flex items-center bg-slate-50 border border-slate-200 rounded-lg px-1 py-0.5 text-xs">
-        <button id="btn-zoom-out" class="p-1 hover:bg-slate-200 rounded" title="Zoom ud">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+    <!-- Right: Clean Export split-button + Copy PNG + Chat + Auth -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <div class="relative flex items-center shrink-0">
+        <button id="btn-open-export" class="px-2.5 py-1.5 rounded-l-lg bg-slate-950 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm border border-slate-950 transition" title="Eksport-indstillinger, rapport-sæt &amp; tegningsramme">
+          Eksportér
         </button>
-        <span id="zoom-label" class="px-1.5 font-mono text-[11px] font-semibold w-12 text-center">100%</span>
-        <button id="btn-zoom-in" class="p-1 hover:bg-slate-200 rounded" title="Zoom ind">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        <button id="btn-export-menu" type="button" class="px-1.5 py-1.5 rounded-r-lg bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 border-l-0 shadow-sm transition flex items-center justify-center" title="Hurtig eksport (SVG, PNG, PDF, område)">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
-        <button id="btn-zoom-fit" class="px-1.5 py-0.5 ml-0.5 bg-white border border-slate-200 rounded text-[11px] font-medium hover:bg-slate-100" title="Tilpas til skærm">Tilpas</button>
+        <div id="export-dropdown" class="hidden absolute right-0 top-full mt-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50 text-xs">
+          <button id="btn-export-png" class="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between font-semibold text-slate-800">
+            <span>Download PNG</span>
+            <span class="text-[10px] font-mono text-blue-600">Raster</span>
+          </button>
+          <button id="btn-export-pdf" class="w-full text-left px-3 py-2 hover:bg-rose-50 flex items-center justify-between font-semibold text-slate-800">
+            <span>Download Vektor-PDF</span>
+            <span class="text-[10px] font-mono text-rose-600">PDF</span>
+          </button>
+          <button id="btn-export-svg" class="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center justify-between font-semibold text-slate-800">
+            <span>Download Vektor-SVG</span>
+            <span class="text-[10px] font-mono text-slate-500">SVG</span>
+          </button>
+          <div class="border-t border-slate-100 my-1"></div>
+          <button id="btn-export-region-quick" class="w-full text-left px-3 py-2 hover:bg-emerald-50 flex items-center justify-between font-medium text-emerald-800">
+            <span>Markér eksportområde</span>
+            <span class="text-[10px] font-mono text-emerald-600">X</span>
+          </button>
+        </div>
       </div>
 
-      <button id="btn-export-region-quick" class="mobile-hide-sm p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 hover:text-emerald-700" title="Markér eksportområde på tegningen (X)">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+      <button id="btn-copy-png" class="mobile-hide-sm px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1 shrink-0" title="Kopiér PNG til udklipsholder (markeret område eller hele modellen) — klar til Ctrl+V">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <span class="hidden xl:inline">Kopiér</span>
       </button>
-      <button id="btn-open-export" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm" title="Eksport-indstillinger, område &amp; tegningsramme">
-        Eksportér
-      </button>
-      <div class="mobile-hide-sm hidden sm:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold gap-0.5">
-        <button id="btn-export-svg" class="px-2 py-1 rounded-md hover:bg-white text-slate-700" title="Hurtig vektor-SVG eksport">SVG</button>
-        <button id="btn-export-png" class="px-2 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white shadow-sm" title="Download PNG">PNG</button>
-        <button id="btn-copy-png" class="px-1.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1" title="Kopiér PNG til udklipsholder (markeret område eller hele modellen) — klar til Ctrl+V">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        </button>
-        <button id="btn-export-pdf" class="px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white shadow-sm" title="Hurtig vektor-PDF eksport">PDF</button>
-      </div>
+
       <button id="live-session-pill" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow-sm" title="Aktiv live-session — klik for link eller afslut">
         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
         <span id="live-session-pill-label" class="font-mono">Live</span>
       </button>
       <button id="btn-header-chat" type="button" class="hidden relative px-2 py-1.5 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 text-xs font-semibold flex items-center gap-1 shrink-0 shadow-sm" title="Åbn venne-chat">
-        <span>💬</span>
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
         <span id="header-chat-badge" class="hidden px-1.5 py-0.2 bg-rose-500 text-white rounded-full text-[9.5px] font-bold">0</span>
       </button>
       <div id="auth-header-wrap" class="relative shrink-0">
@@ -412,8 +472,8 @@
   <!-- MAIN WORKSPACE -->
   <div class="flex-1 flex min-h-0 overflow-hidden">
 
-    <!-- LEFT TOOL PALETTE -->
-    <aside id="left-sidebar" style="width: 215px;" class="bg-white border-r border-slate-200 flex flex-col overflow-y-auto shrink-0 select-none">
+    <!-- LEFT TOOL PALETTE (Compact, Clean Grid) -->
+    <aside id="left-sidebar" style="width: 212px;" class="bg-white border-r border-slate-200 flex flex-col overflow-y-auto shrink-0 select-none">
       <div class="mobile-drawer-header items-center justify-between px-3 py-2 border-b border-slate-200 bg-slate-50 shrink-0">
         <div id="mobile-drawer-brand" class="flex items-center gap-2">
           <div class="w-5 h-5 rounded bg-slate-900 text-white flex items-center justify-center font-bold text-[10px]">ST</div>
@@ -421,249 +481,245 @@
         </div>
         <button id="btn-close-left-drawer" type="button" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 text-xs font-bold">✕</button>
       </div>
-      <div class="p-2.5 space-y-3">
+      <div class="p-2 space-y-2.5">
 
-        <!-- Markering & Navigation -->
+        <!-- Markering -->
         <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">Markering</div>
-          <div class="flex flex-col gap-1">
-            <button data-tool="select" class="tool-btn active flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/></svg>
-                Vælg / Flyt
-              </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">V</kbd>
+          <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">Markering</div>
+          <div class="grid grid-cols-3 gap-1">
+            <button data-tool="select" class="tool-btn active flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg border border-slate-200/80 text-[10.5px] font-medium text-slate-700 hover:bg-slate-50" title="Vælg / Flyt elementer (V)">
+              <svg class="w-3.5 h-3.5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/></svg>
+              <span>Vælg</span>
             </button>
-            <button data-tool="marquee" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="4 3"/></svg>
-                Markér område
-              </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">R</kbd>
+            <button data-tool="marquee" class="tool-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg border border-slate-200/80 text-[10.5px] font-medium text-slate-700 hover:bg-slate-50" title="Markér område med firkant (R)">
+              <svg class="w-3.5 h-3.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="4 3"/></svg>
+              <span>Område</span>
             </button>
-            <button data-tool="export_region" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50" title="Træk et rektangulært eksportområde på tegningen">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
-                Eksportområde
-              </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">X</kbd>
+            <button data-tool="export_region" class="tool-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg border border-slate-200/80 text-[10.5px] font-medium text-slate-700 hover:bg-slate-50" title="Markér eksportområde på tegningen (X)">
+              <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+              <span>Eksport</span>
             </button>
           </div>
         </div>
 
         <!-- Konstruktion -->
         <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">Konstruktion</div>
-          <div class="flex flex-col gap-1">
-            <button data-tool="beam" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-slate-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="3" y1="12" x2="21" y2="12"/><circle cx="3" cy="12" r="2" fill="currentColor"/><circle cx="21" cy="12" r="2" fill="currentColor"/></svg>
+          <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">Konstruktion</div>
+          <div class="grid grid-cols-2 gap-1">
+            <button data-tool="beam" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn bjælke (B)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-slate-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="3" y1="12" x2="21" y2="12"/><circle cx="3" cy="12" r="2" fill="currentColor"/><circle cx="21" cy="12" r="2" fill="currentColor"/></svg>
                 Bjælke
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">B</kbd>
+              <kbd>B</kbd>
             </button>
-            <button data-tool="column" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-slate-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="3" x2="12" y2="21"/><circle cx="12" cy="3" r="2" fill="currentColor"/><circle cx="12" cy="21" r="2" fill="currentColor"/></svg>
+            <button data-tool="column" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn søjle (S)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-slate-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="3" x2="12" y2="21"/><circle cx="12" cy="3" r="2" fill="currentColor"/><circle cx="12" cy="21" r="2" fill="currentColor"/></svg>
                 Søjle
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">S</kbd>
+              <kbd>S</kbd>
             </button>
-            <button data-tool="truss" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3,18 12,6 21,18"/><line x1="12" y1="6" x2="12" y2="18"/></svg>
-                Gitterstang
+            <button data-tool="truss" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn gitterstang (G)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3,18 12,6 21,18"/><line x1="12" y1="6" x2="12" y2="18"/></svg>
+                Gitter
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">G</kbd>
+              <kbd>G</kbd>
             </button>
-            <button data-tool="node" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-slate-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>
+            <button data-tool="node" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Placér knude (N)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-slate-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>
                 Knude
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">N</kbd>
+              <kbd>N</kbd>
             </button>
-            <button data-tool="hinge" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-amber-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="12" x2="8.5" y2="12"/><line x1="15.5" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="3.5" fill="#ffffff"/></svg>
+            <button data-tool="hinge" class="tool-btn col-span-2 flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Placér charnier / momentfrit led M=0 (H)">
+              <span class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="12" x2="8.5" y2="12"/><line x1="15.5" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="3.5" fill="#ffffff"/></svg>
                 Charnier (M=0)
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">H</kbd>
+              <kbd>H</kbd>
             </button>
           </div>
         </div>
 
         <!-- Understøtninger -->
         <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">Understøtninger</div>
-          <div class="grid grid-cols-2 gap-1">
-            <button data-tool="sup_pinned" class="tool-btn support-tool-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-slate-200/80 text-[11px] font-medium text-slate-700 hover:bg-slate-50">
-              <svg class="w-6 h-6 text-slate-800" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="14,5 7,17 21,17"/><line x1="4" y1="17" x2="24" y2="17"/><line x1="7" y1="17" x2="5" y2="21"/><line x1="12" y1="17" x2="10" y2="21"/><line x1="17" y1="17" x2="15" y2="21"/><line x1="22" y1="17" x2="20" y2="21"/></svg>
-              <span>Fast (led)</span>
+          <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">Understøtninger</div>
+          <div class="grid grid-cols-3 gap-1">
+            <button data-tool="sup_pinned" class="tool-btn support-tool-btn flex flex-col items-center gap-0.5 py-1.5 px-1 rounded-lg border border-slate-200/80 text-[10px] font-medium text-slate-700 hover:bg-slate-50" title="Fast understøtning (led)">
+              <svg class="w-5 h-5 text-slate-800" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="14,5 7,17 21,17"/><line x1="4" y1="17" x2="24" y2="17"/><line x1="7" y1="17" x2="5" y2="21"/><line x1="14" y1="17" x2="12" y2="21"/><line x1="21" y1="17" x2="19" y2="21"/></svg>
+              <span>Fast</span>
             </button>
-            <button data-tool="sup_roller" class="tool-btn support-tool-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-slate-200/80 text-[11px] font-medium text-slate-700 hover:bg-slate-50">
-              <svg class="w-6 h-6 text-slate-800" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="14,4 8,14 20,14"/><circle cx="10.5" cy="16.3" r="2"/><circle cx="17.5" cy="16.3" r="2"/><line x1="4" y1="18.6" x2="24" y2="18.6"/><line x1="7" y1="18.6" x2="5" y2="22"/><line x1="14" y1="18.6" x2="12" y2="22"/><line x1="21" y1="18.6" x2="19" y2="22"/></svg>
-              <span>Rulle (hjul)</span>
+            <button data-tool="sup_roller" class="tool-btn support-tool-btn flex flex-col items-center gap-0.5 py-1.5 px-1 rounded-lg border border-slate-200/80 text-[10px] font-medium text-slate-700 hover:bg-slate-50" title="Rulleunderstøtning (hjul)">
+              <svg class="w-5 h-5 text-slate-800" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="14,4 8,14 20,14"/><circle cx="10.5" cy="16.3" r="2"/><circle cx="17.5" cy="16.3" r="2"/><line x1="4" y1="18.6" x2="24" y2="18.6"/><line x1="7" y1="18.6" x2="5" y2="22"/><line x1="14" y1="18.6" x2="12" y2="22"/><line x1="21" y1="18.6" x2="19" y2="22"/></svg>
+              <span>Rulle</span>
             </button>
-            <button data-tool="sup_fixed" class="tool-btn support-tool-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-slate-200/80 text-[11px] font-medium text-slate-700 hover:bg-slate-50">
-              <svg class="w-6 h-6 text-slate-800" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="12" x2="14" y2="12" stroke-width="2.3"/><line x1="14" y1="4" x2="14" y2="20" stroke-width="2.2"/><line x1="14" y1="6" x2="19" y2="3"/><line x1="14" y1="10" x2="19" y2="7"/><line x1="14" y1="14" x2="19" y2="11"/><line x1="14" y1="18" x2="19" y2="15"/></svg>
-              <span>Fast indsp.</span>
+            <button data-tool="sup_fixed" class="tool-btn support-tool-btn flex flex-col items-center gap-0.5 py-1.5 px-1 rounded-lg border border-slate-200/80 text-[10px] font-medium text-slate-700 hover:bg-slate-50" title="Fast indspænding">
+              <svg class="w-5 h-5 text-slate-800" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="12" x2="14" y2="12" stroke-width="2.3"/><line x1="14" y1="4" x2="14" y2="20" stroke-width="2.2"/><line x1="14" y1="6" x2="19" y2="3"/><line x1="14" y1="10" x2="19" y2="7"/><line x1="14" y1="14" x2="19" y2="11"/><line x1="14" y1="18" x2="19" y2="15"/></svg>
+              <span>Indsp.</span>
             </button>
-            <button data-tool="sup_guided" class="tool-btn support-tool-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-slate-200/80 text-[11px] font-medium text-slate-700 hover:bg-slate-50">
-              <svg class="w-6 h-6 text-slate-800" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="12" x2="13" y2="12" stroke-width="2.2"/><line x1="13" y1="5" x2="13" y2="19" stroke-width="2"/><circle cx="16.5" cy="8.5" r="2"/><circle cx="16.5" cy="15.5" r="2"/><line x1="20" y1="4" x2="20" y2="20"/></svg>
-              <span>Glidende</span>
+            <button data-tool="sup_guided" class="tool-btn support-tool-btn flex flex-col items-center gap-0.5 py-1.5 px-1 rounded-lg border border-slate-200/80 text-[10px] font-medium text-slate-700 hover:bg-slate-50" title="Glidende indspænding">
+              <svg class="w-5 h-5 text-slate-800" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="12" x2="13" y2="12" stroke-width="2.2"/><line x1="13" y1="5" x2="13" y2="19" stroke-width="2"/><circle cx="16.5" cy="8.5" r="2"/><circle cx="16.5" cy="15.5" r="2"/><line x1="20" y1="4" x2="20" y2="20"/></svg>
+              <span>Glid.</span>
             </button>
-            <button data-tool="sup_spring" class="tool-btn support-tool-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-slate-200/80 text-[11px] font-medium text-slate-700 hover:bg-slate-50">
-              <svg class="w-6 h-6 text-slate-800" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="14,3 14,6 10,8 18,11 10,14 18,17 14,19 14,21"/><line x1="7" y1="21" x2="21" y2="21"/></svg>
+            <button data-tool="sup_spring" class="tool-btn support-tool-btn flex flex-col items-center gap-0.5 py-1.5 px-1 rounded-lg border border-slate-200/80 text-[10px] font-medium text-slate-700 hover:bg-slate-50" title="Fjederunderstøtning">
+              <svg class="w-5 h-5 text-slate-800" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="14,3 14,6 10,8 18,11 10,14 18,17 14,19 14,21"/><line x1="7" y1="21" x2="21" y2="21"/></svg>
               <span>Fjeder</span>
             </button>
-            <button data-tool="sup_free" class="tool-btn support-tool-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-slate-200/80 text-[11px] font-medium text-slate-700 hover:bg-slate-50">
-              <svg class="w-6 h-6 text-slate-800" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="20" y2="12"/><circle cx="20" cy="12" r="3" fill="#ffffff"/></svg>
-              <span>Fri ende</span>
+            <button data-tool="sup_free" class="tool-btn support-tool-btn flex flex-col items-center gap-0.5 py-1.5 px-1 rounded-lg border border-slate-200/80 text-[10px] font-medium text-slate-700 hover:bg-slate-50" title="Fri ende (fjern understøtning)">
+              <svg class="w-5 h-5 text-slate-800" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="20" y2="12"/><circle cx="20" cy="12" r="3" fill="#ffffff"/></svg>
+              <span>Fri</span>
             </button>
           </div>
         </div>
 
         <!-- Laster & Snit -->
         <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">Laster &amp; Snit</div>
-          <div class="flex flex-col gap-1">
-            <button data-tool="pointload" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-red-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="3" x2="12" y2="19"/><polyline points="7,14 12,19 17,14"/></svg>
-                Punktlast (P)
+          <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">Laster &amp; Snit</div>
+          <div class="grid grid-cols-2 gap-1">
+            <button data-tool="pointload" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Punktlast P (genvej: P)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-red-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="3" x2="12" y2="19"/><polyline points="7,14 12,19 17,14"/></svg>
+                Punkt
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">P</kbd>
+              <kbd>P</kbd>
             </button>
-            <button data-tool="lineload" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50" title="Træk eller klik i to punkter langs en bjælke for at vælge præcis længde">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="5" x2="20" y2="5"/><line x1="6" y1="5" x2="6" y2="18"/><line x1="12" y1="5" x2="12" y2="18"/><line x1="18" y1="5" x2="18" y2="18"/><polyline points="4,15 6,18 8,15"/><polyline points="10,15 12,18 14,15"/><polyline points="16,15 18,18 20,15"/></svg>
-                Linjelast (q)
+            <button data-tool="lineload" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Linjelast q langs bjælke (genvej: Q)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="5" x2="20" y2="5"/><line x1="6" y1="5" x2="6" y2="18"/><line x1="12" y1="5" x2="12" y2="18"/><line x1="18" y1="5" x2="18" y2="18"/><polyline points="4,15 6,18 8,15"/><polyline points="10,15 12,18 14,15"/><polyline points="16,15 18,18 20,15"/></svg>
+                Linje q
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">Q</kbd>
+              <kbd>Q</kbd>
             </button>
-            <button data-tool="freelineload" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-cyan-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6" stroke-dasharray="3 2"/><line x1="7" y1="6" x2="7" y2="18"/><line x1="17" y1="6" x2="17" y2="18"/><polyline points="5,15 7,18 9,15"/><polyline points="15,15 17,18 19,15"/></svg>
-                Fri linjelast
+            <button data-tool="freelineload" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Fri linjelast (genvej: F)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-cyan-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6" stroke-dasharray="3 2"/><line x1="7" y1="6" x2="7" y2="18"/><line x1="17" y1="6" x2="17" y2="18"/><polyline points="5,15 7,18 9,15"/><polyline points="15,15 17,18 19,15"/></svg>
+                Fri last
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">F</kbd>
+              <kbd>F</kbd>
             </button>
-            <button data-tool="moment" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-purple-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M 12 18.5 A 6.5 6.5 0 1 0 5.5 12"/><polyline points="2.5 9.5 5.5 12.5 8.5 9.5"/></svg>
-                Moment (M)
+            <button data-tool="moment" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Punktmoment M (genvej: M)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-purple-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M 12 18.5 A 6.5 6.5 0 1 0 5.5 12"/><polyline points="2.5 9.5 5.5 12.5 8.5 9.5"/></svg>
+                Moment
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">M</kbd>
+              <kbd>M</kbd>
             </button>
-            <button data-tool="sectioncut" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-emerald-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="3" x2="12" y2="21" stroke-dasharray="4 2 1 2"/><polyline points="7,6 12,6"/><polyline points="7,18 12,18"/></svg>
-                Snitlinje (A–A)
+            <button data-tool="sectioncut" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Snitlinje A–A (genvej: C)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-emerald-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="3" x2="12" y2="21" stroke-dasharray="4 2 1 2"/><polyline points="7,6 12,6"/><polyline points="7,18 12,18"/></svg>
+                Snit A–A
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">C</kbd>
+              <kbd>C</kbd>
             </button>
-            <button data-tool="beamcut" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50" title="Klik på en bjælke for snit (venstre/højre side) eller på baggrunden for snitkraft-definition (N, V, M)">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-rose-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="13" y2="12" stroke-width="2.5"/><line x1="3" y1="16" x2="13" y2="16" stroke-dasharray="3 2" stroke-width="1.4"/><line x1="13" y1="6" x2="13" y2="18" stroke-dasharray="2 2"/><line x1="16" y1="12" x2="21" y2="12"/><polyline points="19,10 21,12 19,14"/></svg>
-                Bjælkesnit (N,V,M)
+            <button data-tool="beamcut" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Klik på en bjælke for bjælkesnit (N, V, M) eller på baggrunden for snitkraft-definition (K)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-rose-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="13" y2="12" stroke-width="2.5"/><line x1="3" y1="16" x2="13" y2="16" stroke-dasharray="3 2" stroke-width="1.4"/><line x1="13" y1="6" x2="13" y2="18" stroke-dasharray="2 2"/><line x1="16" y1="12" x2="21" y2="12"/></svg>
+                N,V,M
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">K</kbd>
+              <kbd>K</kbd>
             </button>
           </div>
         </div>
 
         <!-- Mål & Tekst -->
         <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">Mål &amp; Tekst</div>
-          <div class="flex flex-col gap-1">
-            <button data-tool="dimension" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="7" x2="4" y2="17"/><line x1="20" y1="7" x2="20" y2="17"/></svg>
-                Mållinje
+          <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">Mål &amp; Tekst</div>
+          <div class="grid grid-cols-2 gap-1">
+            <button data-tool="dimension" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Mållinje (genvej: D)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="7" x2="4" y2="17"/><line x1="20" y1="7" x2="20" y2="17"/></svg>
+                Mål
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">D</kbd>
+              <kbd>D</kbd>
             </button>
-            <button data-tool="gridline" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50" title="Tegn en modullinje med akse-boble (A, B, 1, 2...)">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="5.5" r="3.5"/><line x1="12" y1="9" x2="12" y2="21" stroke-dasharray="4 2 1 2"/></svg>
-                Modullinje
+            <button data-tool="gridline" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Modullinje med akse-boble A, B, 1, 2 (genvej: U)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="5.5" r="3.5"/><line x1="12" y1="9" x2="12" y2="21" stroke-dasharray="4 2 1 2"/></svg>
+                Modul
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">U</kbd>
+              <kbd>U</kbd>
             </button>
-            <button data-tool="angle" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20,19 5,19 16,6"/><path d="M12 19a7 7 0 0 0-2.5-5.3"/></svg>
-                Vinkelmål
+            <button data-tool="angle" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Vinkelmål (genvej: A)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20,19 5,19 16,6"/><path d="M12 19a7 7 0 0 0-2.5-5.3"/></svg>
+                Vinkel
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">A</kbd>
+              <kbd>A</kbd>
             </button>
-            <button data-tool="text" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-                Fritekst / Ligning
+            <button data-tool="text" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Fritekst / Ligning (genvej: T)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                Tekst
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">T</kbd>
+              <kbd>T</kbd>
             </button>
-            <button data-tool="callout" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50" title="Tegn en henvisningspil med vandret teksthylde (klik på detalje → klik hvor teksten skal stå)">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-cyan-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 19 12 9 21 9"/><polyline points="4 14 4 19 9 19"/></svg>
-                Henvisningspil
+            <button data-tool="callout" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Henvisningspil med teksthylde (genvej: J)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-cyan-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 19 12 9 21 9"/><polyline points="4 14 4 19 9 19"/></svg>
+                Callout
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">J</kbd>
+              <kbd>J</kbd>
             </button>
-            <button data-tool="table" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50" title="Indsæt en redigérbar værditabel på tegningen">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9.5" y1="4" x2="9.5" y2="20"/><line x1="15.5" y1="4" x2="15.5" y2="20"/></svg>
-                Værditabel
+            <button data-tool="table" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Redigérbar værditabel (genvej: W)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9.5" y1="4" x2="9.5" y2="20"/></svg>
+                Tabel
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">W</kbd>
+              <kbd>W</kbd>
             </button>
-            <button data-tool="comment" class="tool-btn flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-transparent text-xs font-medium text-slate-700 hover:bg-slate-50" title="Sæt en kommentar-nål på tegningen (skjules automatisk ved eksport)">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-amber-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <button data-tool="comment" class="tool-btn col-span-2 flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Kommentar-nål (skjules automatisk ved eksport, genvej: O)">
+              <span class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 Kommentar-nål
               </span>
-              <kbd class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded font-mono">O</kbd>
+              <kbd>O</kbd>
             </button>
           </div>
         </div>
 
         <!-- Fri tegning & Figurer -->
         <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">Fri tegning &amp; Figurer</div>
+          <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">Tegning &amp; Figurer</div>
           <div class="grid grid-cols-2 gap-1">
-            <button data-tool="arrow" class="tool-btn flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200/80 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn en pil (genvej: E)">
-              <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="11,5 19,5 19,13"/></svg>
-              <span>Pil</span>
+            <button data-tool="shape_path" class="tool-btn col-span-2 flex items-center justify-between px-2 py-1.5 rounded-lg border border-cyan-200 bg-cyan-50/50 text-[11px] font-semibold text-cyan-900 hover:bg-cyan-100/70" title="Pen / Curvature-værktøj som i Illustrator (genvej: Y) — klik for hjørne, klik+træk for Bézier-kurver, eller skift til Curvature for automatiske bløde kurver og heksagoner">
+              <span class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-cyan-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>
+                Pen / Kurve
+              </span>
+              <kbd>Y</kbd>
             </button>
-            <button data-tool="shape_line" class="tool-btn flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200/80 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn en fri linje eller hjælpelinje (genvej: L)">
-              <svg class="w-3.5 h-3.5 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="20" x2="20" y2="4"/></svg>
-              <span>Linje</span>
+            <button data-tool="arrow" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn en pil / reaktionspil (genvej: E)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="11,5 19,5 19,13"/></svg>
+                Pil
+              </span>
+              <kbd>E</kbd>
             </button>
-            <button data-tool="shape_parabola" class="tool-btn flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200/80 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn en parabel / bue">
-              <svg class="w-3.5 h-3.5 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6 Q 12 22 21 6"/></svg>
-              <span>Parabel</span>
+            <button data-tool="shape_line" class="tool-btn flex items-center justify-between px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn en fri linje eller hjælpelinje (genvej: L)">
+              <span class="flex items-center gap-1.5 truncate">
+                <svg class="w-3.5 h-3.5 text-slate-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="20" x2="20" y2="4"/></svg>
+                Linje
+              </span>
+              <kbd>L</kbd>
             </button>
-            <button data-tool="shape_triangle" class="tool-btn flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200/80 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn en trekant">
-              <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,4 21,20 3,20"/></svg>
-              <span>Trekant</span>
-            </button>
-            <button data-tool="shape_rect" class="tool-btn flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200/80 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn en firkant (hold Shift for kvadrat)">
+            <button data-tool="shape_rect" class="tool-btn flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn en firkant (hold Shift for kvadrat)">
               <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="1"/></svg>
               <span>Firkant</span>
             </button>
-            <button data-tool="shape_ellipse" class="tool-btn flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200/80 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn en cirkel eller ellipse (hold Shift for cirkel)">
+            <button data-tool="shape_ellipse" class="tool-btn flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn en cirkel eller ellipse (hold Shift for cirkel)">
               <svg class="w-3.5 h-3.5 text-purple-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>
               <span>Cirkel</span>
             </button>
-            <button data-tool="shape_path" class="tool-btn col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border border-cyan-200 bg-cyan-50/60 text-[11px] font-semibold text-cyan-900 hover:bg-cyan-100/70" title="Fri form / Kurve som Illustrator Curvature (genvej: Y) — klik punkter til polygoner, hektagoner og bløde kurver">
-              <svg class="w-3.5 h-3.5 text-cyan-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18 C 6 6, 18 6, 20 18"/><circle cx="4" cy="18" r="2" fill="currentColor"/><circle cx="12" cy="9" r="2" fill="#ffffff"/><circle cx="20" cy="18" r="2" fill="currentColor"/></svg>
-              <span>Fri form / Kurve (Y)</span>
+            <button data-tool="shape_triangle" class="tool-btn flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn en trekant">
+              <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,4 21,20 3,20"/></svg>
+              <span>Trekant</span>
             </button>
-            <button id="btn-insert-image-tool" type="button" class="col-span-2 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-[11px] font-semibold text-indigo-800" title="Indsæt billede fra fil (eller indsæt direkte med Ctrl+V / træk-og-slip)">
-              <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-              <span>Indsæt billede (el. Ctrl+V)</span>
+            <button data-tool="shape_parabola" class="tool-btn flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200/70 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title="Tegn en parabel / bue">
+              <svg class="w-3.5 h-3.5 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6 Q 12 22 21 6"/></svg>
+              <span>Parabel</span>
             </button>
           </div>
         </div>
@@ -676,10 +732,10 @@
 
     <!-- CENTER CANVAS AREA -->
     <main class="flex-1 flex flex-col min-w-0 bg-slate-50 relative">
-      <!-- Sub-toolbar: Analysis curves + Snap/Grid + Live Coordinates -->
+      <!-- Sub-toolbar: Clean Analysis curves + Snap/Grid + Live Coordinates -->
       <div class="sub-toolbar-scroll h-10 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
         <div class="flex items-center gap-1.5 shrink-0">
-          <span class="text-[11px] font-semibold text-slate-500 hidden xl:inline">Snitkræfter:</span>
+          <span class="text-[11px] font-semibold text-slate-400 hidden xl:inline mr-0.5">Snitkræfter:</span>
           <button id="toggle-M" class="diagram-toggle px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">M-kurve</button>
           <button id="toggle-V" class="diagram-toggle px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">V-kurve</button>
           <button id="toggle-N" class="diagram-toggle px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">N-kurve</button>
@@ -688,16 +744,6 @@
         </div>
 
         <div class="flex items-center gap-3 shrink-0">
-          <div class="flex items-center bg-slate-100 rounded-md p-0.5 border border-slate-200" title="Skalér alt tekst på hele tegningen">
-            <button id="btn-textscale-down" type="button" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-white rounded" title="Mindre tekst (alt)">Aa−</button>
-            <button id="btn-textscale-reset" type="button" class="px-1.5 py-0.5 text-[10.5px] font-mono font-semibold text-slate-700 hover:bg-white rounded" title="Nulstil tekststørrelse til 100%">100%</button>
-            <button id="btn-textscale-up" type="button" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-white rounded" title="Større tekst (alt)">Aa+</button>
-          </div>
-          <div class="flex items-center bg-slate-100 rounded-md p-0.5 border border-slate-200" title="Skalér alle understøtninger, knuder, pile og streger (godt til store konstruktioner)">
-            <button id="btn-symscale-down" type="button" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-white rounded" title="Mindre symboler &amp; streger">△−</button>
-            <button id="btn-symscale-reset" type="button" class="px-1.5 py-0.5 text-[10.5px] font-mono font-semibold text-slate-700 hover:bg-white rounded" title="Nulstil symbol- og stregstørrelse til 100%">100%</button>
-            <button id="btn-symscale-up" type="button" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-white rounded" title="Større symboler &amp; streger">△+</button>
-          </div>
           <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
             <input id="chk-snap" type="checkbox" checked class="rounded accent-blue-600" />
             <span>Snap</span>
@@ -753,25 +799,17 @@
           </g>
         </svg>
 
-        <!-- Quiz HUD floating bar (M-kurve Quiz) -->
-        <div id="quiz-hud-bar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur border border-orange-300 rounded-2xl shadow-xl px-4 py-2.5 flex items-center gap-3 text-xs">
-          <span id="quiz-hud-status" class="font-bold text-slate-800">🎯 Tegn dit gæt på momentkurven ovenpå bjælken</span>
-          <button id="quiz-clear-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Ryd</button>
-          <button id="quiz-check-btn" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm">✓ Tjek mit gæt</button>
-          <button id="quiz-exit-btn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold">Afslut</button>
-        </div>
-
-        <!-- Curvature / Freeform Path HUD bar -->
-        <div id="path-hud-bar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur border border-cyan-300 rounded-2xl shadow-xl px-3.5 py-2 flex items-center gap-2 text-xs whitespace-nowrap">
+        <!-- Curvature / Pen Path HUD bar -->
+        <div id="path-hud-bar" class="hidden absolute bottom-12 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur border border-cyan-300 rounded-2xl shadow-xl px-3.5 py-2 flex items-center gap-2 text-xs whitespace-nowrap">
           <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-            <button id="path-mode-corner" type="button" class="px-2 py-1 rounded-md bg-white text-cyan-800 font-semibold shadow-sm text-[11px]" title="Klik placerer skarpe hjørner (lige linjer)">📐 Hjørne</button>
-            <button id="path-mode-smooth" type="button" class="px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 font-semibold text-[11px]" title="Klik placerer bløde kurvepunkter (eller hold Alt nede)">〰️ Kurve</button>
+            <button id="path-mode-corner" type="button" class="px-2 py-1 rounded-md bg-white text-cyan-800 font-semibold shadow-sm text-[11px]" title="Pen-tilstand: klik = skarpt hjørne, klik+træk = Bézier-kurve med håndtag">Pen</button>
+            <button id="path-mode-smooth" type="button" class="px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 font-semibold text-[11px]" title="Curvature-tilstand: enkelt-klik = blød kurve, dobbeltklik/Alt+klik = skarpt hjørne">Curvature</button>
           </div>
           <span id="path-hud-count" class="text-[11px] font-mono text-slate-500 px-1">0 pkt</span>
           <button id="path-btn-close" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-[11px] disabled:opacity-40" disabled>✓ Luk &amp; fyld</button>
           <button id="path-btn-open" type="button" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] disabled:opacity-40" disabled>Afslut åben</button>
           <button id="path-btn-undo" type="button" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] disabled:opacity-40" disabled title="Fortryd sidste punkt (Backspace)">↩</button>
-          <button id="path-btn-hex" type="button" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold text-[11px]" title="Indsæt en regulær 6-kant (hektagon)">⬡ 6-kant</button>
+          <button id="path-btn-hex" type="button" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold text-[11px]" title="Indsæt en regulær 6-kant (heksagon)">⬡ 6-kant</button>
         </div>
 
         <!-- Empty canvas onboarding helper card (hides automatically on hover) -->
@@ -799,12 +837,24 @@
           <button id="tq-btn-fit" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-semibold shrink-0" title="Tilpas tegning til skærm">Tilpas</button>
         </div>
 
-        <!-- Bottom status bar -->
+        <!-- Bottom status bar + Floating Zoom pill -->
         <div class="pointer-events-none absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
           <div id="status-hint" class="bg-white/90 backdrop-blur border border-slate-200 rounded-lg px-2.5 py-1 text-[11px] text-slate-600 shadow-sm truncate">
             Vælg / Flyt (V): Klik på elementer eller træk i bogstaver (A, B) for at flytte. Træk på baggrunden for at panorere.
           </div>
-          <div id="toast-msg" class="hidden bg-slate-900 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-lg shrink-0"></div>
+          <div class="flex items-center gap-2 shrink-0">
+            <div id="toast-msg" class="hidden bg-slate-900 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-lg shrink-0"></div>
+            <div id="floating-zoom-bar" class="pointer-events-auto flex items-center bg-white/95 backdrop-blur border border-slate-200 rounded-xl px-1 py-0.5 text-xs shadow-sm">
+              <button id="btn-zoom-out" type="button" class="p-1 hover:bg-slate-100 rounded-lg text-slate-600" title="Zoom ud">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="6" y1="12" x2="18" y2="12"/></svg>
+              </button>
+              <span id="zoom-label" class="px-1.5 font-mono text-[11px] font-semibold w-12 text-center text-slate-700">100%</span>
+              <button id="btn-zoom-in" type="button" class="p-1 hover:bg-slate-100 rounded-lg text-slate-600" title="Zoom ind">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="6" x2="12" y2="18"/><line x1="6" y1="12" x2="18" y2="12"/></svg>
+              </button>
+              <button id="btn-zoom-fit" type="button" class="px-2 py-0.5 ml-0.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-[10.5px] font-semibold text-slate-700" title="Tilpas tegning til skærm">Tilpas</button>
+            </div>
+          </div>
         </div>
       </div>
     </main>
@@ -823,7 +873,7 @@
         <button data-tab="layers" class="right-tab-btn py-2.5 text-slate-600 hover:text-slate-900 truncate px-1">Lag</button>
         <button data-tab="loads" class="right-tab-btn py-2.5 text-slate-600 hover:text-slate-900 truncate px-1">Laster</button>
         <button data-tab="curves" class="right-tab-btn py-2.5 text-slate-600 hover:text-slate-900 truncate px-1">Kurver</button>
-        <button data-tab="axes" class="right-tab-btn py-2.5 text-slate-600 hover:text-slate-900 truncate px-1">Akser</button>
+        <button data-tab="axes" class="right-tab-btn py-2.5 text-slate-600 hover:text-slate-900 truncate px-1">Dokument</button>
       </div>
       <div id="right-panel-content" class="flex-1 overflow-y-auto p-3 space-y-3 text-xs"></div>
     </aside>
@@ -969,8 +1019,8 @@
     // =========================================================================
     // 1. APPLICATION STATE & CONSTANTS
     // =========================================================================
-    const APP_VERSION = 'v1.6.1';
-    const APP_BUILD_TIME = '19-12-2026 kl. 15:29';
+    const APP_VERSION = 'v1.6.5';
+    const APP_BUILD_TIME = '27-12-2026 kl. 20:35';
 
     const FONT_OPTIONS = [
       { value: "'Inter', sans-serif", label: 'Inter (Moderne teknisk)' },
@@ -1006,7 +1056,6 @@
       fontFamily: "'Inter', sans-serif",
       globalTextScale: 1,
       globalSymbolScale: 1,
-      theme: 'light', // 'light' | 'blueprint'
       italicSymbols: true,
       activeTab: 'inspector',
       diagrams: {
@@ -2128,16 +2177,13 @@
     let angleClickPoints = [];
     let activePathPoints = [];
     let pathDrawSmooth = false;
+    let selectedPathAnchorIdx = null;
     let mouseWorld = { x: 0, y: 0 };
     let lastSnapInfo = null;
     let hoverProbe = null;
     let calibratingImageId = null;
     let calibratePt1 = null;
     let activeSmartGuides = [];
-    let quizActive = false;
-    let quizStrokes = [];
-    let quizCurrentStroke = null;
-    let quizPrevShowM = false;
     let lastAnalysisCache = null;
     let spacePanning = false;
     let draggedLayerId = null;
@@ -2732,6 +2778,9 @@
     }
 
     function selectSingle(type, id, expandGroup = true) {
+      if (type !== 'shape' || state.selection.length !== 1 || state.selection[0].id !== id) {
+        selectedPathAnchorIdx = null;
+      }
       if (type && id) {
         const col = getCollectionByType(type);
         const it = col ? col.find(x => x.id === id) : null;
@@ -4767,23 +4816,11 @@
       emptyHintCard.classList.toggle('hidden', hasAnyCanvasContent());
     }
 
-    function applyVisualTheme(themeName) {
-      const t = ['light', 'blueprint'].includes(themeName) ? themeName : 'light';
-      state.theme = t;
-      try { localStorage.setItem('statiktegner_theme_v1', t); } catch (_) {}
-      if (document && document.body && document.body.classList) {
-        document.body.classList.remove('theme-blueprint');
-        if (t === 'blueprint') document.body.classList.add('theme-blueprint');
-      }
-      renderGrid();
-    }
-
     function renderGrid() {
       const gridBg = document.getElementById('grid-bg');
-      const th = state.theme || 'light';
-      const bgFill = th === 'blueprint' ? '#12396d' : '#f8fafc';
-      const minorStroke = th === 'blueprint' ? '#1e4e8c' : '#e2e8f0';
-      const majorStroke = th === 'blueprint' ? '#2c65ad' : '#cbd5e1';
+      const bgFill = '#f8fafc';
+      const minorStroke = '#e2e8f0';
+      const majorStroke = '#cbd5e1';
       if (!state.showGrid) {
         gridBg.setAttribute('fill', bgFill);
         return;
@@ -5176,11 +5213,10 @@
       // 0B. Subtle Editor-Only Global Origo (0,0) Guide (NEVER exported!)
       const z = Math.max(0.04, Number(state.zoom) || 1);
       const invZ = 1 / z;
-      const isBlueprint = state.theme === 'blueprint';
       if (state.showOriginGuide) {
         const o0 = worldToSvg(0, 0);
         const spanPx = 50000;
-        const origCol = isBlueprint ? '#93c5fd' : '#64748b';
+        const origCol = '#64748b';
         const hasActiveLocal = Boolean(getActiveLocalOrigin());
         const baseAlpha = hasActiveLocal ? 0.16 : 0.30;
         const origGrp = createSvgElement('g', {
@@ -5725,51 +5761,99 @@
       shp.y2 = Number(maxY.toFixed(4));
     }
 
-    function buildCurvatureSvgPathD(svgPts, closed) {
+    function toSvgPathPoints(worldPts) {
+      const ppm = getPxPerMeter();
+      return (worldPts || []).map(pt => {
+        const sp = worldToSvg(pt.x, pt.y);
+        return {
+          x: sp.x,
+          y: sp.y,
+          smooth: Boolean(pt.smooth),
+          hIn: pt.hIn ? { dx: Number(pt.hIn.dx) * ppm, dy: -Number(pt.hIn.dy) * ppm } : null,
+          hOut: pt.hOut ? { dx: Number(pt.hOut.dx) * ppm, dy: -Number(pt.hOut.dy) * ppm } : null,
+          cornerHandles: Boolean(pt.cornerHandles)
+        };
+      });
+    }
+
+    function getPathSegmentControlPoints(svgPts, i, closed) {
       const n = svgPts ? svgPts.length : 0;
-      if (n === 0) return '';
-      if (n === 1) return `M ${svgPts[0].x.toFixed(1)} ${svgPts[0].y.toFixed(1)}`;
       const getPt = (idx) => {
         if (closed) return svgPts[((idx % n) + n) % n];
         if (idx < 0) return svgPts[0];
         if (idx >= n) return svgPts[n - 1];
         return svgPts[idx];
       };
+      const p0 = getPt(i - 1);
+      const p1 = getPt(i);
+      const p2 = getPt(i + 1);
+      const p3 = getPt(i + 2);
+      const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      const hasExplicit1 = Boolean(p1.hOut && (Math.abs(p1.hOut.dx) > 0.01 || Math.abs(p1.hOut.dy) > 0.01));
+      const hasExplicit2 = Boolean(p2.hIn && (Math.abs(p2.hIn.dx) > 0.01 || Math.abs(p2.hIn.dy) > 0.01));
+      const isCurve = hasExplicit1 || hasExplicit2 || Boolean(p1.smooth) || Boolean(p2.smooth);
+      let c1x = p1.x, c1y = p1.y;
+      if (hasExplicit1) {
+        c1x = p1.x + p1.hOut.dx;
+        c1y = p1.y + p1.hOut.dy;
+      } else if (p1.smooth && segLen > 0.01) {
+        const tx = p2.x - p0.x, ty = p2.y - p0.y;
+        const tl = Math.hypot(tx, ty);
+        if (tl > 0.01) {
+          const hLen = Math.min(segLen * 0.36, tl * 0.22);
+          c1x = p1.x + (tx / tl) * hLen;
+          c1y = p1.y + (ty / tl) * hLen;
+        }
+      }
+      let c2x = p2.x, c2y = p2.y;
+      if (hasExplicit2) {
+        c2x = p2.x + p2.hIn.dx;
+        c2y = p2.y + p2.hIn.dy;
+      } else if (p2.smooth && segLen > 0.01) {
+        const tx = p3.x - p1.x, ty = p3.y - p1.y;
+        const tl = Math.hypot(tx, ty);
+        if (tl > 0.01) {
+          const hLen = Math.min(segLen * 0.36, tl * 0.22);
+          c2x = p2.x - (tx / tl) * hLen;
+          c2y = p2.y - (ty / tl) * hLen;
+        }
+      }
+      return { p1, p2, c1: { x: c1x, y: c1y }, c2: { x: c2x, y: c2y }, isCurve, segLen };
+    }
+
+    function evalCubicBezier(p1, c1, c2, p2, t) {
+      const mt = 1 - t;
+      return {
+        x: mt * mt * mt * p1.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * p2.x,
+        y: mt * mt * mt * p1.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t * t * t * p2.y
+      };
+    }
+
+    function snapAngle45World(originX, originY, targetX, targetY) {
+      const dx = targetX - originX;
+      const dy = targetY - originY;
+      const len = Math.hypot(dx, dy);
+      if (len < 1e-6) return { x: targetX, y: targetY };
+      const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+      return {
+        x: Number((originX + Math.cos(ang) * len).toFixed(4)),
+        y: Number((originY + Math.sin(ang) * len).toFixed(4))
+      };
+    }
+
+    function buildCurvatureSvgPathD(svgPts, closed) {
+      const n = svgPts ? svgPts.length : 0;
+      if (n === 0) return '';
+      if (n === 1) return `M ${svgPts[0].x.toFixed(1)} ${svgPts[0].y.toFixed(1)}`;
       const segCount = closed ? n : (n - 1);
       let d = `M ${svgPts[0].x.toFixed(1)} ${svgPts[0].y.toFixed(1)}`;
       for (let i = 0; i < segCount; i++) {
-        const p0 = getPt(i - 1);
-        const p1 = getPt(i);
-        const p2 = getPt(i + 1);
-        const p3 = getPt(i + 2);
-        const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-        if (segLen < 0.01) continue;
-        if (!p1.smooth && !p2.smooth) {
-          d += ` L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+        const seg = getPathSegmentControlPoints(svgPts, i, closed);
+        if (seg.segLen < 0.01) continue;
+        if (!seg.isCurve) {
+          d += ` L ${seg.p2.x.toFixed(1)} ${seg.p2.y.toFixed(1)}`;
         } else {
-          // Outgoing tangent handle from p1
-          let c1x = p1.x, c1y = p1.y;
-          if (p1.smooth) {
-            const tx = p2.x - p0.x, ty = p2.y - p0.y;
-            const tl = Math.hypot(tx, ty);
-            if (tl > 0.01) {
-              const hLen = Math.min(segLen * 0.36, tl * 0.22);
-              c1x = p1.x + (tx / tl) * hLen;
-              c1y = p1.y + (ty / tl) * hLen;
-            }
-          }
-          // Incoming tangent handle into p2
-          let c2x = p2.x, c2y = p2.y;
-          if (p2.smooth) {
-            const tx = p3.x - p1.x, ty = p3.y - p1.y;
-            const tl = Math.hypot(tx, ty);
-            if (tl > 0.01) {
-              const hLen = Math.min(segLen * 0.36, tl * 0.22);
-              c2x = p2.x - (tx / tl) * hLen;
-              c2y = p2.y - (ty / tl) * hLen;
-            }
-          }
-          d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+          d += ` C ${seg.c1.x.toFixed(1)} ${seg.c1.y.toFixed(1)}, ${seg.c2.x.toFixed(1)} ${seg.c2.y.toFixed(1)}, ${seg.p2.x.toFixed(1)} ${seg.p2.y.toFixed(1)}`;
         }
       }
       if (closed) d += ' Z';
@@ -5809,7 +5893,13 @@
       const shp = {
         id: uid('shp'),
         kind: 'path',
-        points: activePathPoints.map(pt => ({ x: Number(pt.x.toFixed(4)), y: Number(pt.y.toFixed(4)), smooth: Boolean(pt.smooth) })),
+        points: activePathPoints.map(pt => {
+          const out = { x: Number(pt.x.toFixed(4)), y: Number(pt.y.toFixed(4)), smooth: Boolean(pt.smooth) };
+          if (pt.hIn) out.hIn = { dx: Number(pt.hIn.dx.toFixed(4)), dy: Number(pt.hIn.dy.toFixed(4)) };
+          if (pt.hOut) out.hOut = { dx: Number(pt.hOut.dx.toFixed(4)), dy: Number(pt.hOut.dy.toFixed(4)) };
+          if (pt.cornerHandles) out.cornerHandles = true;
+          return out;
+        }),
         closed: Boolean(closePath),
         x1: 0, y1: 0, x2: 0, y2: 0,
         strokeColor: '#0f172a',
@@ -5941,36 +6031,18 @@
         return pts;
       }
       if (shp.kind === 'path' && Array.isArray(shp.points) && shp.points.length >= 3) {
-        const svgPts = shp.points.map(pt => {
-          const sp = worldToSvg(pt.x, pt.y);
-          return { x: sp.x, y: sp.y, smooth: Boolean(pt.smooth) };
-        });
+        const svgPts = toSvgPathPoints(shp.points);
         const n = svgPts.length;
-        const getPt = idx => svgPts[((idx % n) + n) % n];
         const poly = [];
         for (let i = 0; i < n; i++) {
-          const p0 = getPt(i - 1), pa = getPt(i), pb = getPt(i + 1), p3 = getPt(i + 2);
-          const segLen = Math.hypot(pb.x - pa.x, pb.y - pa.y);
-          if (segLen < 0.2) continue;
-          if (!pa.smooth && !pb.smooth) {
-            poly.push({ x: pa.x, y: pa.y });
+          const seg = getPathSegmentControlPoints(svgPts, i, true);
+          if (seg.segLen < 0.2) continue;
+          if (!seg.isCurve) {
+            poly.push({ x: seg.p1.x, y: seg.p1.y });
           } else {
-            let c1x = pa.x, c1y = pa.y, c2x = pb.x, c2y = pb.y;
-            if (pa.smooth) {
-              const tx = pb.x - p0.x, ty = pb.y - p0.y, tl = Math.hypot(tx, ty);
-              if (tl > 0.01) { const h = Math.min(segLen * 0.36, tl * 0.22); c1x = pa.x + (tx / tl) * h; c1y = pa.y + (ty / tl) * h; }
-            }
-            if (pb.smooth) {
-              const tx = p3.x - pa.x, ty = p3.y - pa.y, tl = Math.hypot(tx, ty);
-              if (tl > 0.01) { const h = Math.min(segLen * 0.36, tl * 0.22); c2x = pb.x - (tx / tl) * h; c2y = pb.y - (ty / tl) * h; }
-            }
             const steps = 12;
             for (let k = 0; k < steps; k++) {
-              const t = k / steps, mt = 1 - t;
-              poly.push({
-                x: mt * mt * mt * pa.x + 3 * mt * mt * t * c1x + 3 * mt * t * t * c2x + t * t * t * pb.x,
-                y: mt * mt * mt * pa.y + 3 * mt * mt * t * c1y + 3 * mt * t * t * c2y + t * t * t * pb.y
-              });
+              poly.push(evalCubicBezier(seg.p1, seg.c1, seg.c2, seg.p2, k / steps));
             }
           }
         }
@@ -6475,10 +6547,7 @@
             fill: 'transparent', stroke: col, 'stroke-width': sw, 'stroke-dasharray': dashArr
           }));
         } else if (shp.kind === 'path' && Array.isArray(shp.points) && shp.points.length >= 2) {
-          const svgPts = shp.points.map(pt => {
-            const sp = worldToSvg(pt.x, pt.y);
-            return { x: sp.x, y: sp.y, smooth: Boolean(pt.smooth) };
-          });
+          const svgPts = toSvgPathPoints(shp.points);
           const d = buildCurvatureSvgPathD(svgPts, Boolean(shp.closed));
           // Wide invisible hit stroke so even thin unfilled curves are effortless to click
           shapeTarget.appendChild(createSvgElement('path', {
@@ -6499,14 +6568,16 @@
           }));
           if (!shp.closed && svgPts.length >= 2) {
             if (shp.arrowEnd) {
-              const a = svgPts[svgPts.length - 2], b = svgPts[svgPts.length - 1];
-              const dl = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-              drawArrowHead(b.x, b.y, (b.x - a.x) / dl, (b.y - a.y) / dl);
+              const lastSeg = getPathSegmentControlPoints(svgPts, svgPts.length - 2, false);
+              const refA = (Math.hypot(lastSeg.p2.x - lastSeg.c2.x, lastSeg.p2.y - lastSeg.c2.y) > 0.5) ? lastSeg.c2 : lastSeg.p1;
+              const dl = Math.hypot(lastSeg.p2.x - refA.x, lastSeg.p2.y - refA.y) || 1;
+              drawArrowHead(lastSeg.p2.x, lastSeg.p2.y, (lastSeg.p2.x - refA.x) / dl, (lastSeg.p2.y - refA.y) / dl);
             }
             if (shp.arrowStart) {
-              const a = svgPts[0], b = svgPts[1];
-              const dl = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-              drawArrowHead(a.x, a.y, (a.x - b.x) / dl, (a.y - b.y) / dl);
+              const firstSeg = getPathSegmentControlPoints(svgPts, 0, false);
+              const refB = (Math.hypot(firstSeg.c1.x - firstSeg.p1.x, firstSeg.c1.y - firstSeg.p1.y) > 0.5) ? firstSeg.c1 : firstSeg.p2;
+              const dl = Math.hypot(firstSeg.p1.x - refB.x, firstSeg.p1.y - refB.y) || 1;
+              drawArrowHead(firstSeg.p1.x, firstSeg.p1.y, (firstSeg.p1.x - refB.x) / dl, (firstSeg.p1.y - refB.y) / dl);
             }
           }
         }
@@ -8987,21 +9058,6 @@
         overlayGrp.appendChild(createSvgElement('circle', { cx: p2.x, cy: p2.y, r: 5 / (state.zoom || 1), fill: '#f59e0b' }));
       }
 
-      // 1B. Quiz freehand sketch strokes (orange dashed/solid M-curve guess)
-      if (quizActive && quizStrokes.length > 0) {
-        quizStrokes.forEach(stroke => {
-          if (stroke.length < 2) return;
-          const pts = stroke.map(pt => {
-            const sp = worldToSvg(pt.x, pt.y);
-            return `${sp.x.toFixed(1)},${sp.y.toFixed(1)}`;
-          }).join(' ');
-          overlayGrp.appendChild(createSvgElement('polyline', {
-            points: pts, fill: 'none', stroke: '#f97316',
-            'stroke-width': 3 / (state.zoom || 1), 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
-          }));
-        });
-      }
-
       if ((state.tool !== 'select' || dragState) && lastSnapInfo && lastSnapInfo.snapType !== 'none' && lastSnapInfo.snapType !== 'grid') {
         const sp = worldToSvg(lastSnapInfo.x, lastSnapInfo.y);
         if (lastSnapInfo.snapType === 'node' || lastSnapInfo.snapType === 'lineload_end') {
@@ -9115,44 +9171,89 @@
         }));
       }
 
-      // 3B. Curvature / Freeform Path tool live preview
+      // 3B. Illustrator Pen / Curvature live preview (with real Bézier handles & rubber-band curve)
       if (state.tool === 'shape_path' && activePathPoints.length > 0) {
-        const spPts = activePathPoints.map(pt => {
-          const sp = worldToSvg(pt.x, pt.y);
-          return { x: sp.x, y: sp.y, smooth: Boolean(pt.smooth) };
-        });
+        const spPts = toSvgPathPoints(activePathPoints);
         const spMouse = worldToSvg(mouseWorld.x, mouseWorld.y);
-        const snapClose = activePathPoints.length >= 3 && Math.hypot(spMouse.x - spPts[0].x, spMouse.y - spPts[0].y) <= 14;
-        const previewPts = snapClose ? spPts : [...spPts, { x: spMouse.x, y: spMouse.y, smooth: Boolean(pathDrawSmooth) }];
-        const dPrev = buildCurvatureSvgPathD(previewPts, snapClose);
-        overlayGrp.appendChild(createSvgElement('path', {
-          d: dPrev,
-          fill: snapClose ? 'rgba(8, 145, 178, 0.16)' : 'none',
-          stroke: '#0891b2',
-          'stroke-width': 2,
-          'stroke-dasharray': snapClose ? null : '5 4',
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round'
-        }));
+        const isDraggingPenHandle = dragState && dragState.mode === 'pen_drag_handle';
+        const isClosingDrag = isDraggingPenHandle && dragState.closingOnUp;
+        const snapClose = isClosingDrag || (!isDraggingPenHandle && activePathPoints.length >= 3 && Math.hypot(spMouse.x - spPts[0].x, spMouse.y - spPts[0].y) <= 14 * invZ);
+
+        // Committed path so far (solid)
+        if (spPts.length >= 2 || snapClose) {
+          const dSolid = buildCurvatureSvgPathD(spPts, snapClose);
+          overlayGrp.appendChild(createSvgElement('path', {
+            d: dSolid,
+            fill: snapClose ? 'rgba(8, 145, 178, 0.14)' : 'none',
+            stroke: '#0891b2',
+            'stroke-width': (2 * invZ).toFixed(2),
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round'
+          }));
+        }
+
+        // Rubber-band preview segment to cursor (dashed) when not currently dragging a handle
+        if (!isDraggingPenHandle && !snapClose) {
+          const previewPts = [...spPts, { x: spMouse.x, y: spMouse.y, smooth: Boolean(pathDrawSmooth), hIn: null, hOut: null }];
+          const dPrev = buildCurvatureSvgPathD(previewPts, false);
+          overlayGrp.appendChild(createSvgElement('path', {
+            d: dPrev,
+            fill: 'none',
+            stroke: '#0891b2',
+            'stroke-width': (1.7 * invZ).toFixed(2),
+            'stroke-dasharray': `${(5 * invZ).toFixed(1)} ${(4 * invZ).toFixed(1)}`,
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round'
+          }));
+        }
+
+        // Draw active Bézier handles on the anchor being dragged (or last placed anchor)
+        const handleIdx = isDraggingPenHandle ? dragState.ptIdx : (spPts.length - 1);
+        const hPt = spPts[handleIdx];
+        if (hPt) {
+          [hPt.hIn, hPt.hOut].forEach(hVec => {
+            if (!hVec || (Math.abs(hVec.dx) < 0.5 && Math.abs(hVec.dy) < 0.5)) return;
+            const hx = hPt.x + hVec.dx, hy = hPt.y + hVec.dy;
+            overlayGrp.appendChild(createSvgElement('line', {
+              x1: hPt.x, y1: hPt.y, x2: hx, y2: hy,
+              stroke: '#2563eb', 'stroke-width': (1.3 * invZ).toFixed(2)
+            }));
+            overlayGrp.appendChild(createSvgElement('circle', {
+              cx: hx, cy: hy, r: (3.6 * invZ).toFixed(2),
+              fill: '#2563eb', stroke: '#ffffff', 'stroke-width': (1.2 * invZ).toFixed(2)
+            }));
+          });
+        }
+
+        // Draw anchors
         spPts.forEach((p, idx) => {
+          const isCur = idx === handleIdx;
           if (idx === 0 && snapClose) {
             overlayGrp.appendChild(createSvgElement('circle', {
-              cx: p.x, cy: p.y, r: 9, fill: 'rgba(5, 150, 105, 0.18)', stroke: '#059669', 'stroke-width': 2
+              cx: p.x, cy: p.y, r: (9 * invZ).toFixed(2), fill: 'rgba(5, 150, 105, 0.18)', stroke: '#059669', 'stroke-width': (2 * invZ).toFixed(2)
             }));
           }
-          if (p.smooth) {
+          const isSmoothNode = p.smooth || Boolean(p.hIn) || Boolean(p.hOut);
+          if (isSmoothNode) {
             overlayGrp.appendChild(createSvgElement('circle', {
-              cx: p.x, cy: p.y, r: 4.5, fill: '#ffffff', stroke: idx === 0 && snapClose ? '#059669' : '#0891b2', 'stroke-width': 2
+              cx: p.x, cy: p.y, r: (4.5 * invZ).toFixed(2),
+              fill: isCur ? '#0891b2' : '#ffffff',
+              stroke: idx === 0 && snapClose ? '#059669' : '#0891b2',
+              'stroke-width': (2 * invZ).toFixed(2)
             }));
           } else {
+            const hs = 4 * invZ;
             overlayGrp.appendChild(createSvgElement('rect', {
-              x: p.x - 4, y: p.y - 4, width: 8, height: 8, fill: '#ffffff', stroke: idx === 0 && snapClose ? '#059669' : '#0891b2', 'stroke-width': 2
+              x: p.x - hs, y: p.y - hs, width: hs * 2, height: hs * 2,
+              fill: isCur ? '#0891b2' : '#ffffff',
+              stroke: idx === 0 && snapClose ? '#059669' : '#0891b2',
+              'stroke-width': (2 * invZ).toFixed(2)
             }));
           }
         });
-        if (snapClose) {
-          overlayGrp.appendChild(createRichSvgText('Klik for at lukke & fylde', {
-            x: spPts[0].x, y: spPts[0].y - 14, fill: '#059669', 'font-size': 11, 'font-weight': '700', 'text-anchor': 'middle'
+        if (snapClose && !isDraggingPenHandle) {
+          overlayGrp.appendChild(createRichSvgText('Klik (el. træk) for at lukke & fylde', {
+            x: spPts[0].x, y: spPts[0].y - 14 * invZ, fill: '#059669', 'font-size': 11 * invZ, 'font-weight': '700', 'text-anchor': 'middle', ignoreGlobalTextScale: true
           }));
         }
       }
@@ -9410,47 +9511,133 @@
           if (shp && !isItemLocked('shape', shp)) {
             if (shp.kind === 'path' && Array.isArray(shp.points) && shp.points.length >= 2) {
               const pts = shp.points;
+              const svgPts = toSvgPathPoints(pts);
+              const ppm = getPxPerMeter();
               const segCount = shp.closed ? pts.length : (pts.length - 1);
-              // Midpoint '+' handles to insert new vertices / curve points directly on any segment
+
+              // Midpoint '+' handles placed directly ON the curve (t = 0.5) with exact de Casteljau split!
               for (let i = 0; i < segCount; i++) {
-                const a = pts[i];
-                const b = pts[(i + 1) % pts.length];
-                const sa = worldToSvg(a.x, a.y);
-                const sb = worldToSvg(b.x, b.y);
-                if (Math.hypot(sb.x - sa.x, sb.y - sa.y) < 22 * invZ) continue;
-                const mx = (sa.x + sb.x) * 0.5;
-                const my = (sa.y + sb.y) * 0.5;
+                const seg = getPathSegmentControlPoints(svgPts, i, Boolean(shp.closed));
+                if (seg.segLen < 22 * invZ) continue;
+                const midSvg = seg.isCurve
+                  ? evalCubicBezier(seg.p1, seg.c1, seg.c2, seg.p2, 0.5)
+                  : { x: (seg.p1.x + seg.p2.x) * 0.5, y: (seg.p1.y + seg.p2.y) * 0.5 };
+                const mx = midSvg.x, my = midSvg.y;
                 const midGrp = createSvgElement('g', { style: 'cursor: copy;' });
                 midGrp.appendChild(createSvgElement('circle', {
-                  cx: mx, cy: my, r: (4.8 * invZ).toFixed(3), fill: '#ffffff', 'fill-opacity': 0.9, stroke: '#0891b2', 'stroke-width': (1.4 * invZ).toFixed(3)
+                  cx: mx, cy: my, r: (4.6 * invZ * touchHScale).toFixed(3), fill: '#ffffff', 'fill-opacity': 0.92, stroke: '#0891b2', 'stroke-width': (1.4 * invZ * touchHScale).toFixed(3)
                 }));
-                midGrp.appendChild(createSvgElement('line', { x1: mx - 2.5 * invZ, y1: my, x2: mx + 2.5 * invZ, y2: my, stroke: '#0891b2', 'stroke-width': (1.3 * invZ).toFixed(3) }));
-                midGrp.appendChild(createSvgElement('line', { x1: mx, y1: my - 2.5 * invZ, x2: mx, y2: my + 2.5 * invZ, stroke: '#0891b2', 'stroke-width': (1.3 * invZ).toFixed(3) }));
+                midGrp.appendChild(createSvgElement('line', { x1: mx - 2.4 * invZ, y1: my, x2: mx + 2.4 * invZ, y2: my, stroke: '#0891b2', 'stroke-width': (1.3 * invZ).toFixed(3) }));
+                midGrp.appendChild(createSvgElement('line', { x1: mx, y1: my - 2.4 * invZ, x2: mx, y2: my + 2.4 * invZ, stroke: '#0891b2', 'stroke-width': (1.3 * invZ).toFixed(3) }));
                 midGrp.addEventListener('mousedown', e => {
                   e.stopPropagation();
                   pushHistory();
+                  const a = pts[i];
+                  const b = pts[(i + 1) % pts.length];
+                  const midW = svgToWorld(mx, my);
                   const newPt = {
-                    x: Number(((a.x + b.x) * 0.5).toFixed(4)),
-                    y: Number(((a.y + b.y) * 0.5).toFixed(4)),
-                    smooth: Boolean(a.smooth || b.smooth)
+                    x: Number(midW.x.toFixed(4)),
+                    y: Number(midW.y.toFixed(4)),
+                    smooth: Boolean(seg.isCurve)
                   };
+                  // Exact de Casteljau subdivision when explicit Bézier handles exist so the shape stays identical!
+                  if (a.hOut || b.hIn) {
+                    const p1 = seg.p1, c1 = seg.c1, c2 = seg.c2, p2 = seg.p2;
+                    const q0 = { x: (p1.x + c1.x) * 0.5, y: (p1.y + c1.y) * 0.5 };
+                    const q1 = { x: (c1.x + c2.x) * 0.5, y: (c1.y + c2.y) * 0.5 };
+                    const q2 = { x: (c2.x + p2.x) * 0.5, y: (c2.y + p2.y) * 0.5 };
+                    const r0 = { x: (q0.x + q1.x) * 0.5, y: (q0.y + q1.y) * 0.5 };
+                    const r1 = { x: (q1.x + q2.x) * 0.5, y: (q1.y + q2.y) * 0.5 };
+                    a.hOut = { dx: Number(((q0.x - p1.x) / ppm).toFixed(4)), dy: Number((-(q0.y - p1.y) / ppm).toFixed(4)) };
+                    newPt.hIn = { dx: Number(((r0.x - mx) / ppm).toFixed(4)), dy: Number((-(r0.y - my) / ppm).toFixed(4)) };
+                    newPt.hOut = { dx: Number(((r1.x - mx) / ppm).toFixed(4)), dy: Number((-(r1.y - my) / ppm).toFixed(4)) };
+                    b.hIn = { dx: Number(((q2.x - p2.x) / ppm).toFixed(4)), dy: Number((-(q2.y - p2.y) / ppm).toFixed(4)) };
+                  }
                   pts.splice(i + 1, 0, newPt);
+                  selectedPathAnchorIdx = i + 1;
                   syncPathBounds(shp);
                   dragState = { mode: 'drag_path_pt', shp, ptIdx: i + 1 };
                   scheduleRender();
                 });
-                overlayGrp.appendChild(midGrp);
+                layerInteraction.appendChild(midGrp);
               }
+
+              // Illustrator-style Bézier tangent handles (shown for selected anchor & any anchor with explicit handles)
+              const drawBezierHandle = (ptIdx, which, anchorSvg, handleSvgX, handleSvgY) => {
+                layerInteraction.appendChild(createSvgElement('line', {
+                  x1: anchorSvg.x, y1: anchorSvg.y, x2: handleSvgX, y2: handleSvgY,
+                  stroke: '#2563eb', 'stroke-width': (1.25 * invZ).toFixed(3), 'stroke-opacity': 0.85
+                }));
+                const hc = createSvgElement('circle', {
+                  cx: handleSvgX, cy: handleSvgY, r: (3.9 * invZ * touchHScale).toFixed(3),
+                  fill: '#2563eb', stroke: '#ffffff', 'stroke-width': (1.4 * invZ * touchHScale).toFixed(3),
+                  style: 'cursor: grab;'
+                });
+                hc.addEventListener('mousedown', e => {
+                  e.stopPropagation();
+                  pushHistory();
+                  selectedPathAnchorIdx = ptIdx;
+                  const pt = pts[ptIdx];
+                  // Materialize auto-smooth opposite handle before dragging so tangent remains silky smooth
+                  if (which === 'hOut' && !pt.hIn && pt.smooth) {
+                    const prevSegIdx = ptIdx > 0 ? ptIdx - 1 : (shp.closed ? pts.length - 1 : -1);
+                    if (prevSegIdx >= 0) {
+                      const prevSeg = getPathSegmentControlPoints(svgPts, prevSegIdx, Boolean(shp.closed));
+                      pt.hIn = { dx: Number(((prevSeg.c2.x - anchorSvg.x) / ppm).toFixed(4)), dy: Number((-(prevSeg.c2.y - anchorSvg.y) / ppm).toFixed(4)) };
+                    }
+                  } else if (which === 'hIn' && !pt.hOut && pt.smooth) {
+                    if (ptIdx < segCount) {
+                      const nextSeg = getPathSegmentControlPoints(svgPts, ptIdx, Boolean(shp.closed));
+                      pt.hOut = { dx: Number(((nextSeg.c1.x - anchorSvg.x) / ppm).toFixed(4)), dy: Number((-(nextSeg.c1.y - anchorSvg.y) / ppm).toFixed(4)) };
+                    }
+                  }
+                  dragState = { mode: 'drag_path_handle', shp, ptIdx, which };
+                });
+                layerInteraction.appendChild(hc);
+              };
+
+              pts.forEach((pt, idx) => {
+                const sp = svgPts[idx];
+                const isSelectedAnchor = selectedPathAnchorIdx === idx;
+                if (pt.hIn) {
+                  drawBezierHandle(idx, 'hIn', sp, sp.x + sp.hIn.dx, sp.y + sp.hIn.dy);
+                } else if (isSelectedAnchor && pt.smooth) {
+                  const prevSegIdx = idx > 0 ? idx - 1 : (shp.closed ? pts.length - 1 : -1);
+                  if (prevSegIdx >= 0) {
+                    const prevSeg = getPathSegmentControlPoints(svgPts, prevSegIdx, Boolean(shp.closed));
+                    if (Math.hypot(prevSeg.c2.x - sp.x, prevSeg.c2.y - sp.y) > 2) {
+                      drawBezierHandle(idx, 'hIn', sp, prevSeg.c2.x, prevSeg.c2.y);
+                    }
+                  }
+                }
+                if (pt.hOut) {
+                  drawBezierHandle(idx, 'hOut', sp, sp.x + sp.hOut.dx, sp.y + sp.hOut.dy);
+                } else if (isSelectedAnchor && pt.smooth && idx < segCount) {
+                  const nextSeg = getPathSegmentControlPoints(svgPts, idx, Boolean(shp.closed));
+                  if (Math.hypot(nextSeg.c1.x - sp.x, nextSeg.c1.y - sp.y) > 2) {
+                    drawBezierHandle(idx, 'hOut', sp, nextSeg.c1.x, nextSeg.c1.y);
+                  }
+                }
+              });
+
               // Vertex anchor handles: square = corner, circle = smooth curve; dblclick toggles; Alt+click deletes
               pts.forEach((pt, idx) => {
-                const sp = worldToSvg(pt.x, pt.y);
+                const sp = svgPts[idx];
                 const hs = 4.8 * invZ * touchHScale;
-                const h = pt.smooth
+                const isSelAnchor = selectedPathAnchorIdx === idx;
+                const isSmoothNode = Boolean(pt.smooth || pt.hIn || pt.hOut);
+                const h = isSmoothNode
                   ? createSvgElement('circle', {
-                      cx: sp.x, cy: sp.y, r: (5.2 * invZ * touchHScale).toFixed(3), fill: '#ffffff', stroke: '#0891b2', 'stroke-width': (2.0 * invZ * touchHScale).toFixed(3), style: 'cursor: move;'
+                      cx: sp.x, cy: sp.y, r: (5.2 * invZ * touchHScale).toFixed(3),
+                      fill: isSelAnchor ? '#0891b2' : '#ffffff',
+                      stroke: isSelAnchor ? '#0f172a' : '#0891b2',
+                      'stroke-width': (2.0 * invZ * touchHScale).toFixed(3), style: 'cursor: move;'
                     })
                   : createSvgElement('rect', {
-                      x: (sp.x - hs).toFixed(3), y: (sp.y - hs).toFixed(3), width: (hs * 2).toFixed(3), height: (hs * 2).toFixed(3), fill: '#ffffff', stroke: '#2563eb', 'stroke-width': (2.0 * invZ * touchHScale).toFixed(3), style: 'cursor: move;'
+                      x: (sp.x - hs).toFixed(3), y: (sp.y - hs).toFixed(3), width: (hs * 2).toFixed(3), height: (hs * 2).toFixed(3),
+                      fill: isSelAnchor ? '#2563eb' : '#ffffff',
+                      stroke: isSelAnchor ? '#0f172a' : '#2563eb',
+                      'stroke-width': (2.0 * invZ * touchHScale).toFixed(3), style: 'cursor: move;'
                     });
                 h.addEventListener('mousedown', e => {
                   e.stopPropagation();
@@ -9459,6 +9646,7 @@
                     if (pts.length > minPts) {
                       pushHistory();
                       pts.splice(idx, 1);
+                      selectedPathAnchorIdx = null;
                       syncPathBounds(shp);
                       scheduleRender();
                       renderRightPanel();
@@ -9466,17 +9654,24 @@
                     }
                     return;
                   }
+                  selectedPathAnchorIdx = idx;
                   pushHistory();
                   dragState = { mode: 'drag_path_pt', shp, ptIdx: idx };
+                  scheduleRender();
                 });
                 h.addEventListener('dblclick', e => {
                   e.stopPropagation();
                   pushHistory();
-                  pt.smooth = !pt.smooth;
+                  const becomingSmooth = !(pt.smooth || pt.hIn || pt.hOut);
+                  pt.smooth = becomingSmooth;
+                  delete pt.hIn;
+                  delete pt.hOut;
+                  delete pt.cornerHandles;
+                  selectedPathAnchorIdx = idx;
                   scheduleRender();
-                  showToast(pt.smooth ? 'Skiftede punkt til blød kurve' : 'Skiftede punkt til skarpt hjørne');
+                  showToast(becomingSmooth ? 'Skiftede punkt til blød kurve' : 'Skiftede punkt til skarpt hjørne');
                 });
-                overlayGrp.appendChild(h);
+                layerInteraction.appendChild(h);
               });
             } else {
             const p1 = worldToSvg(shp.x1, shp.y1);
@@ -9669,7 +9864,7 @@
         shape_triangle: 'Trekant: Træk eller klik i to hjørner for at tegne en trekant.',
         shape_rect: 'Firkant: Træk eller klik i to hjørner (hold Shift for kvadrat).',
         shape_ellipse: 'Cirkel / Ellipse: Træk eller klik i to hjørner (hold Shift for cirkel).',
-        shape_path: 'Fri form / Kurve (Y): Klik punkter for at tegne polygoner eller kurver (Alt+klik skifter hjørne/kurve). Klik på startpunktet for at lukke & fylde, eller tryk Enter.',
+        shape_path: 'Pen / Curvature (Y): Klik for punkt, klik+træk for Bézier-håndtag (Shift = 45°, Alt = knæk håndtag). Klik startpunkt for at lukke, eller Enter.',
         dimension: 'Mållinje (D): Klik i to punkter eller knuder for at målsætte afstand.',
         angle: 'Vinkelmål (A): Klik i 3 punkter: 1) første ben → 2) toppunkt → 3) andet ben.',
         callout: 'Henvisningspil (J): Klik først på detaljen (pilspids) og derefter hvor teksten skal stå.',
@@ -9724,8 +9919,18 @@
       }
       if (e.button !== 0 || spacePanning) return;
 
+      // Illustrator Pen / Curvature: clicking an existing path when not actively drawing selects it for instant anchor/handle editing!
+      if (state.tool === 'shape_path' && type === 'shape' && activePathPoints.length === 0) {
+        const shpHit = (state.shapes || []).find(s => s.id === id);
+        if (shpHit && shpHit.kind === 'path' && !isItemLocked('shape', shpHit)) {
+          e.stopPropagation();
+          selectSingle('shape', shpHit.id);
+          return;
+        }
+      }
+
       // If a drawing/placement/selection-box tool is active, delegate click to canvas coordinate handler
-      if (['beam', 'column', 'truss', 'dimension', 'angle', 'text', 'callout', 'table', 'comment', 'calibrate_image', 'quiz_draw', 'node', 'marquee', 'export_region', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse', 'shape_path'].includes(state.tool)) {
+      if (['beam', 'column', 'truss', 'dimension', 'angle', 'text', 'callout', 'table', 'comment', 'calibrate_image', 'node', 'marquee', 'export_region', 'gridline', 'freelineload', 'sectioncut', 'arrow', 'shape_line', 'shape_parabola', 'shape_triangle', 'shape_rect', 'shape_ellipse', 'shape_path'].includes(state.tool)) {
         return;
       }
 
@@ -10311,14 +10516,6 @@
         return;
       }
 
-      if (state.tool === 'quiz_draw') {
-        quizCurrentStroke = [{ x: w.x, y: w.y }];
-        quizStrokes.push(quizCurrentStroke);
-        dragState = { mode: 'quiz_stroke' };
-        renderInteraction();
-        return;
-      }
-
       if (state.tool === 'calibrate_image') {
         const img = (state.images || []).find(im => im.id === calibratingImageId);
         if (!img) { calibratePt1 = null; calibratingImageId = null; setTool('select'); return; }
@@ -10519,22 +10716,52 @@
         return;
       }
 
-      // Curvature / Freeform Path tool (click points, click first point to close & fill, double-click or Enter to finish open)
+      // Illustrator Pen / Curvature Path tool (click = point, click+drag = Bézier handles, click/drag start point = close & fill)
       if (state.tool === 'shape_path') {
         if (isActiveLayerBlockedForDrawing()) return;
+        const zInv = 1 / Math.max(0.05, Number(state.zoom) || 1);
+        // 1. Clicking/dragging first point closes the shape (just like Illustrator Pen Tool!)
         if (activePathPoints.length >= 3) {
           const sp0 = worldToSvg(activePathPoints[0].x, activePathPoints[0].y);
-          if (Math.hypot(sp.x - sp0.x, sp.y - sp0.y) <= 14) {
-            finalizeActivePath(true);
+          if (Math.hypot(sp.x - sp0.x, sp.y - sp0.y) <= 14 * zInv) {
+            dragState = { mode: 'pen_drag_handle', ptIdx: 0, closingOnUp: true, startSx: sp.x, startSy: sp.y, dragged: false };
+            scheduleRender();
             return;
+          }
+        }
+        // 2. Clicking on the last placed anchor: double-click finishes open; single-click clips outgoing Bézier handle (Illustrator cusp!)
+        if (activePathPoints.length >= 1) {
+          const lastPt = activePathPoints[activePathPoints.length - 1];
+          const spLast = worldToSvg(lastPt.x, lastPt.y);
+          if (Math.hypot(sp.x - spLast.x, sp.y - spLast.y) <= 11 * zInv) {
+            if (activePathPoints.length >= 2 && e.detail >= 2) {
+              finalizeActivePath(false);
+              return;
+            }
+            if (lastPt.hOut) {
+              delete lastPt.hOut;
+              lastPt.cornerHandles = true;
+              showToast('Klippede udgående håndtag — næste streg starter skarpt');
+              scheduleRender();
+              return;
+            }
           }
         }
         if (activePathPoints.length >= 2 && e.detail >= 2) {
           finalizeActivePath(false);
           return;
         }
+        let px = snapped.x, py = snapped.y;
+        if (e.shiftKey && activePathPoints.length >= 1) {
+          const prev = activePathPoints[activePathPoints.length - 1];
+          const locked = snapAngle45World(prev.x, prev.y, px, py);
+          px = locked.x;
+          py = locked.y;
+        }
         const ptSmooth = e.altKey ? !pathDrawSmooth : pathDrawSmooth;
-        activePathPoints.push({ x: snapped.x, y: snapped.y, smooth: Boolean(ptSmooth) });
+        const newIdx = activePathPoints.length;
+        activePathPoints.push({ x: px, y: py, smooth: Boolean(ptSmooth) });
+        dragState = { mode: 'pen_drag_handle', ptIdx: newIdx, closingOnUp: false, startSx: sp.x, startSy: sp.y, dragged: false };
         updatePathHudUi();
         scheduleRender();
         return;
@@ -11096,12 +11323,6 @@
         return;
       }
 
-      if (dragState.mode === 'quiz_stroke' && quizCurrentStroke) {
-        quizCurrentStroke.push({ x: rawWorld.x, y: rawWorld.y });
-        renderInteraction();
-        return;
-      }
-
       if (dragState.mode === 'drag_ll_end') {
         const ch = dragState.chain;
         const geo = ch ? null : getMemberGeometry(dragState.member);
@@ -11194,6 +11415,67 @@
           dragState.gl.y2 = ny;
         }
         scheduleRender();
+        return;
+      }
+
+      if (dragState.mode === 'pen_drag_handle') {
+        const pt = activePathPoints[dragState.ptIdx];
+        if (pt) {
+          const dragDistPx = Math.hypot(sp.x - dragState.startSx, sp.y - dragState.startSy);
+          if (dragDistPx > 4 / Math.max(0.05, Number(state.zoom) || 1)) {
+            dragState.dragged = true;
+            let tx = rawWorld.x, ty = rawWorld.y;
+            if (e.shiftKey) {
+              const locked = snapAngle45World(pt.x, pt.y, tx, ty);
+              tx = locked.x;
+              ty = locked.y;
+            }
+            const dx = Number((tx - pt.x).toFixed(4));
+            const dy = Number((ty - pt.y).toFixed(4));
+            pt.smooth = true;
+            pt.hOut = { dx, dy };
+            if (e.altKey) {
+              pt.cornerHandles = true;
+            } else {
+              pt.hIn = { dx: -dx, dy: -dy };
+              pt.cornerHandles = false;
+            }
+            scheduleRender();
+          }
+        }
+        return;
+      }
+
+      if (dragState.mode === 'drag_path_handle') {
+        const pt = dragState.shp && dragState.shp.points && dragState.shp.points[dragState.ptIdx];
+        if (pt) {
+          let tx = rawWorld.x, ty = rawWorld.y;
+          if (e.shiftKey) {
+            const locked = snapAngle45World(pt.x, pt.y, tx, ty);
+            tx = locked.x;
+            ty = locked.y;
+          }
+          const dx = Number((tx - pt.x).toFixed(4));
+          const dy = Number((ty - pt.y).toFixed(4));
+          pt[dragState.which] = { dx, dy };
+          pt.smooth = true;
+          const oppKey = dragState.which === 'hOut' ? 'hIn' : 'hOut';
+          if (e.altKey) {
+            pt.cornerHandles = true;
+          } else if (!pt.cornerHandles) {
+            const curLen = Math.hypot(dx, dy);
+            if (curLen > 1e-5) {
+              const opp = pt[oppKey];
+              const oppLen = opp ? Math.hypot(opp.dx, opp.dy) : curLen;
+              const useLen = oppLen > 1e-5 ? oppLen : curLen;
+              pt[oppKey] = {
+                dx: Number((-dx / curLen * useLen).toFixed(4)),
+                dy: Number((-dy / curLen * useLen).toFixed(4))
+              };
+            }
+          }
+          scheduleRender();
+        }
         return;
       }
 
@@ -11646,9 +11928,14 @@
         }
       }
 
-      if (dragState && dragState.mode === 'quiz_stroke') {
-        quizCurrentStroke = null;
+      if (dragState && dragState.mode === 'pen_drag_handle') {
+        const shouldClose = Boolean(dragState.closingOnUp);
+        dragState = null;
+        if (shouldClose) finalizeActivePath(true);
+        else scheduleRender();
+        return;
       }
+
       activeSmartGuides = [];
       dragState = null;
       scheduleRender();
@@ -11788,6 +12075,12 @@
         else groupSelection();
         return;
       }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        createNewDrawing();
+        return;
+      }
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
         e.preventDefault();
         selectAllUnlocked();
@@ -14385,7 +14678,7 @@
               <button id="insp-path-all-corner" type="button" class="py-1 px-2 rounded-lg bg-white hover:bg-cyan-100 text-cyan-900 border border-cyan-200 font-semibold text-[10.5px]">📐 Skarpe hjørner</button>
               <button id="insp-path-all-smooth" type="button" class="py-1 px-2 rounded-lg bg-white hover:bg-cyan-100 text-cyan-900 border border-cyan-200 font-semibold text-[10.5px]">〰️ Bløde kurver</button>
             </div>
-            <div class="text-[10px] text-cyan-800/90 leading-snug">Træk punkter på lærredet · <strong>Dobbeltklik</strong> punkt skifter hjørne ↔ kurve · Klik <strong>+</strong> for nyt punkt · <strong>Alt+klik</strong> sletter punkt.</div>
+            <div class="text-[10px] text-cyan-800/90 leading-snug">Klik+træk ved tegning for Bézier-håndtag · Træk blå håndtag for at forme buen (<strong>Alt</strong> knækker tangent) · <strong>Dobbeltklik</strong> punkt skifter hjørne ↔ kurve · Klik <strong>+</strong> for nyt punkt · <strong>Alt+klik</strong> sletter punkt.</div>
           </div>` : ''}
 
           ${shp.kind === 'parabola' ? `
@@ -14580,7 +14873,7 @@
         if (pathCornerBtn) {
           pathCornerBtn.onclick = () => {
             pushHistory();
-            (shp.points || []).forEach(pt => { pt.smooth = false; });
+            (shp.points || []).forEach(pt => { pt.smooth = false; delete pt.hIn; delete pt.hOut; delete pt.cornerHandles; });
             scheduleRender();
             showToast('Alle punkter sat til skarpe hjørner');
           };
@@ -14589,7 +14882,7 @@
         if (pathSmoothBtn) {
           pathSmoothBtn.onclick = () => {
             pushHistory();
-            (shp.points || []).forEach(pt => { pt.smooth = true; });
+            (shp.points || []).forEach(pt => { pt.smooth = true; delete pt.hIn; delete pt.hOut; delete pt.cornerHandles; });
             scheduleRender();
             showToast('Alle punkter sat til bløde kurver');
           };
@@ -14713,7 +15006,7 @@
           </div>
           <div class="grid grid-cols-2 gap-2 items-center">
             <div>
-              <label class="block font-semibold text-slate-600 mb-1">Skriftstørrelse: <span id="insp-txt-fs-val">${t.fontSize || 14} px</span></label>
+              <label class="block font-semibold text-slate-600 mb-1">Tekststørrelse: <span id="insp-txt-fs-val">${t.fontSize || 14} px</span></label>
               <input id="insp-txt-fs" type="range" min="6" max="64" step="0.5" value="${t.fontSize || 14}" class="w-full accent-blue-600" />
             </div>
             <div class="flex gap-2 pt-4">
@@ -14885,7 +15178,7 @@
             <div>
               <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Placering af bogstaver</label>
               <select id="insp-cmp-lblmode" class="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white text-xs">
-                <option value="outside" ${curLabelMode === 'outside' ? 'selected' : ''}>Udenfor spidserne</option>
+                <option value="outside" ${curLabelMode === 'outside' ? 'selected' : ''}>Uden for spidserne</option>
                 <option value="inside" ${curLabelMode === 'inside' ? 'selected' : ''}>Inde i / tæt på centrum</option>
                 <option value="right" ${curLabelMode === 'right' ? 'selected' : ''}>Til højre for nordspidsen</option>
                 <option value="left" ${curLabelMode === 'left' ? 'selected' : ''}>Til venstre for nordspidsen</option>
@@ -15865,7 +16158,7 @@
           </div>
           <label class="block">
             <div class="flex justify-between text-[11px] font-medium text-slate-600 mb-1">
-              <span>Standard placering (når ikke i brugerlag)</span>
+              <span>Standardplacering (når ikke i brugerlag)</span>
             </div>
             <select id="cur-z-order" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium">
               <option value="back" ${(d.zOrder || 'default') === 'back' ? 'selected' : ''}>Bagest (bag akser, bjælker og former)</option>
@@ -15884,7 +16177,7 @@
               <label class="block">
                 <span class="block text-[10px] font-semibold text-slate-500 mb-0.5">${lbl}</span>
                 <select class="cur-layer-select w-full px-1.5 py-1 rounded-md border border-slate-200 bg-white text-[11px] text-slate-700" data-prop="${prop}">
-                  <option value="">Standard lag</option>
+                  <option value="">Standardlag</option>
                   ${state.layers.map(l => `<option value="${escapeAttr(l.id)}" ${d[prop] === l.id ? 'selected' : ''}>${escapeAttr(l.name)}</option>`).join('')}
                 </select>
               </label>
@@ -16105,228 +16398,234 @@
     }
 
     // =========================================================================
-    // AXES, FONT & LOCKS TAB
+    // DOCUMENT SETTINGS TAB (ARKRAMME, SKALERING, KOORDINATSYSTEM, LÅSE)
     // =========================================================================
+    const docAccOpenState = { sheet: true, typography: true, coords: false, localOrig: false, gridComp: false, locks: false };
+
     function renderAxesAndFontTab() {
       const cs = state.coordSystem;
+      const pm = getPageSheetMetrics();
       rightPanel.innerHTML = `
-        <div class="font-bold text-slate-900 pb-1.5 border-b border-slate-200">Origo &amp; Koordinatsystem</div>
-        <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
-          <input id="ax-origin-guide" type="checkbox" ${state.showOriginGuide ? 'checked' : ''} class="rounded accent-blue-600" />
-          <span>Vis diskret origo (0,0) i programmet <span class="text-[10.5px] text-slate-400">(eksporteres ikke)</span></span>
-        </label>
-        <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
-          <input id="ax-show" type="checkbox" ${cs.show ? 'checked' : ''} class="rounded accent-blue-600" />
-          <span>Medtag koordinatsystem (x, y) i tegning &amp; eksport</span>
-        </label>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">1. akse-navn</label>
-            <input id="ax-xlbl" type="text" value="${cs.xLabel}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono" />
+        <details class="doc-acc" data-acc="sheet" ${docAccOpenState.sheet ? 'open' : ''}>
+          <summary>Arkramme &amp; Målestok (A4 / A3)</summary>
+          <div class="doc-acc-body space-y-2">
+            <label class="flex items-center gap-2 cursor-pointer font-semibold text-indigo-950">
+              <input id="ps-show" type="checkbox" ${state.pageSheet && state.pageSheet.show ? 'checked' : ''} class="rounded accent-indigo-600" />
+              <span>Vis A4/A3-arkramme på lærredet</span>
+            </label>
+            <div class="text-[10.5px] text-slate-500 leading-snug">
+              Viser det fysiske papir i fast målestok mens du tegner (hjælperammen eksporteres ikke).
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Papirformat</label>
+                <select id="ps-paper" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white text-xs font-semibold">
+                  <option value="A4" ${(state.pageSheet?.paper || 'A4') === 'A4' ? 'selected' : ''}>A4 (297 × 210 mm)</option>
+                  <option value="A3" ${state.pageSheet?.paper === 'A3' ? 'selected' : ''}>A3 (420 × 297 mm)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Retning</label>
+                <select id="ps-orient" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white text-xs font-semibold">
+                  <option value="landscape" ${(state.pageSheet?.orientation || 'landscape') === 'landscape' ? 'selected' : ''}>Liggende</option>
+                  <option value="portrait" ${state.pageSheet?.orientation === 'portrait' ? 'selected' : ''}>Stående</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Målestok (1 : N)</label>
+              <div class="flex items-center gap-1.5">
+                <select id="ps-scale-preset" class="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg bg-white text-xs font-semibold">
+                  ${[1, 2, 5, 10, 20, 25, 50, 75, 100, 200, 500].map(s => `<option value="${s}" ${Number(state.pageSheet?.scaleDenom || 50) === s ? 'selected' : ''}>1 : ${s}</option>`).join('')}
+                  ${![1, 2, 5, 10, 20, 25, 50, 75, 100, 200, 500].includes(Number(state.pageSheet?.scaleDenom || 50)) ? `<option value="custom" selected>Brugerdefineret</option>` : ''}
+                </select>
+                <div class="flex items-center gap-1 shrink-0 font-mono text-xs">
+                  <span class="font-bold text-slate-500">1:</span>
+                  <input id="ps-scale-num" type="number" min="0.1" step="any" value="${Number(state.pageSheet?.scaleDenom || 50)}" class="w-16 px-2 py-1 border border-slate-200 rounded-lg bg-white font-bold text-right" />
+                </div>
+              </div>
+            </div>
+            <div id="ps-dim-readout" class="text-[10.5px] font-mono text-indigo-900 bg-indigo-50/60 border border-indigo-100 rounded-lg px-2 py-1">Dækker: ${formatLength(pm.widthM)} × ${formatLength(pm.heightM)} på papiret</div>
+            <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+              <button id="ps-center-btn" type="button" class="py-1.5 px-2 rounded-lg bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold text-[11px]">Centrér ark</button>
+              <button id="ps-export-pdf-btn" type="button" class="py-1.5 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px]">Målfast PDF</button>
+            </div>
           </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">2. akse-navn</label>
-            <input id="ax-ylbl" type="text" value="${cs.yLabel}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">1. akse-retning</label>
-            <select id="ax-xdir" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white">
-              <option value="1" ${cs.xDir === 1 ? 'selected' : ''}>Mod højre (→)</option>
-              <option value="-1" ${cs.xDir === -1 ? 'selected' : ''}>Mod venstre (←)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">2. akse-retning</label>
-            <select id="ax-ydir" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white">
-              <option value="1" ${cs.yDir === 1 ? 'selected' : ''}>Opad (↑)</option>
-              <option value="-1" ${cs.yDir === -1 ? 'selected' : ''}>Nedad (↓)</option>
-            </select>
-          </div>
-        </div>
-        <div class="flex items-center justify-between">
-          <span class="font-semibold text-slate-600">Aksefarve</span>
-          <button id="ax-col-btn" class="w-7 h-7 rounded-lg border border-slate-300" style="background:${cs.color}"></button>
-        </div>
+        </details>
 
-        <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200 flex items-center justify-between">
-          <span>Lokale koordinatsystemer</span>
-          ${state.activeLocalOriginId ? `<button id="lo-use-global-btn" type="button" class="text-[10.5px] font-semibold text-cyan-700 hover:underline">Brug globalt (0,0)</button>` : ''}
-        </div>
-        <div class="p-2.5 rounded-xl bg-cyan-50/40 border border-cyan-200/80 space-y-2">
-          <div class="text-[10.5px] text-slate-600 leading-snug">
-            Opret lokale <strong>(0,0)</strong>-punkter når du har flere del-tegninger på samme lærred. Kun synlige i programmet medmindre <em>Eksport</em> vælges.
+        <details class="doc-acc" data-acc="typography" ${docAccOpenState.typography ? 'open' : ''}>
+          <summary>Skrifttype &amp; Global skalering</summary>
+          <div class="doc-acc-body space-y-2.5">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Tegningens skrifttype</label>
+              <select id="global-font-sel" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white">
+                ${renderFontOptionsHtml(state.fontFamily, false)}
+              </select>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-semibold text-slate-600">Tekststørrelse (al tekst): <span id="global-ts-val">${Math.round((Number(state.globalTextScale) || 1) * 100)}%</span></label>
+                <button id="global-ts-reset" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline">100%</button>
+              </div>
+              <input id="global-ts-inp" type="range" min="40" max="300" step="5" value="${Math.round((Number(state.globalTextScale) || 1) * 100)}" class="w-full accent-blue-600" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-semibold text-slate-600">Symboler &amp; streger: <span id="global-sym-val">${Math.round((Number(state.globalSymbolScale) || 1) * 100)}%</span></label>
+                <button id="global-sym-reset" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline">100%</button>
+              </div>
+              <input id="global-sym-inp" type="range" min="40" max="300" step="5" value="${Math.round((Number(state.globalSymbolScale) || 1) * 100)}" class="w-full accent-indigo-600" />
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-1.5">
+              <div class="text-[10.5px] font-bold text-slate-700">Skalér tekst + symboler samtidigt</div>
+              <div class="flex gap-1">
+                ${[75, 100, 150, 200, 250].map(pct => `<button data-allpct="${pct}" type="button" class="global-all-preset flex-1 py-1 rounded bg-white hover:bg-blue-100 border border-slate-200 font-mono text-[10.5px] font-semibold">${pct}%</button>`).join('')}
+              </div>
+            </div>
           </div>
-          <button id="lo-add-btn" type="button" class="w-full py-1.5 px-2.5 rounded-lg bg-cyan-700 hover:bg-cyan-800 text-white font-semibold text-xs">+ Nyt lokalt origo</button>
-          ${(state.localOrigins || []).length === 0
-            ? `<div class="text-[10.5px] text-slate-400 text-center py-1">Ingen lokale koordinatsystemer endnu.</div>`
-            : `<div class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
-                ${(state.localOrigins || []).map(lo => {
-                  const isAct = state.activeLocalOriginId === lo.id;
-                  return `
-                    <div class="p-2 rounded-lg border ${isAct ? 'border-cyan-500 bg-white shadow-sm' : 'border-slate-200 bg-white/80'} space-y-1.5">
-                      <div class="flex items-center gap-1.5">
-                        <button data-loact="${escapeAttr(lo.id)}" type="button" class="lo-act-btn px-2 py-0.5 rounded-md text-[10.5px] font-bold shrink-0 ${isAct ? 'bg-cyan-600 text-white' : 'bg-slate-100 hover:bg-cyan-100 text-slate-700'}" title="${isAct ? 'Klik for at slå fra (tilbage til globalt 0,0)' : 'Gør dette til aktivt (0,0)'}">
-                          ${isAct ? '● Aktiv' : '○ Aktivér'}
-                        </button>
-                        <input data-loname="${escapeAttr(lo.id)}" type="text" value="${escapeAttr(lo.name || 'Del')}" class="lo-name-inp flex-1 min-w-0 px-1.5 py-0.5 border border-slate-200 rounded text-[11px] font-semibold" />
-                        <button data-lojump="${escapeAttr(lo.id)}" type="button" class="lo-jump-btn px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold shrink-0" title="Panorér hertil">Hop</button>
-                        <button data-lodel="${escapeAttr(lo.id)}" type="button" class="lo-del-btn px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold shrink-0" title="Slet lokalt origo">✕</button>
-                      </div>
-                      <div class="flex items-center justify-between gap-1.5 text-[10.5px] text-slate-600">
-                        <span class="font-mono text-[10px] text-slate-500">(${formatNumberDa(lo.x || 0, 2)}; ${formatNumberDa(lo.y || 0, 2)}) m</span>
-                        <div class="flex items-center gap-2">
-                          <label class="flex items-center gap-1 cursor-pointer" title="Medtag dette lokale koordinatsystem når du eksporterer til SVG/PNG/PDF">
+        </details>
+
+        <details class="doc-acc" data-acc="coords" ${docAccOpenState.coords ? 'open' : ''}>
+          <summary>Origo &amp; Koordinatsystem</summary>
+          <div class="doc-acc-body space-y-2">
+            <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+              <input id="ax-origin-guide" type="checkbox" ${state.showOriginGuide ? 'checked' : ''} class="rounded accent-blue-600" />
+              <span>Vis diskret origo (0,0) <span class="text-[10.5px] text-slate-400">(eksporteres ikke)</span></span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
+              <input id="ax-show" type="checkbox" ${cs.show ? 'checked' : ''} class="rounded accent-blue-600" />
+              <span>Medtag aksekors (x, y) i tegning &amp; eksport</span>
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">1. akse-navn</label>
+                <input id="ax-xlbl" type="text" value="${cs.xLabel}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">2. akse-navn</label>
+                <input id="ax-ylbl" type="text" value="${cs.yLabel}" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">1. akse-retning</label>
+                <select id="ax-xdir" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white">
+                  <option value="1" ${cs.xDir === 1 ? 'selected' : ''}>Mod højre (→)</option>
+                  <option value="-1" ${cs.xDir === -1 ? 'selected' : ''}>Mod venstre (←)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">2. akse-retning</label>
+                <select id="ax-ydir" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white">
+                  <option value="1" ${cs.yDir === 1 ? 'selected' : ''}>Opad (↑)</option>
+                  <option value="-1" ${cs.yDir === -1 ? 'selected' : ''}>Nedad (↓)</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-slate-600">Aksefarve</span>
+              <button id="ax-col-btn" class="w-7 h-7 rounded-lg border border-slate-300" style="background:${cs.color}"></button>
+            </div>
+          </div>
+        </details>
+
+        <details class="doc-acc" data-acc="localOrig" ${docAccOpenState.localOrig || (state.localOrigins && state.localOrigins.length > 0) ? 'open' : ''}>
+          <summary>Lokale koordinatsystemer${(state.localOrigins || []).length ? ` (${state.localOrigins.length})` : ''}</summary>
+          <div class="doc-acc-body space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10.5px] text-slate-500 leading-snug">Opret lokale <strong>(0,0)</strong>-punkter til flere deltegninger på samme lærred.</span>
+              ${state.activeLocalOriginId ? `<button id="lo-use-global-btn" type="button" class="text-[10.5px] font-semibold text-cyan-700 hover:underline shrink-0">Globalt</button>` : ''}
+            </div>
+            <button id="lo-add-btn" type="button" class="w-full py-1.5 px-2.5 rounded-lg bg-cyan-700 hover:bg-cyan-800 text-white font-semibold text-xs">+ Nyt lokalt origo</button>
+            ${(state.localOrigins || []).length === 0
+              ? `<div class="text-[10.5px] text-slate-400 text-center py-1">Ingen lokale koordinatsystemer endnu.</div>`
+              : `<div class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
+                  ${(state.localOrigins || []).map(lo => {
+                    const isAct = state.activeLocalOriginId === lo.id;
+                    return `
+                      <div class="p-2 rounded-lg border ${isAct ? 'border-cyan-500 bg-cyan-50/30 shadow-sm' : 'border-slate-200 bg-white'} space-y-1.5">
+                        <div class="flex items-center gap-1.5">
+                          <button data-loact="${escapeAttr(lo.id)}" type="button" class="lo-act-btn px-2 py-0.5 rounded-md text-[10.5px] font-bold shrink-0 ${isAct ? 'bg-cyan-600 text-white' : 'bg-slate-100 hover:bg-cyan-100 text-slate-700'}" title="${isAct ? 'Klik for at slå fra (tilbage til globalt 0,0)' : 'Gør dette til aktivt (0,0)'}">
+                            ${isAct ? '● Aktiv' : '○ Aktivér'}
+                          </button>
+                          <input data-loname="${escapeAttr(lo.id)}" type="text" value="${escapeAttr(lo.name || 'Del')}" class="lo-name-inp flex-1 min-w-0 px-1.5 py-0.5 border border-slate-200 rounded text-[11px] font-semibold" />
+                          <button data-lojump="${escapeAttr(lo.id)}" type="button" class="lo-jump-btn px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold shrink-0" title="Panorér hertil">Hop</button>
+                          <button data-lodel="${escapeAttr(lo.id)}" type="button" class="lo-del-btn px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold shrink-0" title="Slet lokalt origo">✕</button>
+                        </div>
+                        <div class="flex items-center justify-between gap-1.5 text-[10.5px] text-slate-600">
+                          <span class="font-mono text-[10px] text-slate-500">(${formatNumberDa(lo.x || 0, 2)}; ${formatNumberDa(lo.y || 0, 2)}) m</span>
+                          <label class="flex items-center gap-1 cursor-pointer" title="Medtag dette lokale koordinatsystem ved eksport">
                             <input data-loexp="${escapeAttr(lo.id)}" type="checkbox" ${lo.exportable ? 'checked' : ''} class="lo-exp-chk rounded accent-cyan-600" />
                             <span>Eksport</span>
                           </label>
                         </div>
-                      </div>
-                    </div>`;
-                }).join('')}
-              </div>`}
-        </div>
+                      </div>`;
+                  }).join('')}
+                </div>`}
+          </div>
+        </details>
 
-        <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Kompas / Nordpil</div>
-        <div class="space-y-2">
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Kompas-design</label>
-            <select id="ax-cmp-style" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white">
-              <optgroup label="Moderne &amp; minimalistiske">
+        <details class="doc-acc" data-acc="gridComp" ${docAccOpenState.gridComp ? 'open' : ''}>
+          <summary>Modullinjer &amp; Nordpil</summary>
+          <div class="doc-acc-body space-y-3">
+            <div class="space-y-1.5">
+              <div class="text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">Modullinjer</div>
+              <select id="ax-gl-scheme" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-xs">
+                <option value="vert_letters" ${(state.gridLineScheme || 'vert_letters') === 'vert_letters' ? 'selected' : ''}>Lodret: A, B, C · Vandret: 1, 2, 3</option>
+                <option value="vert_numbers" ${state.gridLineScheme === 'vert_numbers' ? 'selected' : ''}>Lodret: 1, 2, 3 · Vandret: A, B, C</option>
+              </select>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="ax-gl-renum" type="button" class="py-1.5 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold text-[11px]">Omnummerér alle</button>
+                <button id="ax-gl-fit" type="button" class="py-1.5 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold text-[11px]">Tilpas til model</button>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <div class="text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">Nordpil / Kompas</div>
+              <select id="ax-cmp-style" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-xs">
                 <option value="modern_chevron" selected>Minimalistisk pil (Chevron)</option>
                 <option value="modern_line">Tynd arkitekt-nordpil</option>
-                <option value="modern_cross">Minimalistisk 4-vejs kryds</option>
-                <option value="modern_ring">Nordisk ring-pil</option>
-              </optgroup>
-              <optgroup label="Klassiske CAD-kompasser">
-                <option value="simple">Slank nordpil</option>
                 <option value="half_arrow">Halvfyldt nordpil (CAD)</option>
                 <option value="circle_north">Cirkel med nordtrekant</option>
-                <option value="rose4">Fyldt kompasrose (4-punkt)</option>
-                <option value="rose8">Fyldt kompasrose (8-punkt)</option>
-              </optgroup>
-            </select>
-          </div>
-          <div class="flex items-center gap-2">
-            <label class="font-semibold text-slate-600 shrink-0">Retning (°):</label>
-            <input id="ax-cmp-ang" type="number" step="5" value="0" class="w-20 px-2 py-1 border border-slate-200 rounded-lg font-mono text-xs" />
-            <button id="ax-cmp-insert" type="button" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs">+ Indsæt kompas</button>
-          </div>
-        </div>
-
-        <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Modullinjer (Tal / Bogstaver)</div>
-        <div class="space-y-1.5">
-          <select id="ax-gl-scheme" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-xs">
-            <option value="vert_letters" ${(state.gridLineScheme || 'vert_letters') === 'vert_letters' ? 'selected' : ''}>Lodret: A, B, C · Vandret: 1, 2, 3</option>
-            <option value="vert_numbers" ${state.gridLineScheme === 'vert_numbers' ? 'selected' : ''}>Lodret: 1, 2, 3 · Vandret: A, B, C</option>
-          </select>
-          <div class="grid grid-cols-2 gap-1.5">
-            <button id="ax-gl-renum" type="button" class="py-1.5 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold text-[11px]">Omnummerér alle</button>
-            <button id="ax-gl-fit" type="button" class="py-1.5 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold text-[11px]">Tilpas til model</button>
-          </div>
-        </div>
-
-        <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Arkramme &amp; Målestok (A4 / A3)</div>
-        <div class="p-2.5 rounded-xl bg-indigo-50/50 border border-indigo-200/80 space-y-2">
-          <label class="flex items-center gap-2 cursor-pointer font-semibold text-indigo-950">
-            <input id="ps-show" type="checkbox" ${state.pageSheet && state.pageSheet.show ? 'checked' : ''} class="rounded accent-indigo-600" />
-            <span>Vis A4/A3-arkramme på lærredet</span>
-          </label>
-          <div class="text-[10.5px] text-slate-600 leading-snug">
-            Viser det fysiske papir i fast målestok mens du tegner (selve hjælperammen er kun synlig i programmet).
-          </div>
-          <div class="grid grid-cols-2 gap-1.5">
-            <div>
-              <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Papirformat</label>
-              <select id="ps-paper" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white text-xs font-semibold">
-                <option value="A4" ${(state.pageSheet?.paper || 'A4') === 'A4' ? 'selected' : ''}>A4 (297 × 210 mm)</option>
-                <option value="A3" ${state.pageSheet?.paper === 'A3' ? 'selected' : ''}>A3 (420 × 297 mm)</option>
+                <option value="modern_ring">Nordisk ring-pil</option>
+                <option value="rose4">Kompasrose (4-punkt)</option>
               </select>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Retning</label>
-              <select id="ps-orient" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg bg-white text-xs font-semibold">
-                <option value="landscape" ${(state.pageSheet?.orientation || 'landscape') === 'landscape' ? 'selected' : ''}>Liggende</option>
-                <option value="portrait" ${state.pageSheet?.orientation === 'portrait' ? 'selected' : ''}>Stående</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-0.5 text-[10.5px]">Målestok (1 : N)</label>
-            <div class="flex items-center gap-1.5">
-              <select id="ps-scale-preset" class="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg bg-white text-xs font-semibold">
-                ${[1, 2, 5, 10, 20, 25, 50, 75, 100, 200, 500].map(s => `<option value="${s}" ${Number(state.pageSheet?.scaleDenom || 50) === s ? 'selected' : ''}>1 : ${s}</option>`).join('')}
-                ${![1, 2, 5, 10, 20, 25, 50, 75, 100, 200, 500].includes(Number(state.pageSheet?.scaleDenom || 50)) ? `<option value="custom" selected>Brugerdefineret</option>` : ''}
-              </select>
-              <div class="flex items-center gap-1 shrink-0 font-mono text-xs">
-                <span class="font-bold text-slate-500">1:</span>
-                <input id="ps-scale-num" type="number" min="0.1" step="any" value="${Number(state.pageSheet?.scaleDenom || 50)}" class="w-16 px-2 py-1 border border-slate-200 rounded-lg bg-white font-bold text-right" />
+              <div class="flex items-center gap-2">
+                <label class="font-semibold text-slate-600 shrink-0">Retning (°):</label>
+                <input id="ax-cmp-ang" type="number" step="5" value="0" class="w-20 px-2 py-1 border border-slate-200 rounded-lg font-mono text-xs" />
+                <button id="ax-cmp-insert" type="button" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs">+ Indsæt</button>
               </div>
             </div>
           </div>
-          ${(() => {
-            const pm = getPageSheetMetrics();
-            return `<div id="ps-dim-readout" class="text-[10.5px] font-mono text-indigo-900 bg-white/90 border border-indigo-100 rounded-lg px-2 py-1">Dækker: ${formatLength(pm.widthM)} × ${formatLength(pm.heightM)} på papiret</div>`;
-          })()}
-          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
-            <button id="ps-center-btn" type="button" class="py-1.5 px-2 rounded-lg bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold text-[11px]">🎯 Centrér ark</button>
-            <button id="ps-export-pdf-btn" type="button" class="py-1.5 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px]">📄 Målfast PDF</button>
-          </div>
-        </div>
+        </details>
 
-        <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Tema &amp; Præsentation</div>
-        <div class="grid grid-cols-2 gap-1.5">
-          ${[['light', '☀️ Lyst'], ['blueprint', '📐 Blåkopi']].map(([tVal, tLbl]) => `<button data-theme="${tVal}" type="button" class="theme-pick-btn py-1.5 px-2 rounded-lg border text-[11px] font-semibold ${(state.theme || 'light') === tVal ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${tLbl}</button>`).join('')}
-        </div>
+        <details class="doc-acc" data-acc="locks" ${docAccOpenState.locks ? 'open' : ''}>
+          <summary>Lås elementgrupper</summary>
+          <div class="doc-acc-body space-y-1.5">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="lock-grp-struct" type="checkbox" ${state.locks.structure ? 'checked' : ''} class="rounded accent-amber-600" />
+              <span>Lås bjælker, søjler &amp; knuder</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="lock-grp-sup" type="checkbox" ${state.locks.supports ? 'checked' : ''} class="rounded accent-amber-600" />
+              <span>Lås understøtninger</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="lock-grp-loads" type="checkbox" ${state.locks.loads ? 'checked' : ''} class="rounded accent-amber-600" />
+              <span>Lås laster, momenter &amp; pile</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="lock-grp-ann" type="checkbox" ${state.locks.annotations ? 'checked' : ''} class="rounded accent-amber-600" />
+              <span>Lås mållinjer, figurer &amp; tekst</span>
+            </label>
+          </div>
+        </details>`;
 
-        <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Skrifttype &amp; Tekststørrelse</div>
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">Tegningens skrifttype</label>
-          <select id="global-font-sel" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white">
-            ${renderFontOptionsHtml(state.fontFamily, false)}
-          </select>
-        </div>
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="font-semibold text-slate-600">Tekststørrelse (alt tekst): <span id="global-ts-val">${Math.round((Number(state.globalTextScale) || 1) * 100)}%</span></label>
-            <button id="global-ts-reset" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline">100%</button>
-          </div>
-          <input id="global-ts-inp" type="range" min="40" max="300" step="5" value="${Math.round((Number(state.globalTextScale) || 1) * 100)}" class="w-full accent-blue-600" />
-        </div>
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="font-semibold text-slate-600">Symboler &amp; streger (alt): <span id="global-sym-val">${Math.round((Number(state.globalSymbolScale) || 1) * 100)}%</span></label>
-            <button id="global-sym-reset" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline">100%</button>
-          </div>
-          <input id="global-sym-inp" type="range" min="40" max="300" step="5" value="${Math.round((Number(state.globalSymbolScale) || 1) * 100)}" class="w-full accent-indigo-600" />
-        </div>
-        <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-1.5">
-          <div class="text-[10.5px] font-bold text-slate-700">Skalér ALT på én gang (tekst + symboler)</div>
-          <div class="flex gap-1">
-            ${[75, 100, 150, 200, 250].map(pct => `<button data-allpct="${pct}" type="button" class="global-all-preset flex-1 py-1 rounded bg-white hover:bg-blue-100 border border-slate-200 font-mono text-[10.5px] font-semibold">${pct}%</button>`).join('')}
-          </div>
-        </div>
-
-        <div class="font-bold text-slate-900 pt-2 pb-1.5 border-b border-slate-200">Lås elementgrupper</div>
-        <div class="space-y-1.5">
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input id="lock-grp-struct" type="checkbox" ${state.locks.structure ? 'checked' : ''} class="rounded accent-amber-600" />
-            <span>Lås bjælker, søjler &amp; knuder</span>
-          </label>
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input id="lock-grp-sup" type="checkbox" ${state.locks.supports ? 'checked' : ''} class="rounded accent-amber-600" />
-            <span>Lås understøtninger</span>
-          </label>
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input id="lock-grp-loads" type="checkbox" ${state.locks.loads ? 'checked' : ''} class="rounded accent-amber-600" />
-            <span>Lås laster, momenter &amp; pile</span>
-          </label>
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input id="lock-grp-ann" type="checkbox" ${state.locks.annotations ? 'checked' : ''} class="rounded accent-amber-600" />
-            <span>Lås mållinjer, figurer &amp; tekst</span>
-          </label>
-        </div>`;
+      rightPanel.querySelectorAll('details.doc-acc').forEach(det => {
+        det.ontoggle = () => {
+          const k = det.dataset.acc;
+          if (k) docAccOpenState[k] = det.open;
+        };
+      });
 
       document.getElementById('ax-origin-guide').onchange = e => {
         state.showOriginGuide = e.target.checked;
@@ -16510,13 +16809,6 @@
         state.exportSettings.format = 'pdf';
         openExportModal('sheet');
       };
-      rightPanel.querySelectorAll('.theme-pick-btn').forEach(btn => {
-        btn.onclick = () => {
-          applyVisualTheme(btn.dataset.theme);
-          renderAxesAndFontTab();
-          enhanceRangeInputsWithNumberFields(rightPanel);
-        };
-      });
       document.getElementById('global-font-sel').onchange = e => { state.fontFamily = e.target.value; scheduleRender(); };
       const applyGlobalTextPct = pct => {
         const clamped = Math.max(40, Math.min(300, Math.round(pct)));
@@ -17512,7 +17804,6 @@
           snap: state.snap,
           showGrid: state.showGrid,
           fontFamily: state.fontFamily,
-          theme: state.theme || 'light',
           globalTextScale: Number(state.globalTextScale) || 1,
           globalSymbolScale: Number(state.globalSymbolScale) || 1,
           gridLineScheme: state.gridLineScheme || 'vert_letters',
@@ -17595,7 +17886,6 @@
       if (typeof s.snap === 'boolean') state.snap = s.snap;
       if (typeof s.showGrid === 'boolean') state.showGrid = s.showGrid;
       if (s.fontFamily) state.fontFamily = s.fontFamily;
-      if (s.theme) applyVisualTheme(s.theme);
       state.globalTextScale = Number.isFinite(Number(s.globalTextScale)) && Number(s.globalTextScale) > 0 ? Number(s.globalTextScale) : 1;
       state.globalSymbolScale = Number.isFinite(Number(s.globalSymbolScale)) && Number(s.globalSymbolScale) > 0 ? Number(s.globalSymbolScale) : 1;
       state.gridLineScheme = s.gridLineScheme === 'vert_numbers' ? 'vert_numbers' : 'vert_letters';
@@ -17692,6 +17982,90 @@
       } catch (_) {}
     }
 
+    async function createNewDrawing({ force = false } = {}) {
+      if (typeof liveSessionCode !== 'undefined' && liveSessionCode) {
+        leaveLiveSession();
+      }
+      if (activeLibraryId) {
+        await flushActiveFileBeforeSwitch();
+      } else if (!force && hasAnyCanvasContent()) {
+        let isDirtyUnnamed = true;
+        try {
+          isDirtyUnnamed = JSON.stringify(cloneStateSnapshot()) !== lastSavedFingerprint;
+        } catch (_) {}
+        if (isDirtyUnnamed) {
+          openModal('Opret ny tom fil', `
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Din nuværende tegning er ikke gemt i biblioteket endnu. Vil du gemme den først, eller oprette en helt ny, tom fil med det samme?
+            </p>
+            <div class="space-y-2 pt-2">
+              <button id="newfile-save-first-btn" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs text-left flex items-center justify-between">
+                <span>Gem nuværende i bibliotek først</span>
+                <span class="text-[10px] opacity-85">Anbefalet</span>
+              </button>
+              <button id="newfile-fresh-btn" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs text-left flex items-center justify-between">
+                <span>Opret ny tom fil uden at gemme</span>
+                <span class="text-[10px] text-slate-500">Kan fortrydes (Ctrl+Z)</span>
+              </button>
+              <button id="newfile-cancel-btn" class="w-full py-1.5 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 font-semibold text-xs">Annullér</button>
+            </div>`);
+          const saveFirstBtn = document.getElementById('newfile-save-first-btn');
+          const freshBtn = document.getElementById('newfile-fresh-btn');
+          const cancelBtn = document.getElementById('newfile-cancel-btn');
+          if (saveFirstBtn) {
+            saveFirstBtn.onclick = () => {
+              modalBackdrop.classList.add('hidden');
+              saveCurrentDrawing();
+            };
+          }
+          if (freshBtn) {
+            freshBtn.onclick = () => {
+              modalBackdrop.classList.add('hidden');
+              createNewDrawing({ force: true });
+            };
+          }
+          if (cancelBtn) {
+            cancelBtn.onclick = () => modalBackdrop.classList.add('hidden');
+          }
+          return false;
+        }
+      }
+
+      pushHistory();
+      clearCanvasData();
+      state.layers = [];
+      state.activeLayerId = null;
+      state.exportRegion = null;
+      state.diagrams.showM = false;
+      state.diagrams.showV = false;
+      state.diagrams.showN = false;
+      state.diagrams.showR = false;
+      state.diagrams.showTrussColors = false;
+      if (state.pageSheet) state.pageSheet.show = false;
+      state.globalTextScale = 1;
+      state.globalSymbolScale = 1;
+      state.zoom = 1;
+      state.panX = 160;
+      state.panY = 260;
+      selectedPathAnchorIdx = null;
+      activePathPoints = [];
+      twoPointStart = null;
+      angleClickPoints = [];
+      setActiveLibraryDrawing(null, '', 'local');
+      activeLibraryFolder = '';
+      openedExternalFileName = '';
+      try { localStorage.removeItem(STORAGE_KEY_AUTOSAVE_DRAFT); } catch (_) {}
+      const tplSel = document.getElementById('template-select');
+      if (tplSel) tplSel.value = '';
+      markCurrentStateAsSaved();
+      syncUiWithState();
+      updatePathHudUi();
+      scheduleRender();
+      renderRightPanel();
+      showToast('Ny tom tegning oprettet');
+      return true;
+    }
+
     function openExternalStatikDataSafely(parsed, fileName = 'projekt.statik') {
       const cleanTitle = String((parsed && parsed.projectName) || fileName).replace(/\.(statik|json)$/i, '');
       const doOpenAsNew = async () => {
@@ -17725,7 +18099,7 @@
             <span>➕ Indsæt / flet ind i nuværende tegning</span>
             <span class="text-[10px] opacity-80">Sletter intet</span>
           </button>
-          <button id="statik-cancel-open-btn" class="w-full py-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs">Annuller</button>
+          <button id="statik-cancel-open-btn" class="w-full py-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs">Annullér</button>
         </div>`);
 
       document.getElementById('statik-open-new-btn').onclick = async () => {
@@ -18769,18 +19143,11 @@
         outH = Math.ceil(vh + margin * 2 + tbH);
       }
 
-      if (options.whiteBg || includeFrame || state.theme === 'blueprint') {
-        const exportBg = state.theme === 'blueprint' ? '#12396d' : '#ffffff';
-        const bgRect = createSvgElement('rect', { x: outX, y: outY, width: outW, height: outH, fill: exportBg });
+      if (options.whiteBg || includeFrame) {
+        const bgRect = createSvgElement('rect', { x: outX, y: outY, width: outW, height: outH, fill: '#ffffff' });
         const defs = clone.querySelector('defs');
         if (defs && defs.nextSibling) clone.insertBefore(bgRect, defs.nextSibling);
         else clone.insertBefore(bgRect, clone.firstChild);
-        if (state.theme === 'blueprint') {
-          clone.querySelectorAll('[stroke="#0f172a"], [stroke="#334155"], [stroke="#475569"]').forEach(el => el.setAttribute('stroke', '#f8fafc'));
-          clone.querySelectorAll('[fill="#0f172a"], [fill="#334155"], [fill="#475569"]').forEach(el => el.setAttribute('fill', '#f8fafc'));
-          clone.querySelectorAll('[stroke="#2563eb"]').forEach(el => el.setAttribute('stroke', '#7dd3fc'));
-          clone.querySelectorAll('[fill="#2563eb"]').forEach(el => el.setAttribute('fill', '#7dd3fc'));
-        }
       }
 
       if (includeFrame) {
@@ -18804,7 +19171,7 @@
       clone.setAttribute('width', outW);
       clone.setAttribute('height', outH);
       clone.setAttribute('overflow', 'hidden');
-      clone.style.background = state.theme === 'blueprint' ? '#12396d' : '#ffffff';
+      clone.style.background = '#ffffff';
 
       const serializer = new XMLSerializer();
       return { svgStr: serializer.serializeToString(clone), width: outW, height: outH, viewBox: finalBounds, clone };
@@ -19501,9 +19868,9 @@
       const totalW = unifiedW + pad * 2;
       let curY = pad;
       const outSvg = createSvgElement('svg', { xmlns: 'http://www.w3.org/2000/svg' });
-      const bgCol = state.theme === 'blueprint' ? '#12396d' : '#ffffff';
-      const txtCol = state.theme === 'blueprint' ? '#f8fafc' : '#0f172a';
-      const divCol = state.theme === 'blueprint' ? '#334155' : '#e2e8f0';
+      const bgCol = '#ffffff';
+      const txtCol = '#0f172a';
+      const divCol = '#e2e8f0';
 
       const totalH = pad + captured.reduce((acc, c) => acc + hdrH + c.bounds.vh + gapY, 0);
       outSvg.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
@@ -19665,7 +20032,7 @@
             <select id="exp-png-scale" class="px-2.5 py-1 border border-slate-200 rounded-lg bg-white font-semibold">
               <option value="2" ${state.exportSettings.scale === 2 ? 'selected' : ''}>2× (Standard)</option>
               <option value="3" ${state.exportSettings.scale === 3 ? 'selected' : ''}>3× (Høj opløsning)</option>
-              <option value="4" ${state.exportSettings.scale === 4 ? 'selected' : ''}>4× (Ultra skarp)</option>
+              <option value="4" ${state.exportSettings.scale === 4 ? 'selected' : ''}>4× (Ultraskarp)</option>
             </select>
           </div>
 
@@ -19726,7 +20093,7 @@
           </div>
 
           <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-            <button id="exp-cancel-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50">Annuller</button>
+            <button id="exp-cancel-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50">Annullér</button>
             <button id="exp-copy-png-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm flex items-center gap-1.5" title="Kopiér valgt område som PNG direkte til udklipsholder (klar til Ctrl+V i Word)">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span>Kopiér PNG</span>
@@ -19853,106 +20220,6 @@
       resizerRight.addEventListener('dblclick', () => { rightSidebar.style.width = '315px'; });
     }
 
-    function startMomentQuiz() {
-      if (state.members.length === 0) {
-        showToast('Tegn eller indlæs først en bjælke med laster for at starte M-kurve Quiz');
-        return false;
-      }
-      const an = solveStructuralSystem();
-      if (!an || an.maxM < 1e-3) {
-        showToast('Tilføj mindst én last og understøtninger, så konstruktionen har et moment');
-        return false;
-      }
-      quizActive = true;
-      quizStrokes = [];
-      quizCurrentStroke = null;
-      quizPrevShowM = state.diagrams.showM;
-      state.diagrams.showM = false;
-      syncUiWithState();
-      setTool('quiz_draw');
-      const hud = document.getElementById('quiz-hud-bar');
-      const st = document.getElementById('quiz-hud-status');
-      if (hud) hud.classList.remove('hidden');
-      if (st) st.textContent = '🎯 Tegn dit gæt på momentkurven (M) ovenpå bjælken med musen';
-      scheduleRender();
-      return true;
-    }
-
-    function evaluateMomentQuizGuess() {
-      const an = solveStructuralSystem();
-      if (!an || an.maxM < 1e-3) return 0;
-      const allPts = quizStrokes.flat();
-      if (allPts.length < 3) {
-        showToast('Tegn først dit gæt på momentkurven med musen');
-        return 0;
-      }
-      // Reveal true M-curve
-      state.diagrams.showM = true;
-      syncUiWithState();
-      scheduleRender();
-
-      // Compare user's sketched signed offset against true M(x) along each member with M
-      const tensionDown = state.diagrams.tensionSideDown ? 1 : -1;
-      const scaleM = Number(state.diagrams.scaleM) || 55;
-      let totalSamples = 0, signHits = 0, shapeErrSum = 0;
-
-      state.members.forEach(m => {
-        const geo = getMemberGeometry(m);
-        const diag = an.memberDiagrams && an.memberDiagrams[m.id];
-        if (!geo || !diag || !diag.pts || diag.pts.length < 2) return;
-        const p1 = worldToSvg(geo.n1.x, geo.n1.y);
-        const p2 = worldToSvg(geo.n2.x, geo.n2.y);
-        const dx = p2.x - p1.x, dy = p2.y - p1.y, lenPx = Math.hypot(dx, dy) || 1;
-        const nx = -dy / lenPx, ny = dx / lenPx;
-
-        for (let k = 1; k < diag.pts.length - 1; k += 2) {
-          const pt = diag.pts[k];
-          const trueOffPx = (pt.M / an.maxM) * scaleM * tensionDown;
-          if (Math.abs(pt.M) < an.maxM * 0.08) continue;
-          const t = pt.x / geo.L;
-          const bx = p1.x + dx * t, by = p1.y + dy * t;
-          // Find closest user sketch point along beam axis
-          let bestDist = Infinity, userOffPx = null;
-          for (const up of allPts) {
-            const usp = worldToSvg(up.x, up.y);
-            const along = ((usp.x - p1.x) * dx + (usp.y - p1.y) * dy) / lenPx;
-            const dAlong = Math.abs(along - t * lenPx);
-            if (dAlong < bestDist && dAlong < lenPx * 0.14) {
-              bestDist = dAlong;
-              userOffPx = (usp.x - bx) * nx + (usp.y - by) * ny;
-            }
-          }
-          totalSamples++;
-          if (userOffPx !== null) {
-            if (Math.sign(userOffPx) === Math.sign(trueOffPx)) signHits++;
-            const normErr = Math.min(1.5, Math.abs(userOffPx - trueOffPx) / Math.max(18, scaleM));
-            shapeErrSum += normErr;
-          } else {
-            shapeErrSum += 1.2;
-          }
-        }
-      });
-
-      const signScore = totalSamples > 0 ? (signHits / totalSamples) : 0;
-      const shapeScore = totalSamples > 0 ? Math.max(0, 1 - (shapeErrSum / totalSamples) * 0.75) : 0;
-      const score = Math.round(Math.max(0, Math.min(100, (signScore * 0.55 + shapeScore * 0.45) * 100)));
-      const verdict = score >= 85 ? 'Mega skarpt!' : (score >= 65 ? 'Rigtig godt ramt!' : (score >= 40 ? 'Godt forsøg — tjek træksiden!' : 'Prøv igen — husk +M tegnes på træksiden!'));
-      const st = document.getElementById('quiz-hud-status');
-      if (st) st.textContent = `🎯 Score: ${score}% — ${verdict}`;
-      showToast(`M-kurve Quiz: ${score}% — ${verdict}`);
-      return score;
-    }
-
-    function exitMomentQuiz() {
-      quizActive = false;
-      quizStrokes = [];
-      quizCurrentStroke = null;
-      const hud = document.getElementById('quiz-hud-bar');
-      if (hud) hud.classList.add('hidden');
-      setTool('select');
-      scheduleRender();
-    }
-
     function initEventListeners() {
       // Tool buttons
       document.querySelectorAll('.tool-btn').forEach(btn => {
@@ -20065,14 +20332,6 @@
         showToast('Indsatte snitkraft-definition (N, V, M)');
       };
 
-      document.getElementById('open-moment-quiz').onclick = () => startMomentQuiz();
-      const qClear = document.getElementById('quiz-clear-btn');
-      if (qClear) qClear.onclick = () => { quizStrokes = []; renderInteraction(); };
-      const qCheck = document.getElementById('quiz-check-btn');
-      if (qCheck) qCheck.onclick = () => evaluateMomentQuizGuess();
-      const qExit = document.getElementById('quiz-exit-btn');
-      if (qExit) qExit.onclick = () => exitMomentQuiz();
-
       // Curvature / Freeform Path HUD buttons
       const pModeCorner = document.getElementById('path-mode-corner');
       const pModeSmooth = document.getElementById('path-mode-smooth');
@@ -20096,6 +20355,12 @@
           loadTemplate(e.target.value);
         }
       });
+
+      // New file buttons (Filer-menu & topbar quick button)
+      const newFileBtn = document.getElementById('btn-new-file');
+      if (newFileBtn) newFileBtn.onclick = () => { closeAllHeaderMenus(); createNewDrawing(); };
+      const newFileQuickBtn = document.getElementById('btn-new-file-quick');
+      if (newFileQuickBtn) newFileQuickBtn.onclick = () => createNewDrawing();
 
       // Clear canvas
       document.getElementById('btn-clear-canvas').onclick = () => {
@@ -20372,9 +20637,12 @@
         scheduleRender();
         if (state.activeTab === 'axes') renderAxesAndFontTab();
       };
-      document.getElementById('btn-textscale-down').onclick = () => adjustGlobalTextScale(-10);
-      document.getElementById('btn-textscale-up').onclick = () => adjustGlobalTextScale(10);
-      document.getElementById('btn-textscale-reset').onclick = () => adjustGlobalTextScale(0, 100);
+      const btnTsDown = document.getElementById('btn-textscale-down');
+      const btnTsUp = document.getElementById('btn-textscale-up');
+      const btnTsReset = document.getElementById('btn-textscale-reset');
+      if (btnTsDown) btnTsDown.onclick = () => adjustGlobalTextScale(-10);
+      if (btnTsUp) btnTsUp.onclick = () => adjustGlobalTextScale(10);
+      if (btnTsReset) btnTsReset.onclick = () => adjustGlobalTextScale(0, 100);
 
       const adjustGlobalSymScale = (deltaPct, absolutePct = null) => {
         const curPct = Math.round((Number(state.globalSymbolScale) || 1) * 100);
@@ -20384,9 +20652,12 @@
         scheduleRender();
         if (state.activeTab === 'axes') renderAxesAndFontTab();
       };
-      document.getElementById('btn-symscale-down').onclick = () => adjustGlobalSymScale(-15);
-      document.getElementById('btn-symscale-up').onclick = () => adjustGlobalSymScale(15);
-      document.getElementById('btn-symscale-reset').onclick = () => adjustGlobalSymScale(0, 100);
+      const btnSsDown = document.getElementById('btn-symscale-down');
+      const btnSsUp = document.getElementById('btn-symscale-up');
+      const btnSsReset = document.getElementById('btn-symscale-reset');
+      if (btnSsDown) btnSsDown.onclick = () => adjustGlobalSymScale(-15);
+      if (btnSsUp) btnSsUp.onclick = () => adjustGlobalSymScale(15);
+      if (btnSsReset) btnSsReset.onclick = () => adjustGlobalSymScale(0, 100);
 
       document.getElementById('chk-snap').onchange = e => { state.snap = e.target.checked; };
       document.getElementById('chk-grid').onchange = e => { state.showGrid = e.target.checked; scheduleRender(); };
@@ -20524,7 +20795,7 @@
       const bar = document.getElementById('touch-quick-bar');
       if (!bar) return;
       const isNarrow = typeof window !== 'undefined' && (window.innerWidth || 1200) <= 900;
-      const showBar = (isTouchMode || isNarrow) && !quizActive && !(state.tool === 'shape_path' && activePathPoints.length > 0);
+      const showBar = (isTouchMode || isNarrow) && !(state.tool === 'shape_path' && activePathPoints.length > 0);
       bar.classList.toggle('hidden', !showBar);
       if (!showBar) return;
 
@@ -20803,10 +21074,6 @@
     window.onload = function () {
       initPanelResizers();
       initEventListeners();
-      try {
-        const savedTheme = localStorage.getItem('statiktegner_theme_v1');
-        if (savedTheme) applyVisualTheme(savedTheme);
-      } catch (_) {}
       initFirebaseServices();
       restoreAutosaveDraftIfPresent();
       updateSavedBadge();
